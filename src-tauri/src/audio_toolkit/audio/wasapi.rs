@@ -149,8 +149,14 @@ const MIC_CONSENT_STORE: &str =
 pub fn recording_apps() -> Result<Vec<RecordingApp>> {
     match capture_session_apps() {
         Ok(apps) => {
-            if !apps.is_empty() {
-                debug!("meeting-detector: active microphone sessions: {apps:?}");
+            // Polled every few seconds: log only when the list changes.
+            static LAST: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+            let now = format!("{apps:?}");
+            if let Ok(mut last) = LAST.lock() {
+                if *last != now {
+                    debug!("meeting-detector: active microphone sessions: {now}");
+                    *last = now;
+                }
             }
             Ok(apps)
         }

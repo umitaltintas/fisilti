@@ -230,6 +230,28 @@ pub async fn generate_meeting_title(
     Ok(title)
 }
 
+/// Answer the latest question in `messages` about meeting `id`, using its
+/// transcript, notes and summary as context. The chat itself lives in the
+/// frontend; each call carries the whole conversation so far.
+#[tauri::command]
+#[specta::specta]
+pub async fn ask_meeting(
+    app: AppHandle,
+    meeting_manager: State<'_, Arc<MeetingManager>>,
+    id: i64,
+    messages: Vec<crate::meeting::summarize::MeetingChatMessage>,
+) -> Result<String, String> {
+    meeting_manager.ensure_not_live(id)?;
+    let record = meeting_manager
+        .store()
+        .get_meeting(id)
+        .map_err(|e| format!("Failed to load meeting: {}", e))?;
+    if record.transcript.trim().is_empty() {
+        return Err("This meeting has no transcript to ask about.".to_string());
+    }
+    crate::meeting::summarize::ask_meeting(&app, &record, &messages).await
+}
+
 /// List persisted meetings, newest-first (lightweight rows). When `query` is a
 /// non-empty string, filters by a case-insensitive substring match against the
 /// title, transcript, or summary. `None`/empty → all meetings (legacy behavior).

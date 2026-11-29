@@ -1113,6 +1113,19 @@ async generateMeetingTitle(id: number) : Promise<Result<string, string>> {
 }
 },
 /**
+ * Answer the latest question in `messages` about meeting `id`, using its
+ * transcript, notes and summary as context. The chat itself lives in the
+ * frontend; each call carries the whole conversation so far.
+ */
+async askMeeting(id: number, messages: MeetingChatMessage[]) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("ask_meeting", { id, messages }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * List persisted meetings, newest-first (lightweight rows). When `query` is a
  * non-empty string, filters by a case-insensitive substring match against the
  * title, transcript, or summary. `None`/empty → all meetings (legacy behavior).
@@ -1755,6 +1768,14 @@ meeting: string;
  * Meeting capture exists on macOS only; the menu hides the item elsewhere.
  */
 meeting_supported: boolean }
+/**
+ * One turn of a meeting chat, as the frontend keeps it.
+ */
+export type MeetingChatMessage = { 
+/**
+ * `"user"` or `"assistant"`; anything else is ignored.
+ */
+role: string; content: string }
 /**
  * Detection status snapshot for the frontend (settings UI / debugging).
  */

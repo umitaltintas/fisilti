@@ -801,7 +801,9 @@
       "noTranscript": "この会議には質問できる文字起こしがありません。",
       "copyAnswer": "回答をコピー",
       "you": "あなた",
-      "thinkingWith": "{{name}}に質問中…"
+      "thinkingWith": "{{name}}に質問中…",
+      "liveEmpty": "聞き逃しましたか？ここまでの内容について質問できます：決定事項、名前、数字など。",
+      "liveWaiting": "最初の言葉が文字起こしされると、すぐに質問できます。"
     },
     "signal": "信号",
     "speakerYou": "You",

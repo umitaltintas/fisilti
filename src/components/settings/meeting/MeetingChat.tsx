@@ -12,6 +12,9 @@ import { EMPTY_CHAT, useMeetingChatStore } from "@/stores/meetingChatStore";
 interface MeetingChatProps {
   meetingId: number;
   hasTranscript: boolean;
+  /** The meeting is still running: answers come from the transcript so far,
+   * and the chat carries on in the meeting's detail once it ends. */
+  live?: boolean;
 }
 
 /** "Ask this meeting": questions answered from the meeting's transcript,
@@ -19,6 +22,7 @@ interface MeetingChatProps {
 export const MeetingChat: React.FC<MeetingChatProps> = ({
   meetingId,
   hasTranscript,
+  live = false,
 }) => {
   const { t } = useTranslation();
   const inputId = useId();
@@ -145,9 +149,13 @@ export const MeetingChat: React.FC<MeetingChatProps> = ({
         </div>
       ) : (
         <p className="text-[13px] text-sub">
-          {hasTranscript
-            ? t("meeting.chat.empty")
-            : t("meeting.chat.noTranscript")}
+          {live
+            ? hasTranscript
+              ? t("meeting.chat.liveEmpty")
+              : t("meeting.chat.liveWaiting")
+            : hasTranscript
+              ? t("meeting.chat.empty")
+              : t("meeting.chat.noTranscript")}
         </p>
       )}
 

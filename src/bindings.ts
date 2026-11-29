@@ -1125,7 +1125,8 @@ async generateMeetingTitle(id: number) : Promise<Result<string, string>> {
 },
 /**
  * Answer the latest question in `messages` about meeting `id`, using its
- * transcript, notes and summary as context. The chat itself lives in the
+ * transcript, notes and summary as context. Works while the meeting is still
+ * running, from the transcript so far. The chat itself lives in the
  * frontend; each call carries the whole conversation so far.
  */
 async askMeeting(id: number, messages: MeetingChatMessage[]) : Promise<Result<string, string>> {

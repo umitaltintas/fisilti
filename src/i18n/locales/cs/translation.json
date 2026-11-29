@@ -801,7 +801,9 @@
       "noTranscript": "Tato schůzka nemá přepis, na který by se dalo ptát.",
       "copyAnswer": "Kopírovat odpověď",
       "you": "Vy",
-      "thinkingWith": "Ptám se {{name}}…"
+      "thinkingWith": "Ptám se {{name}}…",
+      "liveEmpty": "Něco vám uniklo? Zeptejte se na to, co zatím zaznělo: rozhodnutí, jméno, číslo.",
+      "liveWaiting": "Ptát se můžete, jakmile budou přepsána první slova."
     },
     "signal": "Signál",
     "speakerYou": "You",

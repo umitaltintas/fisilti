@@ -801,7 +801,9 @@
       "noTranscript": "Dieses Meeting hat kein Transkript, zu dem man Fragen stellen kann.",
       "copyAnswer": "Antwort kopieren",
       "you": "Du",
-      "thinkingWith": "{{name}} wird gefragt…"
+      "thinkingWith": "{{name}} wird gefragt…",
+      "liveEmpty": "Etwas verpasst? Frag nach dem bisher Gesagten: eine Entscheidung, ein Name, eine Zahl.",
+      "liveWaiting": "Du kannst Fragen stellen, sobald die ersten Worte transkribiert sind."
     },
     "signal": "Signal",
     "speakerYou": "You",

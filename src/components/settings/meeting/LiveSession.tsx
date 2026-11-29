@@ -6,6 +6,7 @@ import { Loader2, RefreshCw, Square } from "lucide-react";
 
 import { Button } from "../../ui/Button";
 import { useConfirm } from "../../ui/ConfirmDialog";
+import { MeetingChat } from "./MeetingChat";
 import { MeetingSignal } from "./MeetingSignal";
 import {
   CopyButton,
@@ -161,8 +162,10 @@ const Workspace: React.FC<{ selectedIsCloud: boolean }> = ({
     notesSave,
     notesError,
     setNotes,
+    meetingId,
   } = useMeetingStore(
     useShallow((s) => ({
+      meetingId: s.meetingId,
       status: s.status,
       transcript: s.transcript,
       segments: s.segments,
@@ -175,7 +178,10 @@ const Workspace: React.FC<{ selectedIsCloud: boolean }> = ({
   const isRunning = status === "running";
   const finalizing = status === "finalizing";
   const transcriptRef = useRef<HTMLDivElement>(null);
-  const hasTranscript = transcript.trim().length > 0;
+  const hasTranscript = transcript.trim().length > 0 || segments.length > 0;
+  // Questions about the meeting so far. A cloud meeting model without a live
+  // preview has nothing to answer from until it ends, so the card waits.
+  const showChat = meetingId != null && (!selectedIsCloud || hasTranscript);
 
   // Follow the newest line, but only while the reader is already at the end:
   // scrolling up to re-read something must not be undone by the next line.
@@ -249,7 +255,11 @@ const Workspace: React.FC<{ selectedIsCloud: boolean }> = ({
           aria-label={t("meeting.transcript")}
           aria-live={isRunning ? "polite" : undefined}
           onScroll={handleTranscriptScroll}
-          className="max-h-[22rem] overflow-y-auto rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/40 @[44rem]:max-h-[max(22rem,calc(100vh-14rem))]"
+          className={`max-h-[22rem] overflow-y-auto rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/40 ${
+            showChat
+              ? "@[44rem]:max-h-[max(16rem,calc(100vh-30rem))]"
+              : "@[44rem]:max-h-[max(22rem,calc(100vh-14rem))]"
+          }`}
         >
           {segments.length > 0 ? (
             <PlainTranscript segments={segments} compact />
@@ -269,6 +279,16 @@ const Workspace: React.FC<{ selectedIsCloud: boolean }> = ({
             </p>
           )}
         </div>
+
+        {showChat && (
+          <div className="mt-5">
+            <MeetingChat
+              meetingId={meetingId}
+              hasTranscript={hasTranscript}
+              live
+            />
+          </div>
+        )}
       </div>
     </div>
   );

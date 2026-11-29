@@ -801,7 +801,9 @@
       "noTranscript": "Cuộc họp này không có bản ghi để hỏi.",
       "copyAnswer": "Sao chép câu trả lời",
       "you": "Bạn",
-      "thinkingWith": "Đang hỏi {{name}}…"
+      "thinkingWith": "Đang hỏi {{name}}…",
+      "liveEmpty": "Bỏ lỡ điều gì? Hãy hỏi về những gì đã được nói: một quyết định, một cái tên, một con số.",
+      "liveWaiting": "Bạn có thể đặt câu hỏi ngay khi những từ đầu tiên được chép lại."
     },
     "signal": "Tín hiệu",
     "speakerYou": "You",

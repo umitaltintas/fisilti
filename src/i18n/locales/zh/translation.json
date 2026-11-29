@@ -801,7 +801,9 @@
       "noTranscript": "此会议没有可供提问的转录。",
       "copyAnswer": "复制回答",
       "you": "你",
-      "thinkingWith": "正在询问 {{name}}…"
+      "thinkingWith": "正在询问 {{name}}…",
+      "liveEmpty": "错过了什么？可以询问到目前为止说过的内容：一项决定、一个名字、一个数字。",
+      "liveWaiting": "一旦转录出最初的内容，就可以提问。"
     },
     "signal": "信号",
     "speakerYou": "You",

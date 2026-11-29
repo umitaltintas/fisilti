@@ -815,7 +815,9 @@
       "noTranscript": "This meeting has no transcript to ask about.",
       "copyAnswer": "Copy answer",
       "you": "You",
-      "thinkingWith": "Asking {{name}}…"
+      "thinkingWith": "Asking {{name}}…",
+      "liveEmpty": "Missed something? Ask about what has been said so far: a decision, a name, a number.",
+      "liveWaiting": "You can ask questions as soon as the first words are transcribed."
     },
     "signal": "Signal",
     "speakerYou": "You",

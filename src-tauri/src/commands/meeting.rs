@@ -245,7 +245,8 @@ pub async fn generate_meeting_title(
 }
 
 /// Answer the latest question in `messages` about meeting `id`, using its
-/// transcript, notes and summary as context. The chat itself lives in the
+/// transcript, notes and summary as context. Works while the meeting is still
+/// running, from the transcript so far. The chat itself lives in the
 /// frontend; each call carries the whole conversation so far.
 #[tauri::command]
 #[specta::specta]
@@ -255,15 +256,25 @@ pub async fn ask_meeting(
     id: i64,
     messages: Vec<crate::meeting::summarize::MeetingChatMessage>,
 ) -> Result<String, String> {
-    meeting_manager.ensure_not_live(id)?;
-    let record = meeting_manager
-        .store()
-        .get_meeting(id)
-        .map_err(|e| format!("Failed to load meeting: {}", e))?;
+    // A running meeting answers from its transcript so far.
+    let (record, live) = match meeting_manager.live_meeting_snapshot(id) {
+        Some(record) => (record, true),
+        None => (
+            meeting_manager
+                .store()
+                .get_meeting(id)
+                .map_err(|e| format!("Failed to load meeting: {}", e))?,
+            false,
+        ),
+    };
     if record.transcript.trim().is_empty() {
-        return Err("This meeting has no transcript to ask about.".to_string());
+        return Err(if live {
+            "Nothing has been transcribed yet. Ask again in a moment.".to_string()
+        } else {
+            "This meeting has no transcript to ask about.".to_string()
+        });
     }
-    crate::meeting::summarize::ask_meeting(&app, &record, &messages).await
+    crate::meeting::summarize::ask_meeting(&app, &record, &messages, live).await
 }
 
 /// The meeting AI engines and which of them can run here (a CLI

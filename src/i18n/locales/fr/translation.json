@@ -801,7 +801,9 @@
       "noTranscript": "Cette réunion n'a pas de transcription à interroger.",
       "copyAnswer": "Copier la réponse",
       "you": "Vous",
-      "thinkingWith": "Question posée à {{name}}…"
+      "thinkingWith": "Question posée à {{name}}…",
+      "liveEmpty": "Vous avez manqué quelque chose ? Posez une question sur ce qui a été dit jusqu'ici : une décision, un nom, un chiffre.",
+      "liveWaiting": "Vous pourrez poser des questions dès que les premiers mots seront transcrits."
     },
     "signal": "Signal",
     "speakerYou": "You",

@@ -801,7 +801,9 @@
       "noTranscript": "이 회의에는 질문할 수 있는 녹취록이 없습니다.",
       "copyAnswer": "답변 복사",
       "you": "나",
-      "thinkingWith": "{{name}}에게 묻는 중…"
+      "thinkingWith": "{{name}}에게 묻는 중…",
+      "liveEmpty": "놓친 게 있나요? 지금까지 나온 내용에 대해 물어보세요: 결정, 이름, 숫자 등.",
+      "liveWaiting": "첫 마디가 전사되면 바로 질문할 수 있습니다."
     },
     "signal": "신호",
     "speakerYou": "You",

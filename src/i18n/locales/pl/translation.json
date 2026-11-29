@@ -801,7 +801,9 @@
       "noTranscript": "To spotkanie nie ma transkrypcji, o którą można pytać.",
       "copyAnswer": "Kopiuj odpowiedź",
       "you": "Ty",
-      "thinkingWith": "Pytam {{name}}…"
+      "thinkingWith": "Pytam {{name}}…",
+      "liveEmpty": "Coś umknęło? Zapytaj o to, co dotąd powiedziano: decyzję, nazwisko, liczbę.",
+      "liveWaiting": "Możesz zadawać pytania, gdy tylko pierwsze słowa zostaną przepisane."
     },
     "signal": "Sygnał",
     "speakerYou": "You",

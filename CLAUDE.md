@@ -487,7 +487,10 @@ install dirs (and the child gets them on `PATH`) since a GUI-launched app has a
 minimal `PATH`. A signed-out CLI gets a "run `claude` / `codex login`" message.
 
 The chat card (`meeting/MeetingChat.tsx`, state in `stores/meetingChatStore.ts`,
-in memory only) uses the stateless `ask_meeting` command. End-to-end check with
+in memory only, keyed by meeting id) uses the stateless `ask_meeting` command,
+which also answers for the running meeting from the live transcript so far
+(`MeetingManager::live_meeting_snapshot`), so a chat started live continues in
+the finished meeting's detail. End-to-end check with
 a logged-in Claude Code: `cargo test --lib real_claude -- --ignored --nocapture`.
 
 ## Desktop Mascot

@@ -815,7 +815,9 @@
       "noTranscript": "Bu toplantının soru sorulabilecek bir transkripti yok.",
       "copyAnswer": "Cevabı kopyala",
       "you": "Sen",
-      "thinkingWith": "{{name}} soruluyor…"
+      "thinkingWith": "{{name}} soruluyor…",
+      "liveEmpty": "Bir şeyi mi kaçırdın? Şu ana kadar konuşulanlarla ilgili sor: bir karar, bir isim, bir rakam.",
+      "liveWaiting": "İlk sözler yazıya döküldüğü anda soru sorabilirsin."
     },
     "signal": "Sinyal",
     "speakerYou": "Sen",

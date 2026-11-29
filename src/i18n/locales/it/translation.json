@@ -801,7 +801,9 @@
       "noTranscript": "Questa riunione non ha una trascrizione da interrogare.",
       "copyAnswer": "Copia risposta",
       "you": "Tu",
-      "thinkingWith": "Chiedo a {{name}}…"
+      "thinkingWith": "Chiedo a {{name}}…",
+      "liveEmpty": "Ti sei perso qualcosa? Chiedi di ciò che è stato detto finora: una decisione, un nome, un numero.",
+      "liveWaiting": "Potrai fare domande appena le prime parole saranno trascritte."
     },
     "signal": "Segnale",
     "speakerYou": "You",

@@ -225,9 +225,19 @@ fn trim_history(messages: &[MeetingChatMessage], max: usize) -> Vec<MeetingChatM
 }
 
 /// System message for a meeting chat: instructions, then the meeting itself.
-fn build_chat_context(record: &MeetingRecord) -> String {
-    format!("{MEETING_CHAT_PROMPT}\n\n{}", meeting_context(record))
+fn build_chat_context(record: &MeetingRecord, live: bool) -> String {
+    let live_note = if live { LIVE_MEETING_NOTE } else { "" };
+    format!(
+        "{MEETING_CHAT_PROMPT}{live_note}\n\n{}",
+        meeting_context(record)
+    )
 }
+
+/// Added to the chat instructions while the meeting is still running.
+const LIVE_MEETING_NOTE: &str =
+    " This meeting is still in progress: the transcript runs up to now, and the last \
+few seconds may not be transcribed yet. Answer from what has been said so far, and say so when \
+the answer may still change.";
 
 /// The meeting's title, date, the user's notes and summary when present, and
 /// the full transcript.
@@ -296,6 +306,7 @@ pub(crate) async fn ask_meeting(
     app: &AppHandle,
     record: &MeetingRecord,
     messages: &[MeetingChatMessage],
+    live: bool,
 ) -> Result<String, String> {
     let history = trim_history(messages, MAX_CHAT_HISTORY);
     if history.last().map(|m| m.role.as_str()) != Some("user") {
@@ -305,7 +316,12 @@ pub(crate) async fn ask_meeting(
     let (provider, model, api_key) = match resolve_meeting_ai(&settings)? {
         MeetingAi::Cli(cli) => {
             let prompt = build_cli_prompt(record, &history);
-            return crate::agent_cli::ask(cli, MEETING_CHAT_PROMPT, &prompt).await;
+            let system = if live {
+                format!("{MEETING_CHAT_PROMPT}{LIVE_MEETING_NOTE}")
+            } else {
+                MEETING_CHAT_PROMPT.to_string()
+            };
+            return crate::agent_cli::ask(cli, &system, &prompt).await;
         }
         MeetingAi::Llm {
             provider,
@@ -316,7 +332,7 @@ pub(crate) async fn ask_meeting(
 
     let mut chat = vec![crate::llm_client::ChatMessage {
         role: "system".to_string(),
-        content: build_chat_context(record),
+        content: build_chat_context(record, live),
     }];
     chat.extend(history.into_iter().map(|m| crate::llm_client::ChatMessage {
         role: m.role,
@@ -634,16 +650,18 @@ mod tests {
 
     #[test]
     fn chat_context_includes_notes_and_summary_only_when_present() {
-        let full = build_chat_context(&record(Some("my notes"), Some("the summary")));
+        let full = build_chat_context(&record(Some("my notes"), Some("the summary")), false);
         assert!(full.starts_with(MEETING_CHAT_PROMPT));
         assert!(full.contains("Meeting title: Firmware sync"));
         assert!(full.contains("The user's own notes:\nmy notes"));
         assert!(full.contains("AI summary of the meeting:\nthe summary"));
         assert!(full.ends_with("Transcript:\nWe ship on Friday."));
 
-        let bare = build_chat_context(&record(Some("  "), None));
+        let bare = build_chat_context(&record(Some("  "), None), true);
         assert!(!bare.contains("The user's own notes:"));
         assert!(!bare.contains("AI summary of the meeting:"));
+        assert!(bare.contains("still in progress"));
+        assert!(!full.contains("still in progress"));
     }
 
     #[test]

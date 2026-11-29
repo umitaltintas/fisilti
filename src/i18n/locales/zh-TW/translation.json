@@ -801,7 +801,9 @@
       "noTranscript": "此會議沒有可供提問的逐字稿。",
       "copyAnswer": "複製回答",
       "you": "你",
-      "thinkingWith": "正在詢問 {{name}}…"
+      "thinkingWith": "正在詢問 {{name}}…",
+      "liveEmpty": "錯過了什麼？可以詢問到目前為止說過的內容：一項決定、一個名字、一個數字。",
+      "liveWaiting": "一旦轉錄出最初的內容，就可以提問。"
     },
     "signal": "訊號",
     "speakerYou": "You",

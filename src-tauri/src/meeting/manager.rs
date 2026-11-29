@@ -318,6 +318,22 @@ impl MeetingManager {
         }
     }
 
+    /// Live meeting `id` as it stands right now, for "Ask this meeting" while
+    /// it runs: the session's transcript so far (fresher than the row, which
+    /// is only persisted every few seconds) with the row's title and the
+    /// user's autosaved notes. `None` when `id` is not the running meeting.
+    pub fn live_meeting_snapshot(&self, id: i64) -> Option<crate::meeting::store::MeetingRecord> {
+        if self.live_meeting_id() != Some(id) {
+            return None;
+        }
+        let session = self.current_session()?;
+        let mut record = self.store.get_meeting(id).ok()?;
+        let transcript = session.transcript();
+        record.transcript = transcript.text().to_string();
+        record.segments = transcript.segments().to_vec();
+        Some(record)
+    }
+
     /// Absolute epoch-ms start time of the live session, or `None` when idle.
     /// Lets a UI that opens (or reloads) mid-meeting show the REAL elapsed time
     /// instead of counting up from the moment it attached.

@@ -801,7 +801,9 @@
       "noTranscript": "Det här mötet har ingen transkription att fråga om.",
       "copyAnswer": "Kopiera svar",
       "you": "Du",
-      "thinkingWith": "Frågar {{name}}…"
+      "thinkingWith": "Frågar {{name}}…",
+      "liveEmpty": "Missade du något? Fråga om det som sagts hittills: ett beslut, ett namn, en siffra.",
+      "liveWaiting": "Du kan ställa frågor så snart de första orden har transkriberats."
     },
     "signal": "Signal",
     "speakerYou": "You",

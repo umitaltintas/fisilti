@@ -485,6 +485,11 @@ session, empty scratch cwd) because the prompt is a transcript of other
 people's speech, and the prompt goes on stdin. `locate` also searches the usual
 install dirs (and the child gets them on `PATH`) since a GUI-launched app has a
 minimal `PATH`. A signed-out CLI gets a "run `claude` / `codex login`" message.
+The model per CLI is `meeting_ai_models` (keyed by engine id, empty = the CLI's
+default; "Model" row under "Meeting AI"). `agent_cli::list_models` asks the
+CLI itself, like the Raycast CLI assistant does: Claude Code answers an
+`initialize` control request on stream-json input with the plan's models (no
+model call), Codex has `codex debug models`; cached for an hour.
 
 The chat card (`meeting/MeetingChat.tsx`, state in `stores/meetingChatStore.ts`,
 in memory only, keyed by meeting id) uses the stateless `ask_meeting` command,

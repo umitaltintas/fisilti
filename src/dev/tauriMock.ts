@@ -293,7 +293,28 @@ const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
       : [],
   get_meeting: ({ id }) => meetingRecord(id as number),
   get_meeting_audio_path: () => "/tmp/meeting.mp3",
-  get_meeting_ai_engines: () => [],
+  get_meeting_ai_engines: () => [
+    { engine: "llm", available: true },
+    { engine: "claude_code", available: true },
+    { engine: "codex", available: false },
+  ],
+  get_meeting_ai_models: () => [
+    {
+      id: "opus",
+      name: "Opus 5.5",
+      description: "Best for everyday, complex tasks",
+    },
+    {
+      id: "sonnet",
+      name: "Sonnet 5.5",
+      description: "Efficient for routine tasks",
+    },
+    {
+      id: "haiku",
+      name: "Haiku 5.5",
+      description: "Fastest for quick answers",
+    },
+  ],
   update_meeting_notes: () => null,
   update_meeting_title: () => null,
   ask_meeting: () =>

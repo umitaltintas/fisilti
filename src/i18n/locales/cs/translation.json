@@ -973,7 +973,13 @@
       "descriptionCli": "Píše shrnutí a názvy a odpovídá na otázky ke schůzkám přes {{name}} s jeho vlastním přihlášením a modelem.",
       "missingDescription": "{{name}} už není nainstalován. Nainstalujte ho znovu nebo zvolte jinou možnost.",
       "llm": "Poskytovatel AI",
-      "missing": "{{name}} (není nainstalováno)"
+      "missing": "{{name}} (není nainstalováno)",
+      "modelTitle": "Model",
+      "modelDefault": "Výchozí (volba {{name}})",
+      "modelDefaultDescription": "{{name}} použije vlastní model, stejný jako v terminálu.",
+      "modelLoading": "Načítání modelů {{name}}…",
+      "modelListFailed": "Seznam modelů se nepodařilo načíst: {{error}}",
+      "modelChosenDescription": "Větší modely píšou lepší shrnutí a názvy, menší odpovídají rychleji."
     }
   },
   "meetingPrompt": {

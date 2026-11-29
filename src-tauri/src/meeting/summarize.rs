@@ -71,13 +71,21 @@ enum MeetingAi {
         model: String,
         api_key: String,
     },
-    Cli(AgentCli),
+    /// The CLI and its model (`None` = the CLI's default).
+    Cli(AgentCli, Option<String>),
 }
 
 fn resolve_meeting_ai(settings: &crate::settings::AppSettings) -> Result<MeetingAi, String> {
+    let model = || {
+        settings
+            .meeting_ai_models
+            .get(settings.meeting_ai_engine.id())
+            .map(|m| m.trim().to_string())
+            .filter(|m| !m.is_empty())
+    };
     match settings.meeting_ai_engine {
-        MeetingAiEngine::ClaudeCode => Ok(MeetingAi::Cli(AgentCli::ClaudeCode)),
-        MeetingAiEngine::Codex => Ok(MeetingAi::Cli(AgentCli::Codex)),
+        MeetingAiEngine::ClaudeCode => Ok(MeetingAi::Cli(AgentCli::ClaudeCode, model())),
+        MeetingAiEngine::Codex => Ok(MeetingAi::Cli(AgentCli::Codex, model())),
         MeetingAiEngine::Llm => {
             let (provider, model, api_key) = resolve_llm(settings)?;
             Ok(MeetingAi::Llm {
@@ -92,7 +100,9 @@ fn resolve_meeting_ai(settings: &crate::settings::AppSettings) -> Result<Meeting
 /// Run a one-message task and return the trimmed, non-empty reply.
 async fn complete(ai: &MeetingAi, prompt: String) -> Result<String, String> {
     let reply = match ai {
-        MeetingAi::Cli(cli) => crate::agent_cli::ask(*cli, CLI_TASK_SYSTEM_PROMPT, &prompt).await?,
+        MeetingAi::Cli(cli, model) => {
+            crate::agent_cli::ask(*cli, model.as_deref(), CLI_TASK_SYSTEM_PROMPT, &prompt).await?
+        }
         MeetingAi::Llm {
             provider,
             model,
@@ -314,14 +324,14 @@ pub(crate) async fn ask_meeting(
     }
     let settings = crate::settings::get_settings(app);
     let (provider, model, api_key) = match resolve_meeting_ai(&settings)? {
-        MeetingAi::Cli(cli) => {
+        MeetingAi::Cli(cli, model) => {
             let prompt = build_cli_prompt(record, &history);
             let system = if live {
                 format!("{MEETING_CHAT_PROMPT}{LIVE_MEETING_NOTE}")
             } else {
                 MEETING_CHAT_PROMPT.to_string()
             };
-            return crate::agent_cli::ask(cli, &system, &prompt).await;
+            return crate::agent_cli::ask(cli, model.as_deref(), &system, &prompt).await;
         }
         MeetingAi::Llm {
             provider,
@@ -382,7 +392,7 @@ pub(crate) async fn generate_title(
     // A CLI brings its own subscription and a long context window: give it the
     // whole meeting. An API provider bills per token, so it gets the opening.
     let transcript_budget = match ai {
-        MeetingAi::Cli(_) => CLI_TITLE_TRANSCRIPT_CHARS,
+        MeetingAi::Cli(..) => CLI_TITLE_TRANSCRIPT_CHARS,
         MeetingAi::Llm { .. } => LLM_TITLE_TRANSCRIPT_CHARS,
     };
     let prompt = title_prompt(ctx, transcript_budget);
@@ -692,7 +702,7 @@ mod tests {
     #[tokio::test]
     #[ignore = "runs the real claude CLI"]
     async fn real_claude_summary_and_title() {
-        let ai = MeetingAi::Cli(AgentCli::ClaudeCode);
+        let ai = MeetingAi::Cli(AgentCli::ClaudeCode, Some("haiku".into()));
         let transcript = "Ali: Sürümü cuma çıkarıyoruz. Burak notları yazacak. \
 Ayşe: Test ortamı perşembeye hazır olmalı, ben hallederim.";
         let summary = complete(

@@ -973,7 +973,13 @@
       "descriptionCli": "Skriver sammanfattningar och titlar och svarar på frågor om möten med {{name}}, med dess egen inloggning och modell.",
       "missingDescription": "{{name}} är inte längre installerad. Installera den igen eller välj ett annat alternativ.",
       "llm": "AI-leverantör",
-      "missing": "{{name}} (inte installerad)"
+      "missing": "{{name}} (inte installerad)",
+      "modelTitle": "Modell",
+      "modelDefault": "Standard ({{name}} väljer)",
+      "modelDefaultDescription": "{{name}} använder sin egen modell, samma som i terminalen.",
+      "modelLoading": "Läser in modeller från {{name}}…",
+      "modelListFailed": "Det gick inte att läsa in modellistan: {{error}}",
+      "modelChosenDescription": "Större modeller skriver bättre sammanfattningar och titlar, mindre svarar snabbare."
     }
   },
   "meetingPrompt": {

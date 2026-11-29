@@ -124,6 +124,17 @@ pub enum MeetingAiEngine {
     Codex,
 }
 
+impl MeetingAiEngine {
+    /// The serialized name, used as the key of `meeting_ai_models`.
+    pub fn id(self) -> &'static str {
+        match self {
+            MeetingAiEngine::Llm => "llm",
+            MeetingAiEngine::ClaudeCode => "claude_code",
+            MeetingAiEngine::Codex => "codex",
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
 #[serde(rename_all = "lowercase")]
 pub enum OverlayPosition {
@@ -452,6 +463,12 @@ pub struct AppSettings {
     /// where only the chat could use a CLI.
     #[serde(default, alias = "meeting_chat_engine")]
     pub meeting_ai_engine: MeetingAiEngine,
+    /// Model per CLI engine (`"claude_code"` / `"codex"` → a model id from
+    /// the CLI's own list). Missing or empty means the CLI's default. Kept per
+    /// engine so switching engines never passes one CLI's model to the other.
+    /// The AI provider's model lives in `post_process_models`.
+    #[serde(default)]
+    pub meeting_ai_models: HashMap<String, String>,
     /// Meeting mode: which model transcribes meetings, independent of the model
     /// dictation uses.
     ///
@@ -1184,6 +1201,7 @@ pub fn get_default_settings() -> AppSettings {
         extra_recording_buffer_ms: 0,
         meeting_auto_summarize: false,
         meeting_ai_engine: MeetingAiEngine::default(),
+        meeting_ai_models: HashMap::new(),
         meeting_selected_model: String::new(),
         meeting_final_model: default_meeting_final_model(),
         meeting_language: default_meeting_language(),

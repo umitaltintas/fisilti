@@ -973,7 +973,13 @@
       "descriptionCli": "Rédige les résumés et les titres et répond à vos questions sur les réunions avec {{name}}, via sa propre connexion et son modèle.",
       "missingDescription": "{{name}} n'est plus installé. Réinstallez-le ou choisissez une autre option.",
       "llm": "Fournisseur d'IA",
-      "missing": "{{name}} (non installé)"
+      "missing": "{{name}} (non installé)",
+      "modelTitle": "Modèle",
+      "modelDefault": "Par défaut (choix de {{name}})",
+      "modelDefaultDescription": "{{name}} choisit son propre modèle, celui qu'il utilise dans le terminal.",
+      "modelLoading": "Chargement des modèles de {{name}}…",
+      "modelListFailed": "Impossible de charger la liste des modèles : {{error}}",
+      "modelChosenDescription": "Les grands modèles rédigent de meilleurs résumés et titres ; les petits répondent plus vite."
     }
   },
   "meetingPrompt": {

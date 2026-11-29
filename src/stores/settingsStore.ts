@@ -208,6 +208,19 @@ const settingUpdaters: {
     commands.changeMeetingAutoSummarizeSetting(value as boolean),
   meeting_ai_engine: (value) =>
     commands.changeMeetingAiEngineSetting(value as MeetingAiEngine),
+  // One entry per CLI engine; both are sent so the backend always matches
+  // the map the UI shows (a missing entry = that CLI's default).
+  meeting_ai_models: async (value) => {
+    const models = (value ?? {}) as Partial<Record<string, string>>;
+    for (const engine of ["claude_code", "codex"] as const) {
+      const result = await commands.changeMeetingAiModelSetting(
+        engine,
+        models[engine] ?? "",
+      );
+      if (result.status === "error") return result;
+    }
+    return { status: "ok", data: null };
+  },
   meeting_calendar_names: (value) =>
     commands.changeMeetingCalendarNamesSetting(value as boolean),
   meeting_auto_detect: (value) =>

@@ -984,7 +984,13 @@
       "descriptionCli": "Writes summaries and titles and answers your questions about meetings with {{name}}, using its own sign-in and model.",
       "missingDescription": "{{name}} is no longer installed. Install it again or pick another option.",
       "llm": "AI provider",
-      "missing": "{{name}} (not installed)"
+      "missing": "{{name}} (not installed)",
+      "modelTitle": "Model",
+      "modelDefault": "Default ({{name}}'s choice)",
+      "modelDefaultDescription": "{{name}} picks its own model, the one it uses in the terminal.",
+      "modelLoading": "Loading {{name}}'s models…",
+      "modelListFailed": "Couldn't load the model list: {{error}}",
+      "modelChosenDescription": "Larger models write better summaries and titles; smaller ones answer faster."
     }
   },
   "meetingPrompt": {

@@ -973,7 +973,13 @@
       "descriptionCli": "Scrive riepiloghi e titoli e risponde alle tue domande sulle riunioni con {{name}}, usando il suo accesso e il suo modello.",
       "missingDescription": "{{name}} non è più installato. Reinstallalo o scegli un'altra opzione.",
       "llm": "Provider IA",
-      "missing": "{{name}} (non installato)"
+      "missing": "{{name}} (non installato)",
+      "modelTitle": "Modello",
+      "modelDefault": "Predefinito (sceglie {{name}})",
+      "modelDefaultDescription": "{{name}} usa il proprio modello, lo stesso del terminale.",
+      "modelLoading": "Caricamento dei modelli di {{name}}…",
+      "modelListFailed": "Impossibile caricare l'elenco dei modelli: {{error}}",
+      "modelChosenDescription": "I modelli più grandi scrivono riepiloghi e titoli migliori; quelli piccoli rispondono più in fretta."
     }
   },
   "meetingPrompt": {

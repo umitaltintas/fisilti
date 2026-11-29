@@ -984,7 +984,13 @@
       "descriptionCli": "Özetleri ve başlıkları yazar, toplantılarla ilgili sorularını {{name}} ile yanıtlar; onun kendi oturumunu ve modelini kullanır.",
       "missingDescription": "{{name}} artık kurulu değil. Yeniden kur ya da başka bir seçenek seç.",
       "llm": "AI sağlayıcı",
-      "missing": "{{name}} (kurulu değil)"
+      "missing": "{{name}} (kurulu değil)",
+      "modelTitle": "Model",
+      "modelDefault": "Varsayılan ({{name}} seçsin)",
+      "modelDefaultDescription": "{{name}} kendi modelini seçer; terminalde kullandığı modelin aynısı.",
+      "modelLoading": "{{name}} modelleri yükleniyor…",
+      "modelListFailed": "Model listesi yüklenemedi: {{error}}",
+      "modelChosenDescription": "Büyük modeller daha iyi özet ve başlık yazar, küçük modeller daha hızlı yanıt verir."
     }
   },
   "meetingPrompt": {

@@ -973,7 +973,13 @@
       "descriptionCli": "Pisze podsumowania i tytuły oraz odpowiada na pytania o spotkania przez {{name}}, z jego własnym logowaniem i modelem.",
       "missingDescription": "{{name}} nie jest już zainstalowany. Zainstaluj go ponownie lub wybierz inną opcję.",
       "llm": "Dostawca AI",
-      "missing": "{{name}} (nie zainstalowano)"
+      "missing": "{{name}} (nie zainstalowano)",
+      "modelTitle": "Model",
+      "modelDefault": "Domyślny (wybór {{name}})",
+      "modelDefaultDescription": "{{name}} używa własnego modelu, tego samego co w terminalu.",
+      "modelLoading": "Wczytywanie modeli {{name}}…",
+      "modelListFailed": "Nie udało się wczytać listy modeli: {{error}}",
+      "modelChosenDescription": "Większe modele piszą lepsze podsumowania i tytuły, mniejsze odpowiadają szybciej."
     }
   },
   "meetingPrompt": {

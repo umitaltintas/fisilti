@@ -973,7 +973,13 @@
       "descriptionCli": "Viết tóm tắt, tiêu đề và trả lời câu hỏi về cuộc họp bằng {{name}}, dùng đăng nhập và mô hình riêng của nó.",
       "missingDescription": "{{name}} không còn được cài đặt. Hãy cài lại hoặc chọn tùy chọn khác.",
       "llm": "Nhà cung cấp AI",
-      "missing": "{{name}} (chưa cài đặt)"
+      "missing": "{{name}} (chưa cài đặt)",
+      "modelTitle": "Mô hình",
+      "modelDefault": "Mặc định ({{name}} tự chọn)",
+      "modelDefaultDescription": "{{name}} dùng mô hình riêng của nó, giống như trong terminal.",
+      "modelLoading": "Đang tải các mô hình của {{name}}…",
+      "modelListFailed": "Không tải được danh sách mô hình: {{error}}",
+      "modelChosenDescription": "Mô hình lớn viết tóm tắt và tiêu đề tốt hơn; mô hình nhỏ trả lời nhanh hơn."
     }
   },
   "meetingPrompt": {

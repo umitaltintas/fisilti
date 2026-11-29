@@ -973,7 +973,13 @@
       "descriptionCli": "{{name}} で要約とタイトルを作成し、会議についての質問に答えます。{{name}} 自身のログインとモデルを使います。",
       "missingDescription": "{{name}} はインストールされていません。再インストールするか、別の選択肢を選んでください。",
       "llm": "AIプロバイダー",
-      "missing": "{{name}}（未インストール）"
+      "missing": "{{name}}（未インストール）",
+      "modelTitle": "モデル",
+      "modelDefault": "デフォルト（{{name}} が選択）",
+      "modelDefaultDescription": "{{name}} がターミナルと同じ自身のモデルを使います。",
+      "modelLoading": "{{name}} のモデルを読み込み中…",
+      "modelListFailed": "モデル一覧を読み込めませんでした: {{error}}",
+      "modelChosenDescription": "大きいモデルほど要約やタイトルの質が高く、小さいモデルほど応答が速くなります。"
     }
   },
   "meetingPrompt": {

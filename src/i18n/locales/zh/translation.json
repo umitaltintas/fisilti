@@ -973,7 +973,13 @@
       "descriptionCli": "使用 {{name}} 撰写摘要和标题，并回答有关会议的问题；使用它自己的登录和模型。",
       "missingDescription": "{{name}} 已不再安装。请重新安装或选择其他选项。",
       "llm": "AI 提供商",
-      "missing": "{{name}}（未安装）"
+      "missing": "{{name}}（未安装）",
+      "modelTitle": "模型",
+      "modelDefault": "默认（由 {{name}} 选择）",
+      "modelDefaultDescription": "{{name}} 使用它自己的模型，与终端中相同。",
+      "modelLoading": "正在加载 {{name}} 的模型…",
+      "modelListFailed": "无法加载模型列表：{{error}}",
+      "modelChosenDescription": "较大的模型写出的摘要和标题更好，较小的模型响应更快。"
     }
   },
   "meetingPrompt": {

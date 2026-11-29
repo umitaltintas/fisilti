@@ -874,6 +874,30 @@ pub fn change_meeting_ai_engine_setting(
     Ok(())
 }
 
+/// The model a CLI meeting AI engine runs (`""` = the CLI's own default).
+#[tauri::command]
+#[specta::specta]
+pub fn change_meeting_ai_model_setting(
+    app: AppHandle,
+    engine: crate::settings::MeetingAiEngine,
+    model: String,
+) -> Result<(), String> {
+    if engine == crate::settings::MeetingAiEngine::Llm {
+        return Err("The AI provider's model is chosen in Settings → AI.".to_string());
+    }
+    let model = model.trim().to_string();
+    settings::update_settings(&app, |settings| {
+        if model.is_empty() {
+            settings.meeting_ai_models.remove(engine.id());
+        } else {
+            settings
+                .meeting_ai_models
+                .insert(engine.id().to_string(), model);
+        }
+    });
+    Ok(())
+}
+
 /// Meeting mode: pick the Gemini Live mode — `"off"`, `"translate"` or
 /// `"transcribe"`. Rejects anything else rather than persisting a value the
 /// backend would silently read as "off".

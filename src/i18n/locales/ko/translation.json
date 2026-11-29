@@ -973,7 +973,13 @@
       "descriptionCli": "{{name}}(으)로 요약과 제목을 작성하고 회의에 대한 질문에 답합니다. {{name}}의 자체 로그인과 모델을 사용합니다.",
       "missingDescription": "{{name}}이(가) 더 이상 설치되어 있지 않습니다. 다시 설치하거나 다른 옵션을 선택하세요.",
       "llm": "AI 제공자",
-      "missing": "{{name}} (설치되지 않음)"
+      "missing": "{{name}} (설치되지 않음)",
+      "modelTitle": "모델",
+      "modelDefault": "기본값({{name}}이(가) 선택)",
+      "modelDefaultDescription": "{{name}}이(가) 터미널에서 쓰는 것과 같은 자체 모델을 사용합니다.",
+      "modelLoading": "{{name}} 모델을 불러오는 중…",
+      "modelListFailed": "모델 목록을 불러오지 못했습니다: {{error}}",
+      "modelChosenDescription": "큰 모델은 요약과 제목을 더 잘 쓰고, 작은 모델은 더 빨리 답합니다."
     }
   },
   "meetingPrompt": {

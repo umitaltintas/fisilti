@@ -973,7 +973,13 @@
       "descriptionCli": "Schreibt Zusammenfassungen und Titel und beantwortet Fragen zu Meetings mit {{name}}, mit dessen eigener Anmeldung und Modell.",
       "missingDescription": "{{name}} ist nicht mehr installiert. Installiere es erneut oder wähle eine andere Option.",
       "llm": "KI-Anbieter",
-      "missing": "{{name}} (nicht installiert)"
+      "missing": "{{name}} (nicht installiert)",
+      "modelTitle": "Modell",
+      "modelDefault": "Standard (Auswahl von {{name}})",
+      "modelDefaultDescription": "{{name}} wählt sein eigenes Modell, dasselbe wie im Terminal.",
+      "modelLoading": "Modelle von {{name}} werden geladen…",
+      "modelListFailed": "Modellliste konnte nicht geladen werden: {{error}}",
+      "modelChosenDescription": "Größere Modelle schreiben bessere Zusammenfassungen und Titel, kleinere antworten schneller."
     }
   },
   "meetingPrompt": {

@@ -147,21 +147,48 @@ impl Drop for ScratchDir {
     }
 }
 
-/// Run `cli` once with `system` as its instructions and `prompt` (sent on
-/// stdin, so a long transcript never hits a command-line length limit) as
-/// the question, and return the answer text.
-pub async fn ask(cli: AgentCli, system: &str, prompt: &str) -> Result<String, String> {
-    let binary = locate(cli).ok_or_else(|| {
+fn locate_or_err(cli: AgentCli) -> Result<PathBuf, String> {
+    locate(cli).ok_or_else(|| {
         format!(
             "{} is not installed (no `{}` command found).",
             cli.label(),
             cli.binary()
         )
-    })?;
+    })
+}
+
+/// A command for `binary` running in `cwd`, with the usual install dirs on
+/// `PATH`, no console window on Windows, and killed when dropped.
+fn base_command(binary: &Path, cwd: &Path) -> tokio::process::Command {
+    let mut command = tokio::process::Command::new(binary);
+    command.current_dir(cwd).kill_on_drop(true);
+    if let Some(path) = child_path(binary) {
+        command.env("PATH", path);
+    }
+    #[cfg(windows)]
+    {
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command
+}
+
+/// Run `cli` once with `system` as its instructions and `prompt` (sent on
+/// stdin, so a long transcript never hits a command-line length limit) as
+/// the question, and return the answer text. `model` is one of
+/// [`list_models`]' ids; `None` leaves the CLI on its own default.
+pub async fn ask(
+    cli: AgentCli,
+    model: Option<&str>,
+    system: &str,
+    prompt: &str,
+) -> Result<String, String> {
+    let binary = locate_or_err(cli)?;
     let scratch = ScratchDir::new()?;
     let last_message = scratch.0.join("answer.txt");
+    let model = model.map(str::trim).filter(|m| !m.is_empty());
 
-    let mut command = tokio::process::Command::new(&binary);
+    let mut command = base_command(&binary, &scratch.0);
     let stdin_text = match cli {
         AgentCli::ClaudeCode => {
             command.args([
@@ -175,6 +202,9 @@ pub async fn ask(cli: AgentCli, system: &str, prompt: &str) -> Result<String, St
                 "--system-prompt",
                 system,
             ]);
+            if let Some(model) = model {
+                command.args(["--model", model]);
+            }
             prompt.to_string()
         }
         AgentCli::Codex => {
@@ -189,28 +219,26 @@ pub async fn ask(cli: AgentCli, system: &str, prompt: &str) -> Result<String, St
                     "never",
                     "--output-last-message",
                 ])
-                .arg(&last_message)
-                .arg("-");
+                .arg(&last_message);
+            if let Some(model) = model {
+                command.args(["-m", model]);
+            }
+            command.arg("-");
             // `codex exec` has no system-prompt flag.
             format!("{system}\n\n{prompt}")
         }
     };
     command
-        .current_dir(&scratch.0)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true);
-    if let Some(path) = child_path(&binary) {
-        command.env("PATH", path);
-    }
-    #[cfg(windows)]
-    {
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
+        .stderr(Stdio::piped());
 
-    debug!("agent-cli: running {} ({})", cli.label(), binary.display());
+    debug!(
+        "agent-cli: running {} ({}, model {})",
+        cli.label(),
+        binary.display(),
+        model.unwrap_or("default")
+    );
     let mut child = command
         .spawn()
         .map_err(|e| format!("Couldn't start {}: {e}", cli.label()))?;
@@ -272,6 +300,186 @@ fn looks_signed_out(detail: &str) -> bool {
     .any(|needle| d.contains(needle))
 }
 
+/// A model a CLI offers on the signed-in account.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, specta::Type)]
+pub struct AgentModel {
+    /// What to pass to `--model` / `-m` (an alias like "sonnet" resolves to
+    /// the newest version).
+    pub id: String,
+    /// Short name, e.g. "Sonnet 5.5".
+    pub name: String,
+    /// One line about what it is good at, when the CLI says.
+    pub description: Option<String>,
+}
+
+const LIST_TIMEOUT: Duration = Duration::from_secs(15);
+const LIST_CACHE_TTL: Duration = Duration::from_secs(60 * 60);
+
+type ModelCache = std::sync::Mutex<Vec<(AgentCli, std::time::Instant, Vec<AgentModel>)>>;
+static MODEL_CACHE: ModelCache = std::sync::Mutex::new(Vec::new());
+
+/// The models `cli` offers on the signed-in account, cached for an hour
+/// (`refresh` skips the cache). Claude Code answers its `initialize` control
+/// request with the plan's models without calling a model; Codex lists them
+/// with `codex debug models`.
+pub async fn list_models(cli: AgentCli, refresh: bool) -> Result<Vec<AgentModel>, String> {
+    if !refresh {
+        if let Ok(cache) = MODEL_CACHE.lock() {
+            if let Some((_, at, models)) = cache.iter().find(|(c, ..)| *c == cli) {
+                if at.elapsed() < LIST_CACHE_TTL {
+                    return Ok(models.clone());
+                }
+            }
+        }
+    }
+    let models = tokio::time::timeout(LIST_TIMEOUT, fetch_models(cli))
+        .await
+        .map_err(|_| format!("{} did not list its models in time.", cli.label()))??;
+    if models.is_empty() {
+        return Err(format!("{} returned no models.", cli.label()));
+    }
+    if let Ok(mut cache) = MODEL_CACHE.lock() {
+        cache.retain(|(c, ..)| *c != cli);
+        cache.push((cli, std::time::Instant::now(), models.clone()));
+    }
+    Ok(models)
+}
+
+async fn fetch_models(cli: AgentCli) -> Result<Vec<AgentModel>, String> {
+    use tokio::io::AsyncBufReadExt;
+
+    let binary = locate_or_err(cli)?;
+    let scratch = ScratchDir::new()?;
+    let mut command = base_command(&binary, &scratch.0);
+    match cli {
+        AgentCli::ClaudeCode => {
+            command
+                .args([
+                    "-p",
+                    "--input-format",
+                    "stream-json",
+                    "--output-format",
+                    "stream-json",
+                    "--verbose",
+                    "--tools",
+                    "",
+                    "--strict-mcp-config",
+                    "--setting-sources",
+                    "",
+                    "--no-session-persistence",
+                ])
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null());
+            let mut child = command
+                .spawn()
+                .map_err(|e| format!("Couldn't start {}: {e}", cli.label()))?;
+            // Keep stdin open until the reply: closing it can make the CLI
+            // exit before answering.
+            let mut stdin = child.stdin.take().ok_or("no stdin")?;
+            stdin
+                .write_all(
+                    b"{\"type\":\"control_request\",\"request_id\":\"models\",\"request\":{\"subtype\":\"initialize\"}}\n",
+                )
+                .await
+                .map_err(|e| format!("Couldn't ask {} for its models: {e}", cli.label()))?;
+            let stdout = child.stdout.take().ok_or("no stdout")?;
+            let mut lines = tokio::io::BufReader::new(stdout).lines();
+            while let Ok(Some(line)) = lines.next_line().await {
+                if let Some(models) = parse_claude_models(&line) {
+                    drop(stdin);
+                    let _ = child.kill().await;
+                    return Ok(models);
+                }
+            }
+            Err(format!(
+                "{} exited without listing its models.",
+                cli.label()
+            ))
+        }
+        AgentCli::Codex => {
+            command
+                .args(["debug", "models"])
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null());
+            let output = command
+                .output()
+                .await
+                .map_err(|e| format!("Couldn't start {}: {e}", cli.label()))?;
+            parse_codex_models(&String::from_utf8_lossy(&output.stdout))
+                .ok_or_else(|| "Could not read the Codex model list.".to_string())
+        }
+    }
+}
+
+/// Models from Claude Code's `initialize` control response (`None` for any
+/// other line). "default" is only an alias; among entries resolving to the
+/// same model the first (the alias) is kept.
+fn parse_claude_models(line: &str) -> Option<Vec<AgentModel>> {
+    let event: serde_json::Value = serde_json::from_str(line).ok()?;
+    if event.get("type")?.as_str()? != "control_response" {
+        return None;
+    }
+    let list = event.pointer("/response/response/models")?.as_array()?;
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for m in list {
+        let str_of = |k: &str| {
+            m.get(k)
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+        };
+        let Some(id) = str_of("value") else { continue };
+        if id == "default" || !seen.insert(str_of("resolvedModel").unwrap_or(id).to_string()) {
+            continue;
+        }
+        // "Opus 5.5 · Best for everyday, complex tasks": the part before the
+        // dot is the versioned name, the rest says what it is for.
+        let (name, description) = match str_of("description").and_then(|d| d.split_once(" · ")) {
+            Some((name, rest)) => (name.trim().to_string(), Some(rest.trim().to_string())),
+            None => (
+                str_of("displayName").unwrap_or(id).to_string(),
+                str_of("description").map(str::to_string),
+            ),
+        };
+        out.push(AgentModel {
+            id: id.to_string(),
+            name,
+            description,
+        });
+    }
+    Some(out)
+}
+
+/// Models from `codex debug models`: the listed (not hidden) ones.
+fn parse_codex_models(stdout: &str) -> Option<Vec<AgentModel>> {
+    let value: serde_json::Value = serde_json::from_str(stdout.trim()).ok()?;
+    let list = value.get("models")?.as_array()?;
+    Some(
+        list.iter()
+            .filter(|m| m.get("visibility").and_then(|v| v.as_str()) == Some("list"))
+            .filter_map(|m| {
+                let id = m.get("slug")?.as_str()?.trim().to_string();
+                (!id.is_empty()).then(|| AgentModel {
+                    name: m
+                        .get("display_name")
+                        .and_then(|v| v.as_str())
+                        .filter(|n| !n.trim().is_empty())
+                        .unwrap_or(&id)
+                        .to_string(),
+                    description: m
+                        .get("description")
+                        .and_then(|v| v.as_str())
+                        .map(str::to_string),
+                    id,
+                })
+            })
+            .collect(),
+    )
+}
+
 /// The answer from `claude -p --output-format json`: `result`, or the error
 /// it reports (`is_error`, e.g. "Not logged in"). `Err("")` when stdout is
 /// not that JSON at all, so the caller falls back to stderr.
@@ -327,6 +535,46 @@ mod tests {
     }
 
     #[test]
+    fn claude_models_skip_the_default_alias_and_duplicates() {
+        let line = r#"{"type":"control_response","response":{"response":{"models":[
+            {"value":"default","resolvedModel":"claude-opus-5-5","displayName":"Default (recommended)","description":"Opus 5.5 · Best for everyday, complex tasks"},
+            {"value":"opus","resolvedModel":"claude-opus-5-5","displayName":"Opus","description":"Opus 5.5 · Best for everyday, complex tasks"},
+            {"value":"claude-opus-5-5","resolvedModel":"claude-opus-5-5","displayName":"Opus"},
+            {"value":"haiku","resolvedModel":"claude-haiku-5-5","displayName":"Haiku"}
+        ]}}}"#;
+        let models = parse_claude_models(line).unwrap();
+        assert_eq!(
+            models,
+            vec![
+                AgentModel {
+                    id: "opus".into(),
+                    name: "Opus 5.5".into(),
+                    description: Some("Best for everyday, complex tasks".into()),
+                },
+                AgentModel {
+                    id: "haiku".into(),
+                    name: "Haiku".into(),
+                    description: None,
+                },
+            ]
+        );
+        assert!(parse_claude_models(r#"{"type":"system"}"#).is_none());
+    }
+
+    #[test]
+    fn codex_models_keep_only_listed_ones() {
+        let out = r#"{"models":[
+            {"slug":"gpt-6","display_name":"GPT-6","description":"Frontier","visibility":"list"},
+            {"slug":"internal","visibility":"hide"}
+        ]}"#;
+        let models = parse_codex_models(out).unwrap();
+        assert_eq!(models.len(), 1);
+        assert_eq!(models[0].id, "gpt-6");
+        assert_eq!(models[0].name, "GPT-6");
+        assert!(parse_codex_models("not json").is_none());
+    }
+
+    #[test]
     fn sign_in_errors_are_recognised() {
         assert!(looks_signed_out("Not logged in · Please run /login"));
         assert!(looks_signed_out("Error: not logged in. Run `codex login`."));
@@ -347,8 +595,14 @@ mod tests {
     #[tokio::test]
     #[ignore = "runs the real claude CLI"]
     async fn real_claude() {
+        let models = list_models(AgentCli::ClaudeCode, true)
+            .await
+            .expect("models");
+        println!("models: {models:?}");
+        assert!(models.iter().any(|m| m.id == "haiku"));
         let answer = ask(
             AgentCli::ClaudeCode,
+            Some("haiku"),
             "Answer only from the meeting below, in the language of the question.",
             "<meeting>\nTranscript:\nAli: We ship on Friday. Burak writes the notes.\n</meeting>\n\nQuestion: Notları kim yazacak?",
         )

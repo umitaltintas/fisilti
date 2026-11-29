@@ -144,6 +144,17 @@ async changeMeetingAiEngineSetting(engine: MeetingAiEngine) : Promise<Result<nul
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * The model a CLI meeting AI engine runs (`""` = the CLI's own default).
+ */
+async changeMeetingAiModelSetting(engine: MeetingAiEngine, model: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_meeting_ai_model_setting", { engine, model }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async changeMeetingAutoDetectSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_meeting_auto_detect_setting", { enabled }) };
@@ -1150,6 +1161,19 @@ async getMeetingAiEngines() : Promise<Result<MeetingAiEngineStatus[], string>> {
 }
 },
 /**
+ * The models a CLI meeting AI engine offers on the signed-in account
+ * (cached for an hour; `refresh` asks the CLI again). Empty for the AI
+ * provider, whose model is chosen in Settings → AI.
+ */
+async getMeetingAiModels(engine: MeetingAiEngine, refresh: boolean) : Promise<Result<AgentModel[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_meeting_ai_models", { engine, refresh }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * List persisted meetings, newest-first (lightweight rows). When `query` is a
  * non-empty string, filters by a case-insensitive substring match against the
  * title, transcript, or summary. `None`/empty → all meetings (legacy behavior).
@@ -1517,6 +1541,23 @@ historyUpdatePayload: "history-update-payload"
 
 /** user-defined types **/
 
+/**
+ * A model a CLI offers on the signed-in account.
+ */
+export type AgentModel = { 
+/**
+ * What to pass to `--model` / `-m` (an alias like "sonnet" resolves to
+ * the newest version).
+ */
+id: string; 
+/**
+ * Short name, e.g. "Sonnet 5.5".
+ */
+name: string; 
+/**
+ * One line about what it is good at, when the CLI says.
+ */
+description: string | null }
 export type AppSettings = { bindings: Partial<{ [key in string]: ShortcutBinding }>; push_to_talk: boolean; audio_feedback: boolean; audio_feedback_volume?: number; sound_theme?: SoundTheme; start_hidden?: boolean; autostart_enabled?: boolean; update_checks_enabled?: boolean; selected_model?: string; always_on_microphone?: boolean; selected_microphone?: string | null; clamshell_microphone?: string | null; selected_output_device?: string | null; translate_to_english?: boolean; selected_language?: string; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: Partial<{ [key in string]: string }>; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; 
 /**
  * Custom OpenRouter model slug used by the "Custom OpenRouter model" cloud
@@ -1543,6 +1584,13 @@ meeting_auto_summarize?: boolean;
  * where only the chat could use a CLI.
  */
 meeting_ai_engine?: MeetingAiEngine; 
+/**
+ * Model per CLI engine (`"claude_code"` / `"codex"` → a model id from
+ * the CLI's own list). Missing or empty means the CLI's default. Kept per
+ * engine so switching engines never passes one CLI's model to the other.
+ * The AI provider's model lives in `post_process_models`.
+ */
+meeting_ai_models?: Partial<{ [key in string]: string }>; 
 /**
  * Meeting mode: which model transcribes meetings, independent of the model
  * dictation uses.

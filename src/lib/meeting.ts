@@ -12,6 +12,7 @@ import {
   type MeetingImportStage,
   type MeetingAiEngine,
   type MeetingAiEngineStatus,
+  type AgentModel,
   type MeetingChatMessage,
   type MeetingListItem,
   type MeetingRecord,
@@ -31,6 +32,7 @@ export type {
   MeetingImportStage,
   MeetingAiEngine,
   MeetingAiEngineStatus,
+  AgentModel,
   MeetingChatMessage,
   MeetingListItem,
   MeetingRecord,
@@ -365,6 +367,15 @@ export function getMeetingAiEngines(): Promise<MeetingAiEngineStatus[]> {
     },
   );
   return aiEnginesProbe;
+}
+
+/** The models a CLI meeting AI engine offers on the signed-in account
+ * (cached by the backend for an hour; `refresh` asks the CLI again). */
+export function getMeetingAiModels(
+  engine: MeetingAiEngine,
+  refresh = false,
+): Promise<AgentModel[]> {
+  return unwrap(commands.getMeetingAiModels(engine, refresh));
 }
 
 /** Persist the meeting's title (manual rename). */

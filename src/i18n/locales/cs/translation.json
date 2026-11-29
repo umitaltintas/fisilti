@@ -473,11 +473,12 @@
         "title": "Klávesová zkratka"
       },
       "api": {
-        "title": "API (kompatibilní s OpenAI)",
+        "title": "Poskytovatel AI",
         "description": "Názvy, shrnutí a otázky ke schůzkám také používají tohoto poskytovatele a model, i když je následné zpracování vypnuté.",
         "provider": {
           "title": "Poskytovatel",
-          "description": "Vyberte poskytovatele kompatibilního s OpenAI."
+          "description": "API kompatibilní s OpenAI, nebo Claude Code / Codex, pokud jsou nainstalované.",
+          "descriptionCli": "Používá vlastní přihlášení a předplatné {{name}}: bez klíče API. Každý diktát trvá asi o sekundu déle než přes API."
         },
         "appleIntelligence": {
           "title": "Apple Intelligence",
@@ -507,7 +508,8 @@
           "placeholderWithOptions": "Vyhledejte nebo vyberte model",
           "placeholderNoOptions": "Zadejte název modelu",
           "refreshModels": "Obnovit modely"
-        }
+        },
+        "descriptionMeetingsElsewhere": "Diktování používá tohoto poskytovatele. Schůzky používají {{name}}, vybraný v Nastavení → Obecné → Schůzky."
       },
       "prompts": {
         "title": "Prompt",
@@ -973,13 +975,7 @@
       "descriptionCli": "Píše shrnutí a názvy a odpovídá na otázky ke schůzkám přes {{name}} s jeho vlastním přihlášením a modelem.",
       "missingDescription": "{{name}} už není nainstalován. Nainstalujte ho znovu nebo zvolte jinou možnost.",
       "llm": "Poskytovatel AI",
-      "missing": "{{name}} (není nainstalováno)",
-      "modelTitle": "Model",
-      "modelDefault": "Výchozí (volba {{name}})",
-      "modelDefaultDescription": "{{name}} použije vlastní model, stejný jako v terminálu.",
-      "modelLoading": "Načítání modelů {{name}}…",
-      "modelListFailed": "Seznam modelů se nepodařilo načíst: {{error}}",
-      "modelChosenDescription": "Větší modely píšou lepší shrnutí a názvy, menší odpovídají rychleji."
+      "llmNamed": "Stejně jako na kartě AI ({{name}})"
     }
   },
   "meetingPrompt": {
@@ -1032,5 +1028,15 @@
       "untitled": "Schůzka bez názvu",
       "live": "Živě"
     }
+  },
+  "agentCli": {
+    "modelTitle": "Model",
+    "modelDefault": "Výchozí (volba {{name}})",
+    "modelDefaultDescription": "{{name}} použije vlastní model, stejný jako v terminálu.",
+    "modelLoading": "Načítání modelů {{name}}…",
+    "modelListFailed": "Seznam modelů se nepodařilo načíst: {{error}}",
+    "modelChosenDescription": "Větší modely píšou lépe, menší odpovídají rychleji.",
+    "notInstalled": "{{name}} (není nainstalováno)",
+    "notInstalledDescription": "{{name}} není na tomto počítači nainstalován. Nainstalujte ho a přihlaste se, nebo zvolte jiného poskytovatele."
   }
 }

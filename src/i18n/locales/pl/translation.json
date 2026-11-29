@@ -473,11 +473,12 @@
         "title": "Skrót klawiszowy"
       },
       "api": {
-        "title": "API (zgodne z OpenAI)",
+        "title": "Dostawca AI",
         "description": "Tytuły, podsumowania i pytania o spotkania też korzystają z tego dostawcy i modelu, nawet przy wyłączonym przetwarzaniu końcowym.",
         "provider": {
           "title": "Dostawca",
-          "description": "Wybierz dostawcę zgodnego z OpenAI."
+          "description": "API zgodne z OpenAI albo, jeśli są zainstalowane, Claude Code / Codex.",
+          "descriptionCli": "Używa własnego logowania i planu {{name}}: bez klucza API. Każde dyktowanie trwa około sekundy dłużej niż przez API."
         },
         "appleIntelligence": {
           "title": "Apple Intelligence",
@@ -507,7 +508,8 @@
           "placeholderWithOptions": "Wyszukaj lub wybierz model",
           "placeholderNoOptions": "Wpisz nazwę modelu",
           "refreshModels": "Odśwież modele"
-        }
+        },
+        "descriptionMeetingsElsewhere": "Dyktowanie używa tego dostawcy. Spotkania używają {{name}}, wybranego w Ustawienia → Ogólne → Spotkania."
       },
       "prompts": {
         "title": "Prompt",
@@ -973,13 +975,7 @@
       "descriptionCli": "Pisze podsumowania i tytuły oraz odpowiada na pytania o spotkania przez {{name}}, z jego własnym logowaniem i modelem.",
       "missingDescription": "{{name}} nie jest już zainstalowany. Zainstaluj go ponownie lub wybierz inną opcję.",
       "llm": "Dostawca AI",
-      "missing": "{{name}} (nie zainstalowano)",
-      "modelTitle": "Model",
-      "modelDefault": "Domyślny (wybór {{name}})",
-      "modelDefaultDescription": "{{name}} używa własnego modelu, tego samego co w terminalu.",
-      "modelLoading": "Wczytywanie modeli {{name}}…",
-      "modelListFailed": "Nie udało się wczytać listy modeli: {{error}}",
-      "modelChosenDescription": "Większe modele piszą lepsze podsumowania i tytuły, mniejsze odpowiadają szybciej."
+      "llmNamed": "Jak w karcie AI ({{name}})"
     }
   },
   "meetingPrompt": {
@@ -1032,5 +1028,15 @@
       "untitled": "Spotkanie bez tytułu",
       "live": "Na żywo"
     }
+  },
+  "agentCli": {
+    "modelTitle": "Model",
+    "modelDefault": "Domyślny (wybór {{name}})",
+    "modelDefaultDescription": "{{name}} używa własnego modelu, tego samego co w terminalu.",
+    "modelLoading": "Wczytywanie modeli {{name}}…",
+    "modelListFailed": "Nie udało się wczytać listy modeli: {{error}}",
+    "modelChosenDescription": "Większe modele piszą lepiej, mniejsze odpowiadają szybciej.",
+    "notInstalled": "{{name}} (nie zainstalowano)",
+    "notInstalledDescription": "{{name}} nie jest zainstalowany na tym komputerze. Zainstaluj go i zaloguj się albo wybierz innego dostawcę."
   }
 }

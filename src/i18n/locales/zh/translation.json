@@ -473,11 +473,12 @@
         "title": "快捷键"
       },
       "api": {
-        "title": "API（兼容 OpenAI）",
+        "title": "AI 提供商",
         "description": "即使关闭后处理，会议标题、摘要和提问也会使用此提供商和模型。",
         "provider": {
           "title": "提供商",
-          "description": "选择一个兼容 OpenAI 的提供商。"
+          "description": "兼容 OpenAI 的 API，或已安装的 Claude Code / Codex。",
+          "descriptionCli": "使用 {{name}} 自己的登录和套餐，无需 API 密钥。每次听写比使用 API 多约一秒。"
         },
         "appleIntelligence": {
           "title": "Apple Intelligence",
@@ -507,7 +508,8 @@
           "placeholderWithOptions": "搜索或选择模型",
           "placeholderNoOptions": "输入模型名称",
           "refreshModels": "刷新模型"
-        }
+        },
+        "descriptionMeetingsElsewhere": "听写使用此提供商。会议使用在 设置 → 通用 → 会议 中选择的 {{name}}。"
       },
       "prompts": {
         "title": "提示词",
@@ -973,13 +975,7 @@
       "descriptionCli": "使用 {{name}} 撰写摘要和标题，并回答有关会议的问题；使用它自己的登录和模型。",
       "missingDescription": "{{name}} 已不再安装。请重新安装或选择其他选项。",
       "llm": "AI 提供商",
-      "missing": "{{name}}（未安装）",
-      "modelTitle": "模型",
-      "modelDefault": "默认（由 {{name}} 选择）",
-      "modelDefaultDescription": "{{name}} 使用它自己的模型，与终端中相同。",
-      "modelLoading": "正在加载 {{name}} 的模型…",
-      "modelListFailed": "无法加载模型列表：{{error}}",
-      "modelChosenDescription": "较大的模型写出的摘要和标题更好，较小的模型响应更快。"
+      "llmNamed": "与 AI 标签页相同（{{name}}）"
     }
   },
   "meetingPrompt": {
@@ -1032,5 +1028,15 @@
       "untitled": "未命名会议",
       "live": "直播"
     }
+  },
+  "agentCli": {
+    "modelTitle": "模型",
+    "modelDefault": "默认（由 {{name}} 选择）",
+    "modelDefaultDescription": "{{name}} 使用它自己的模型，与终端中相同。",
+    "modelLoading": "正在加载 {{name}} 的模型…",
+    "modelListFailed": "无法加载模型列表：{{error}}",
+    "modelChosenDescription": "较大的模型写得更好，较小的模型响应更快。",
+    "notInstalled": "{{name}}（未安装）",
+    "notInstalledDescription": "此电脑未安装 {{name}}。请安装并登录，或选择其他提供商。"
   }
 }

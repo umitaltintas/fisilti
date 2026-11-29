@@ -293,12 +293,23 @@ const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
       : [],
   get_meeting: ({ id }) => meetingRecord(id as number),
   get_meeting_audio_path: () => "/tmp/meeting.mp3",
-  get_meeting_ai_engines: () => [
-    { engine: "llm", available: true },
-    { engine: "claude_code", available: true },
-    { engine: "codex", available: false },
+  // Stateful so the AI tab can switch providers / models in the preview.
+  set_post_process_provider: ({ providerId }) => {
+    settings.post_process_provider_id = providerId as string;
+    return null;
+  },
+  change_post_process_model_setting: ({ providerId, model }) => {
+    settings.post_process_models = {
+      ...settings.post_process_models,
+      [providerId as string]: model as string,
+    };
+    return null;
+  },
+  get_agent_clis: () => [
+    { cli: "claude_code", available: true },
+    { cli: "codex", available: false },
   ],
-  get_meeting_ai_models: () => [
+  get_agent_cli_models: () => [
     {
       id: "opus",
       name: "Opus 5.5",

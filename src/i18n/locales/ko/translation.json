@@ -473,11 +473,12 @@
         "title": "단축키"
       },
       "api": {
-        "title": "API (OpenAI 호환)",
+        "title": "AI 제공자",
         "description": "회의 제목, 요약, 질문도 후처리가 꺼져 있어도 이 제공자와 모델을 사용합니다.",
         "provider": {
           "title": "제공자",
-          "description": "OpenAI 호환 제공자를 선택하세요."
+          "description": "OpenAI 호환 API, 또는 설치된 경우 Claude Code / Codex.",
+          "descriptionCli": "{{name}}의 자체 로그인과 요금제를 사용합니다. API 키가 필요 없습니다. 받아쓰기마다 API보다 약 1초 더 걸립니다."
         },
         "appleIntelligence": {
           "title": "Apple Intelligence",
@@ -507,7 +508,8 @@
           "placeholderWithOptions": "모델 검색 또는 선택",
           "placeholderNoOptions": "모델 이름 입력",
           "refreshModels": "모델 새로고침"
-        }
+        },
+        "descriptionMeetingsElsewhere": "받아쓰기는 이 제공자를 사용합니다. 회의는 설정 → 일반 → 회의에서 선택한 {{name}}을(를) 사용합니다."
       },
       "prompts": {
         "title": "프롬프트",
@@ -973,13 +975,7 @@
       "descriptionCli": "{{name}}(으)로 요약과 제목을 작성하고 회의에 대한 질문에 답합니다. {{name}}의 자체 로그인과 모델을 사용합니다.",
       "missingDescription": "{{name}}이(가) 더 이상 설치되어 있지 않습니다. 다시 설치하거나 다른 옵션을 선택하세요.",
       "llm": "AI 제공자",
-      "missing": "{{name}} (설치되지 않음)",
-      "modelTitle": "모델",
-      "modelDefault": "기본값({{name}}이(가) 선택)",
-      "modelDefaultDescription": "{{name}}이(가) 터미널에서 쓰는 것과 같은 자체 모델을 사용합니다.",
-      "modelLoading": "{{name}} 모델을 불러오는 중…",
-      "modelListFailed": "모델 목록을 불러오지 못했습니다: {{error}}",
-      "modelChosenDescription": "큰 모델은 요약과 제목을 더 잘 쓰고, 작은 모델은 더 빨리 답합니다."
+      "llmNamed": "AI 탭과 동일({{name}})"
     }
   },
   "meetingPrompt": {
@@ -1032,5 +1028,15 @@
       "untitled": "제목 없는 회의",
       "live": "실시간"
     }
+  },
+  "agentCli": {
+    "modelTitle": "모델",
+    "modelDefault": "기본값({{name}}이(가) 선택)",
+    "modelDefaultDescription": "{{name}}이(가) 터미널에서 쓰는 것과 같은 자체 모델을 사용합니다.",
+    "modelLoading": "{{name}} 모델을 불러오는 중…",
+    "modelListFailed": "모델 목록을 불러오지 못했습니다: {{error}}",
+    "modelChosenDescription": "큰 모델은 더 잘 쓰고, 작은 모델은 더 빨리 답합니다.",
+    "notInstalled": "{{name}} (설치되지 않음)",
+    "notInstalledDescription": "이 컴퓨터에 {{name}}이(가) 설치되어 있지 않습니다. 설치 후 로그인하거나 다른 제공자를 선택하세요."
   }
 }

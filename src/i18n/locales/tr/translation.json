@@ -483,11 +483,12 @@
         "title": "Kısayol tuşu"
       },
       "api": {
-        "title": "API (OpenAI uyumlu)",
+        "title": "Yapay zekâ sağlayıcısı",
         "description": "Toplantı başlıkları, özetleri ve soruları da, AI düzenleme kapalıyken bile bu sağlayıcıyı ve modeli kullanır.",
         "provider": {
           "title": "Sağlayıcı",
-          "description": "OpenAI uyumlu bir sağlayıcı seçin."
+          "description": "OpenAI uyumlu bir API ya da kuruluysa Claude Code / Codex.",
+          "descriptionCli": "API anahtarı gerekmez: {{name}} kendi oturumunu ve planını kullanır. Her dikte, API'ye göre yaklaşık bir saniye daha uzun sürer."
         },
         "appleIntelligence": {
           "title": "Apple Intelligence",
@@ -517,7 +518,8 @@
           "placeholderWithOptions": "Model ara veya seç",
           "placeholderNoOptions": "Model adı yazın",
           "refreshModels": "Modelleri Yenile"
-        }
+        },
+        "descriptionMeetingsElsewhere": "Dikte bu sağlayıcıyı kullanır. Toplantılarda ise Ayarlar → Genel → Toplantılar'da seçilen {{name}} çalışır."
       },
       "prompts": {
         "title": "İstem",
@@ -980,17 +982,11 @@
     "settingsLoadError": "Toplantı ayarları yüklenemedi",
     "aiEngine": {
       "title": "Toplantı yapay zekâsı",
-      "descriptionLlm": "Özetleri ve başlıkları yazar, toplantılarla ilgili sorularını yanıtlar; AI sekmesindeki sağlayıcıyı kullanır.",
+      "descriptionLlm": "Özetleri ve başlıkları yazar, toplantılarla ilgili sorularını yanıtlar; Yapay zekâ sekmesindeki sağlayıcıyı ve modeli kullanır.",
       "descriptionCli": "Özetleri ve başlıkları yazar, toplantılarla ilgili sorularını {{name}} ile yanıtlar; onun kendi oturumunu ve modelini kullanır.",
       "missingDescription": "{{name}} artık kurulu değil. Yeniden kur ya da başka bir seçenek seç.",
       "llm": "AI sağlayıcı",
-      "missing": "{{name}} (kurulu değil)",
-      "modelTitle": "Model",
-      "modelDefault": "Varsayılan ({{name}} seçsin)",
-      "modelDefaultDescription": "{{name}} kendi modelini seçer; terminalde kullandığı modelin aynısı.",
-      "modelLoading": "{{name}} modelleri yükleniyor…",
-      "modelListFailed": "Model listesi yüklenemedi: {{error}}",
-      "modelChosenDescription": "Büyük modeller daha iyi özet ve başlık yazar, küçük modeller daha hızlı yanıt verir."
+      "llmNamed": "Yapay zekâ sekmesindeki ({{name}})"
     }
   },
   "meetingPrompt": {
@@ -1043,5 +1039,15 @@
       "untitled": "Adsız toplantı",
       "live": "Canlı"
     }
+  },
+  "agentCli": {
+    "modelTitle": "Model",
+    "modelDefault": "Varsayılan ({{name}} seçsin)",
+    "modelDefaultDescription": "{{name}} kendi modelini seçer; terminalde kullandığı modelin aynısı.",
+    "modelLoading": "{{name}} modelleri yükleniyor…",
+    "modelListFailed": "Model listesi yüklenemedi: {{error}}",
+    "modelChosenDescription": "Büyük modeller daha iyi yazar, küçük modeller daha hızlı yanıt verir.",
+    "notInstalled": "{{name}} (kurulu değil)",
+    "notInstalledDescription": "{{name}} bu bilgisayarda kurulu değil. Kurup oturum aç ya da başka bir sağlayıcı seç."
   }
 }

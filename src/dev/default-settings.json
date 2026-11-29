@@ -123,6 +123,22 @@
       "supports_structured_output": true
     },
     {
+      "id": "claude_code",
+      "label": "Claude Code",
+      "base_url": "cli://claude_code",
+      "allow_base_url_edit": false,
+      "models_endpoint": null,
+      "supports_structured_output": false
+    },
+    {
+      "id": "codex",
+      "label": "Codex",
+      "base_url": "cli://codex",
+      "allow_base_url_edit": false,
+      "models_endpoint": null,
+      "supports_structured_output": false
+    },
+    {
       "id": "custom",
       "label": "Custom",
       "base_url": "http://localhost:11434/v1",
@@ -150,7 +166,9 @@
     "groq": "",
     "openai": "",
     "google": "",
-    "anthropic": ""
+    "anthropic": "",
+    "claude_code": "sonnet",
+    "codex": ""
   },
   "post_process_prompts": [
     {

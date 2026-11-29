@@ -12,7 +12,6 @@ use tauri::AppHandle;
 
 use crate::agent_cli::AgentCli;
 use crate::meeting::store::MeetingRecord;
-use crate::settings::MeetingAiEngine;
 
 /// Default system prompt for summarizing a meeting transcript into notes.
 ///
@@ -58,12 +57,6 @@ pub(crate) async fn summarize_transcript_ext(
     }
 }
 
-/// Instructions for a CLI given a one-message task (summary, title): the task
-/// itself is in the message; this keeps an agent from chatting around it.
-const CLI_TASK_SYSTEM_PROMPT: &str =
-    "Do exactly what the user's message asks and reply with only the requested text: \
-no preamble, no closing remarks, nothing about yourself or your tools.";
-
 /// What runs a meeting's AI tasks, resolved from the settings.
 enum MeetingAi {
     Llm {
@@ -83,25 +76,41 @@ fn resolve_meeting_ai(settings: &crate::settings::AppSettings) -> Result<Meeting
             .map(|m| m.trim().to_string())
             .filter(|m| !m.is_empty())
     };
-    match settings.meeting_ai_engine {
-        MeetingAiEngine::ClaudeCode => Ok(MeetingAi::Cli(AgentCli::ClaudeCode, model())),
-        MeetingAiEngine::Codex => Ok(MeetingAi::Cli(AgentCli::Codex, model())),
-        MeetingAiEngine::Llm => {
-            let (provider, model, api_key) = resolve_llm(settings)?;
-            Ok(MeetingAi::Llm {
-                provider,
-                model,
-                api_key,
-            })
+    if let Some(cli) = settings.meeting_ai_engine.agent_cli() {
+        return Ok(MeetingAi::Cli(cli, model()));
+    }
+    // "AI provider" may itself be a CLI (picked under Settings → AI); it then
+    // runs with the model chosen there.
+    if let Some(provider) = settings.active_post_process_provider() {
+        if let Some(cli) = provider.agent_cli() {
+            let model = settings
+                .post_process_models
+                .get(&provider.id)
+                .map(|m| m.trim().to_string())
+                .filter(|m| !m.is_empty());
+            return Ok(MeetingAi::Cli(cli, model));
         }
     }
+    let (provider, model, api_key) = resolve_llm(settings)?;
+    Ok(MeetingAi::Llm {
+        provider,
+        model,
+        api_key,
+    })
 }
 
 /// Run a one-message task and return the trimmed, non-empty reply.
 async fn complete(ai: &MeetingAi, prompt: String) -> Result<String, String> {
     let reply = match ai {
         MeetingAi::Cli(cli, model) => {
-            crate::agent_cli::ask(*cli, model.as_deref(), CLI_TASK_SYSTEM_PROMPT, &prompt).await?
+            crate::agent_cli::ask(
+                *cli,
+                model.as_deref(),
+                crate::agent_cli::ONE_SHOT_SYSTEM_PROMPT,
+                &prompt,
+                crate::agent_cli::LONG_TASK_TIMEOUT,
+            )
+            .await?
         }
         MeetingAi::Llm {
             provider,
@@ -173,33 +182,6 @@ incorporate them where relevant:\n{}",
         "{}{}\n\nTranscript:\n{}",
         system_prompt, notes_block, transcript
     )
-}
-
-/// Whether a "Ask this meeting" engine can be used on this machine.
-#[derive(Clone, Debug, Serialize, Type)]
-pub struct MeetingAiEngineStatus {
-    pub engine: MeetingAiEngine,
-    /// The AI provider is always listed as available; a CLI only when its
-    /// command was found.
-    pub available: bool,
-}
-
-/// Every chat engine and whether it can run here.
-pub(crate) fn ai_engine_statuses() -> Vec<MeetingAiEngineStatus> {
-    vec![
-        MeetingAiEngineStatus {
-            engine: MeetingAiEngine::Llm,
-            available: true,
-        },
-        MeetingAiEngineStatus {
-            engine: MeetingAiEngine::ClaudeCode,
-            available: crate::agent_cli::locate(AgentCli::ClaudeCode).is_some(),
-        },
-        MeetingAiEngineStatus {
-            engine: MeetingAiEngine::Codex,
-            available: crate::agent_cli::locate(AgentCli::Codex).is_some(),
-        },
-    ]
 }
 
 /// One turn of a meeting chat, as the frontend keeps it.
@@ -331,7 +313,14 @@ pub(crate) async fn ask_meeting(
             } else {
                 MEETING_CHAT_PROMPT.to_string()
             };
-            return crate::agent_cli::ask(cli, model.as_deref(), &system, &prompt).await;
+            return crate::agent_cli::ask(
+                cli,
+                model.as_deref(),
+                &system,
+                &prompt,
+                crate::agent_cli::LONG_TASK_TIMEOUT,
+            )
+            .await;
         }
         MeetingAi::Llm {
             provider,
@@ -412,7 +401,7 @@ pub(crate) async fn generate_title(
 /// chose a capable agent to run meetings), false for an API provider, where
 /// the explicit name is kept and no tokens are spent.
 pub(crate) fn ai_decides_titles(settings: &crate::settings::AppSettings) -> bool {
-    settings.meeting_ai_engine != MeetingAiEngine::Llm
+    matches!(resolve_meeting_ai(settings), Ok(MeetingAi::Cli(..)))
 }
 
 const CLI_TITLE_TRANSCRIPT_CHARS: usize = 120_000;

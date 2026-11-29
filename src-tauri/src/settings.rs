@@ -124,6 +124,14 @@ pub enum MeetingAiEngine {
     Codex,
 }
 
+impl PostProcessProvider {
+    /// The coding-agent CLI this provider runs on, when it is one. The single
+    /// place that tells a CLI provider from an HTTP one.
+    pub fn agent_cli(&self) -> Option<crate::agent_cli::AgentCli> {
+        crate::agent_cli::AgentCli::from_id(&self.id)
+    }
+}
+
 impl MeetingAiEngine {
     /// The serialized name, used as the key of `meeting_ai_models`.
     pub fn id(self) -> &'static str {
@@ -132,6 +140,11 @@ impl MeetingAiEngine {
             MeetingAiEngine::ClaudeCode => "claude_code",
             MeetingAiEngine::Codex => "codex",
         }
+    }
+
+    /// The CLI this engine runs on; `None` for the AI provider.
+    pub fn agent_cli(self) -> Option<crate::agent_cli::AgentCli> {
+        crate::agent_cli::AgentCli::from_id(self.id())
     }
 }
 
@@ -820,6 +833,10 @@ fn default_post_process_provider_id() -> String {
 /// [`AppSettings::gemini_api_key`], not in `post_process_api_keys`.
 pub const GOOGLE_PROVIDER_ID: &str = "google";
 
+/// Model Claude Code runs for dictation unless the user picks another: as
+/// accurate as the CLI's default model on a sentence, at about half the delay.
+const CLAUDE_CODE_DICTATION_MODEL: &str = "sonnet";
+
 fn default_post_process_providers() -> Vec<PostProcessProvider> {
     let mut providers = vec![
         PostProcessProvider {
@@ -898,6 +915,19 @@ fn default_post_process_providers() -> Vec<PostProcessProvider> {
         });
     }
 
+    // Coding-agent CLIs: listed on every platform, shown in the UI only when
+    // installed. They bring their own sign-in and model list (no key, no URL).
+    for cli in crate::agent_cli::AgentCli::ALL {
+        providers.push(PostProcessProvider {
+            id: cli.id().to_string(),
+            label: cli.label().to_string(),
+            base_url: format!("cli://{}", cli.id()),
+            allow_base_url_edit: false,
+            models_endpoint: None,
+            supports_structured_output: false,
+        });
+    }
+
     // Custom provider always comes last
     providers.push(PostProcessProvider {
         id: "custom".to_string(),
@@ -915,7 +945,8 @@ fn default_post_process_api_keys() -> HashMap<String, String> {
     let mut map = HashMap::new();
     for provider in default_post_process_providers() {
         // Google's key lives in `gemini_api_key`; see `post_process_key_for`.
-        if provider.id == GOOGLE_PROVIDER_ID {
+        // CLIs sign in on their own and have no key.
+        if provider.id == GOOGLE_PROVIDER_ID || provider.agent_cli().is_some() {
             continue;
         }
         map.insert(provider.id, String::new());
@@ -926,6 +957,9 @@ fn default_post_process_api_keys() -> HashMap<String, String> {
 fn default_model_for_provider(provider_id: &str) -> String {
     if provider_id == APPLE_INTELLIGENCE_PROVIDER_ID {
         return APPLE_INTELLIGENCE_DEFAULT_MODEL_ID.to_string();
+    }
+    if provider_id == crate::agent_cli::AgentCli::ClaudeCode.id() {
+        return CLAUDE_CODE_DICTATION_MODEL.to_string();
     }
     String::new()
 }
@@ -1050,7 +1084,9 @@ fn ensure_post_process_defaults(settings: &mut AppSettings) -> bool {
         // Google has no map entry by design (its key is `gemini_api_key`).
         // Inserting one here would be removed again by the Google-key
         // migration, reporting a change — and a store write — on every read.
+        // CLIs have no key either: they use their own sign-in.
         if provider.id != GOOGLE_PROVIDER_ID
+            && provider.agent_cli().is_none()
             && !settings.post_process_api_keys.contains_key(&provider.id)
         {
             settings
@@ -1760,6 +1796,37 @@ mod tests {
             .post_process_providers
             .iter()
             .any(|p| p.id == "google"));
+    }
+
+    #[test]
+    fn existing_installs_gain_the_cli_providers_without_keys() {
+        let mut settings = get_default_settings();
+        settings
+            .post_process_providers
+            .retain(|p| p.agent_cli().is_none());
+        settings
+            .post_process_models
+            .retain(|id, _| crate::agent_cli::AgentCli::from_id(id).is_none());
+        assert!(ensure_post_process_defaults(&mut settings));
+        for cli in crate::agent_cli::AgentCli::ALL {
+            let provider = settings
+                .post_process_providers
+                .iter()
+                .find(|p| p.id == cli.id())
+                .expect("provider added");
+            assert_eq!(provider.agent_cli(), Some(cli));
+            assert!(!settings.post_process_api_keys.contains_key(cli.id()));
+        }
+        // Dictation waits on the answer: Claude Code defaults to a fast model,
+        // Codex to its own default.
+        assert_eq!(settings.post_process_models["claude_code"], "sonnet");
+        assert_eq!(settings.post_process_models["codex"], "");
+        // The HTTP providers are not CLIs.
+        assert!(settings
+            .post_process_providers
+            .iter()
+            .filter(|p| p.id == "openai" || p.id == "custom")
+            .all(|p| p.agent_cli().is_none()));
     }
 
     #[test]

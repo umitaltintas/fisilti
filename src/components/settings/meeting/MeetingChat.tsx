@@ -6,7 +6,7 @@ import { IconButton } from "../../ui/IconButton";
 import { Markdown } from "./Markdown";
 import { CopyButton, InlineError } from "./shared";
 import { useSettings } from "@/hooks/useSettings";
-import { CLI_ENGINE_NAMES } from "@/lib/meeting";
+import { CLI_NAMES, meetingAiCli } from "@/lib/agentCli";
 import { EMPTY_CHAT, useMeetingChatStore } from "@/stores/meetingChatStore";
 
 interface MeetingChatProps {
@@ -34,9 +34,10 @@ export const MeetingChat: React.FC<MeetingChatProps> = ({
   const lastRef = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
 
-  // Who answers is the meeting AI engine (Settings → General → Meetings).
+  // Who answers: the meeting AI (Settings → General → Meetings), named when
+  // it is a CLI, which takes noticeably longer than an API.
   const { settings } = useSettings();
-  const engine = settings?.meeting_ai_engine ?? "llm";
+  const cli = meetingAiCli(settings ?? null);
 
   const { messages, pending, error } = chat;
   const canSend = hasTranscript && !pending && draft.trim().length > 0;
@@ -139,11 +140,9 @@ export const MeetingChat: React.FC<MeetingChatProps> = ({
                 className="animate-spin"
                 aria-hidden
               />
-              {engine === "llm"
-                ? t("meeting.chat.thinking")
-                : t("meeting.chat.thinkingWith", {
-                    name: CLI_ENGINE_NAMES[engine],
-                  })}
+              {cli
+                ? t("meeting.chat.thinkingWith", { name: CLI_NAMES[cli] })
+                : t("meeting.chat.thinking")}
             </p>
           )}
         </div>

@@ -1,3 +1,4 @@
+pub mod agent_cli;
 pub mod audio;
 pub mod history;
 pub mod meeting;

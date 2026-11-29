@@ -469,34 +469,62 @@ detection / auto-end, export folder) on Settings → General, and
 only when Gemini is in use. The general part renders a spacer until settings
 load so the page does not jump.
 
+## Coding-agent CLIs as AI providers (Claude Code, Codex)
+
+`src-tauri/src/agent_cli.rs` runs an installed Claude Code / Codex CLI as a
+one-shot text model; it is the only place that spawns them. Both AI
+post-processing and the meeting AI treat a CLI like any other provider:
+
+- **One mapping.** `AgentCli` serializes as its id (`"claude_code"`,
+  `"codex"`), the same string used as the post-processing provider id and the
+  `meeting_ai_engine` value. `PostProcessProvider::agent_cli()` and
+  `MeetingAiEngine::agent_cli()` are the only ways to ask "is this a CLI";
+  on the frontend, `lib/agentCli.ts` (`isAgentCli`, `CLI_NAMES`,
+  `useAgentClis`, `meetingAiCli`). No inline id comparisons.
+- **Providers.** Both CLIs are in `default_post_process_providers` on every
+  platform (`base_url` `cli://…`, no key: `post_process_api_keys` never gets
+  an entry). The AI tab lists them only when installed and shows the shared
+  `components/settings/CliModelRow.tsx` instead of the key/URL fields.
+  `post_process_models["claude_code"]` defaults to `sonnet`: as accurate as
+  the CLI default on a sentence at about half the delay (~1 s per dictation);
+  an empty value means the CLI's own default (hence no "Default" option where
+  a preset exists).
+- **Running.** Locked down because the input is other people's speech or the
+  user's dictation: Claude `--tools "" --strict-mcp-config
+--setting-sources ""` (the user's hooks/plugins never see the text; sign-in
+  is unaffected), Codex `--sandbox read-only`, no saved session, an empty
+  scratch cwd, input on stdin. Dictation wraps the text in
+  `<transcription>` tags declared as data (dictating "write me a poem" gets
+  cleaned up, not answered) with a 30 s timeout, then pastes the original;
+  meeting tasks get 5 min. `locate` searches the usual install dirs and
+  hands them to the child's `PATH` (a GUI app has a minimal `PATH`). A
+  signed-out CLI gets a "run `claude` / `codex login`" message.
+- **Models** come from the CLI itself (as in the Raycast CLI assistant):
+  Claude Code answers an `initialize` control request on stream-json input
+  with the plan's models (no model call), Codex has `codex debug models`;
+  cached for an hour. Commands: `get_agent_clis`, `get_agent_cli_models`.
+- End-to-end checks with a logged-in Claude Code:
+  `cargo test --lib real_claude -- --ignored --nocapture`.
+
 ## Meeting AI (summary, title, Ask this meeting)
 
 All three meeting AI tasks run on one engine, `meeting_ai_engine` (row
 "Meeting AI" in the Meetings group of Settings → General, shown only when a
-CLI is installed; `get_meeting_ai_engines`): `llm` (the post-processing
-provider from Settings → AI, default), `claude_code` or `codex`. Everything
-goes through `meeting/summarize.rs` (`resolve_meeting_ai` + `complete`); do
-not call `llm_client` directly from a meeting path or the engine choice is
-silently ignored. `SummaryLocationNote` reports a CLI as cloud.
-
-The CLIs (`src-tauri/src/agent_cli.rs`) bring their own login and model; they
-run locked down (Claude `--tools ""`, Codex `--sandbox read-only`, no saved
-session, empty scratch cwd) because the prompt is a transcript of other
-people's speech, and the prompt goes on stdin. `locate` also searches the usual
-install dirs (and the child gets them on `PATH`) since a GUI-launched app has a
-minimal `PATH`. A signed-out CLI gets a "run `claude` / `codex login`" message.
-The model per CLI is `meeting_ai_models` (keyed by engine id, empty = the CLI's
-default; "Model" row under "Meeting AI"). `agent_cli::list_models` asks the
-CLI itself, like the Raycast CLI assistant does: Claude Code answers an
-`initialize` control request on stream-json input with the plan's models (no
-model call), Codex has `codex debug models`; cached for an hour.
+CLI is installed): `llm` (whatever the AI tab's provider is — which may
+itself be a CLI, then with the AI tab's model), `claude_code` or `codex`
+(with their own model, `meeting_ai_models`, keyed by engine id, empty = the
+CLI's default), so dictation can stay fast while meetings use a stronger
+model. Everything goes through `meeting/summarize.rs` (`resolve_meeting_ai` +
+`complete`); do not call `llm_client` or `agent_cli` directly from a meeting
+path or the engine choice is silently ignored. `SummaryLocationNote` reports
+a CLI as cloud, and the AI tab's note says where meetings run when they do
+not follow it.
 
 The chat card (`meeting/MeetingChat.tsx`, state in `stores/meetingChatStore.ts`,
 in memory only, keyed by meeting id) uses the stateless `ask_meeting` command,
 which also answers for the running meeting from the live transcript so far
 (`MeetingManager::live_meeting_snapshot`), so a chat started live continues in
-the finished meeting's detail. End-to-end check with
-a logged-in Claude Code: `cargo test --lib real_claude -- --ignored --nocapture`.
+the finished meeting's detail.
 
 ## Desktop Mascot
 

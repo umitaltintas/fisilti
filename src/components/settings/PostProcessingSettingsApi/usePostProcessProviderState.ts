@@ -4,6 +4,13 @@ import { commands, type PostProcessProvider } from "@/bindings";
 import type { ModelOption } from "./types";
 import type { DropdownOption } from "../../ui/Dropdown";
 import { keyHomeForProvider, type CloudProvider } from "@/lib/utils/model";
+import {
+  CLI_NAMES,
+  isAgentCli,
+  useAgentClis,
+  type AgentCli,
+} from "@/lib/agentCli";
+import { useTranslation } from "react-i18next";
 
 type PostProcessProviderState = {
   providerOptions: DropdownOption[];
@@ -11,6 +18,11 @@ type PostProcessProviderState = {
   selectedProvider: PostProcessProvider | undefined;
   isCustomProvider: boolean;
   isAppleProvider: boolean;
+  /** Set when the selected provider is a coding-agent CLI (no key, no URL;
+   * models come from the CLI). */
+  agentCli: AgentCli | null;
+  /** Whether that CLI's command is installed (`null` while unknown). */
+  agentCliInstalled: boolean | null;
   appleIntelligenceUnavailable: boolean;
   baseUrl: string;
   handleBaseUrlChange: (value: string) => void;
@@ -65,6 +77,13 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   }, [providers, selectedProviderId]);
 
   const isAppleProvider = selectedProvider?.id === APPLE_PROVIDER_ID;
+  const agentCli = isAgentCli(selectedProvider?.id)
+    ? selectedProvider.id
+    : null;
+  const installedClis = useAgentClis();
+  const agentCliInstalled =
+    agentCli && installedClis ? (installedClis[agentCli] ?? false) : null;
+  const { t } = useTranslation();
   const [appleIntelligenceUnavailable, setAppleIntelligenceUnavailable] =
     useState(false);
 
@@ -84,12 +103,27 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
         : false;
   const model = settings?.post_process_models?.[selectedProviderId] ?? "";
 
+  // CLIs are offered only when installed (or already selected, marked as
+  // missing); the custom endpoint stays last, as in the backend's defaults.
   const providerOptions = useMemo<DropdownOption[]>(() => {
-    return providers.map((provider) => ({
+    const visible = providers.filter(
+      (provider) =>
+        !isAgentCli(provider.id) ||
+        provider.id === selectedProviderId ||
+        installedClis?.[provider.id] === true,
+    );
+    const ordered = [
+      ...visible.filter((p) => p.id !== "custom"),
+      ...visible.filter((p) => p.id === "custom"),
+    ];
+    return ordered.map((provider) => ({
       value: provider.id,
-      label: provider.label,
+      label:
+        isAgentCli(provider.id) && installedClis?.[provider.id] === false
+          ? t("agentCli.notInstalled", { name: CLI_NAMES[provider.id] })
+          : provider.label,
     }));
-  }, [providers]);
+  }, [providers, selectedProviderId, installedClis, t]);
 
   const handleProviderSelect = useCallback(
     async (providerId: string) => {
@@ -115,7 +149,8 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
       // a previous provider/base_url can persist and silently 404 at runtime.
       // Skip when the provider isn't configured yet (no API key / empty base URL)
       // to avoid unnecessary backend errors.
-      if (providerId !== APPLE_PROVIDER_ID) {
+      // A CLI's model list is read by its own row; it needs no key.
+      if (providerId !== APPLE_PROVIDER_ID && !isAgentCli(providerId)) {
         const provider = providers.find((p) => p.id === providerId);
         // Google's key lives in `gemini_api_key`, so reading the map for it
         // would look unconfigured and skip the fetch even when it is set.
@@ -187,9 +222,9 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   );
 
   const handleRefreshModels = useCallback(() => {
-    if (isAppleProvider) return;
+    if (isAppleProvider || agentCli) return;
     void fetchPostProcessModels(selectedProviderId);
-  }, [fetchPostProcessModels, isAppleProvider, selectedProviderId]);
+  }, [fetchPostProcessModels, isAppleProvider, agentCli, selectedProviderId]);
 
   const availableModelsRaw = useMemo(
     () => postProcessModelOptions[selectedProviderId] ?? [],
@@ -241,6 +276,8 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     selectedProvider,
     isCustomProvider,
     isAppleProvider,
+    agentCli,
+    agentCliInstalled,
     appleIntelligenceUnavailable,
     baseUrl,
     handleBaseUrlChange,

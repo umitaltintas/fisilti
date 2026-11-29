@@ -483,11 +483,12 @@
         "title": "Hotkey"
       },
       "api": {
-        "title": "API (OpenAI compatible)",
+        "title": "AI provider",
         "description": "Meeting titles, summaries and questions use this provider and model too, even with post-processing off.",
         "provider": {
           "title": "Provider",
-          "description": "Select an OpenAI-compatible provider."
+          "description": "An OpenAI-compatible API, or Claude Code / Codex when installed.",
+          "descriptionCli": "Uses {{name}}'s own sign-in and plan: no API key. Each dictation waits about a second longer than with an API."
         },
         "appleIntelligence": {
           "title": "Apple Intelligence",
@@ -517,7 +518,8 @@
           "placeholderWithOptions": "Search or select a model",
           "placeholderNoOptions": "Type a model name",
           "refreshModels": "Refresh models"
-        }
+        },
+        "descriptionMeetingsElsewhere": "Dictation uses this provider. Meetings use {{name}}, chosen under Settings → General → Meetings."
       },
       "prompts": {
         "title": "Prompt",
@@ -984,13 +986,7 @@
       "descriptionCli": "Writes summaries and titles and answers your questions about meetings with {{name}}, using its own sign-in and model.",
       "missingDescription": "{{name}} is no longer installed. Install it again or pick another option.",
       "llm": "AI provider",
-      "missing": "{{name}} (not installed)",
-      "modelTitle": "Model",
-      "modelDefault": "Default ({{name}}'s choice)",
-      "modelDefaultDescription": "{{name}} picks its own model, the one it uses in the terminal.",
-      "modelLoading": "Loading {{name}}'s models…",
-      "modelListFailed": "Couldn't load the model list: {{error}}",
-      "modelChosenDescription": "Larger models write better summaries and titles; smaller ones answer faster."
+      "llmNamed": "Same as the AI tab ({{name}})"
     }
   },
   "meetingPrompt": {
@@ -1043,5 +1039,15 @@
       "untitled": "Untitled meeting",
       "live": "Live"
     }
+  },
+  "agentCli": {
+    "modelTitle": "Model",
+    "modelDefault": "Default ({{name}}'s choice)",
+    "modelDefaultDescription": "{{name}} picks its own model, the one it uses in the terminal.",
+    "modelLoading": "Loading {{name}}'s models…",
+    "modelListFailed": "Couldn't load the model list: {{error}}",
+    "modelChosenDescription": "Larger models write better; smaller ones answer faster.",
+    "notInstalled": "{{name}} (not installed)",
+    "notInstalledDescription": "{{name}} is not installed on this computer. Install it and sign in, or pick another provider."
   }
 }

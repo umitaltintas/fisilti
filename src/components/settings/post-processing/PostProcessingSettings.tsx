@@ -26,16 +26,34 @@ import { usePostProcessProviderState } from "../PostProcessingSettingsApi/usePos
 import { ShortcutInput } from "../ShortcutInput";
 import { PostProcessingToggle } from "../PostProcessingToggle";
 import { useSettings } from "../../../hooks/useSettings";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { CliModelRow } from "../CliModelRow";
+import { CLI_NAMES, isAgentCli } from "@/lib/agentCli";
 
 const PostProcessingSettingsApiComponent: React.FC = () => {
   const { t } = useTranslation();
   const state = usePostProcessProviderState();
+  // "Default" is offered only where an empty model really means the CLI's
+  // own default; a provider with a preset (Claude Code: a fast model for
+  // dictation) would get the preset back on the next settings load.
+  const presetModel = useSettingsStore((s) =>
+    state.agentCli
+      ? (s.defaultSettings?.post_process_models?.[state.agentCli] ?? "")
+      : "",
+  );
+  const cliName = state.agentCli ? CLI_NAMES[state.agentCli] : "";
 
   return (
     <>
       <SettingContainer
         title={t("settings.postProcessing.api.provider.title")}
-        description={t("settings.postProcessing.api.provider.description")}
+        description={
+          state.agentCli
+            ? t("settings.postProcessing.api.provider.descriptionCli", {
+                name: cliName,
+              })
+            : t("settings.postProcessing.api.provider.description")
+        }
         descriptionMode="inline"
         layout="horizontal"
         grouped={true}
@@ -49,7 +67,21 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
         </div>
       </SettingContainer>
 
-      {state.isAppleProvider ? (
+      {state.agentCli ? (
+        state.agentCliInstalled === false ? (
+          <Alert variant="error" contained>
+            {t("agentCli.notInstalledDescription", { name: cliName })}
+          </Alert>
+        ) : (
+          <CliModelRow
+            cli={state.agentCli}
+            value={state.model}
+            onChange={state.handleModelSelect}
+            busy={state.isModelUpdating}
+            allowDefault={presetModel === ""}
+          />
+        )
+      ) : state.isAppleProvider ? (
         state.appleIntelligenceUnavailable ? (
           <Alert variant="error" contained>
             {t("settings.postProcessing.api.appleIntelligence.unavailable")}
@@ -128,7 +160,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
         </>
       )}
 
-      {!state.isAppleProvider && (
+      {!state.isAppleProvider && !state.agentCli && (
         <SettingContainer
           title={t("settings.postProcessing.api.model.title")}
           description={
@@ -496,6 +528,10 @@ export const PostProcessingSettings: React.FC = () => {
   // configuration lived here, so the whole section silently vanished from the
   // sidebar. The switch now sits on top of the thing it turns on.
   const enabled = getSetting("post_process_enabled") || false;
+  // Meetings follow this provider unless a CLI was chosen for them; then the
+  // note says where they run instead of claiming they use this provider.
+  const meetingEngine = getSetting("meeting_ai_engine") ?? "llm";
+  const meetingEngineCli = isAgentCli(meetingEngine) ? meetingEngine : null;
 
   return (
     <div className="space-y-7">
@@ -521,7 +557,13 @@ export const PostProcessingSettings: React.FC = () => {
           post-processed, and errors there link here. */}
       <SettingsGroup
         title={t("settings.postProcessing.api.title")}
-        description={t("settings.postProcessing.api.description")}
+        description={
+          meetingEngineCli
+            ? t("settings.postProcessing.api.descriptionMeetingsElsewhere", {
+                name: CLI_NAMES[meetingEngineCli],
+              })
+            : t("settings.postProcessing.api.description")
+        }
       >
         <PostProcessingSettingsApi />
       </SettingsGroup>

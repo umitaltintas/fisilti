@@ -1149,25 +1149,23 @@ async askMeeting(id: number, messages: MeetingChatMessage[]) : Promise<Result<st
 }
 },
 /**
- * The meeting AI engines and which of them can run here (a CLI
- * counts only when its command is installed).
+ * Every supported CLI and whether its command was found.
  */
-async getMeetingAiEngines() : Promise<Result<MeetingAiEngineStatus[], string>> {
+async getAgentClis() : Promise<Result<AgentCliStatus[], string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("get_meeting_ai_engines") };
+    return { status: "ok", data: await TAURI_INVOKE("get_agent_clis") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
 },
 /**
- * The models a CLI meeting AI engine offers on the signed-in account
- * (cached for an hour; `refresh` asks the CLI again). Empty for the AI
- * provider, whose model is chosen in Settings → AI.
+ * The models `cli` offers on the signed-in account (cached for an hour;
+ * `refresh` asks the CLI again).
  */
-async getMeetingAiModels(engine: MeetingAiEngine, refresh: boolean) : Promise<Result<AgentModel[], string>> {
+async getAgentCliModels(cli: AgentCli, refresh: boolean) : Promise<Result<AgentModel[], string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("get_meeting_ai_models", { engine, refresh }) };
+    return { status: "ok", data: await TAURI_INVOKE("get_agent_cli_models", { cli, refresh }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1542,6 +1540,16 @@ historyUpdatePayload: "history-update-payload"
 /** user-defined types **/
 
 /**
+ * A coding-agent CLI used as a text model. Serialized as its provider /
+ * engine id (`"claude_code"`, `"codex"`), the same string the
+ * post-processing provider list and `meeting_ai_engine` use.
+ */
+export type AgentCli = "claude_code" | "codex"
+/**
+ * Whether a CLI is installed on this machine.
+ */
+export type AgentCliStatus = { cli: AgentCli; available: boolean }
+/**
  * A model a CLI offers on the signed-in account.
  */
 export type AgentModel = { 
@@ -1852,15 +1860,6 @@ meeting_supported: boolean }
  * which brings its own login and model.
  */
 export type MeetingAiEngine = "llm" | "claude_code" | "codex"
-/**
- * Whether a "Ask this meeting" engine can be used on this machine.
- */
-export type MeetingAiEngineStatus = { engine: MeetingAiEngine; 
-/**
- * The AI provider is always listed as available; a CLI only when its
- * command was found.
- */
-available: boolean }
 /**
  * One turn of a meeting chat, as the frontend keeps it.
  */

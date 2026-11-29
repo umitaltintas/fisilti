@@ -473,11 +473,12 @@
         "title": "Snabbkommando"
       },
       "api": {
-        "title": "API (OpenAI-kompatibelt)",
+        "title": "AI-leverantör",
         "description": "Mötestitlar, sammanfattningar och frågor använder också den här leverantören och modellen, även när efterbearbetning är av.",
         "provider": {
           "title": "Leverantör",
-          "description": "Välj en OpenAI-kompatibel leverantör."
+          "description": "Ett OpenAI-kompatibelt API, eller Claude Code / Codex när de är installerade.",
+          "descriptionCli": "Använder {{name}}s egen inloggning och plan: ingen API-nyckel. Varje diktering tar ungefär en sekund längre än med ett API."
         },
         "appleIntelligence": {
           "title": "Apple Intelligence",
@@ -507,7 +508,8 @@
           "placeholderWithOptions": "Sök eller välj en modell",
           "placeholderNoOptions": "Ange ett modellnamn",
           "refreshModels": "Uppdatera modeller"
-        }
+        },
+        "descriptionMeetingsElsewhere": "Diktering använder den här leverantören. Möten använder {{name}}, valt under Inställningar → Allmänt → Möten."
       },
       "prompts": {
         "title": "Prompt",
@@ -973,13 +975,7 @@
       "descriptionCli": "Skriver sammanfattningar och titlar och svarar på frågor om möten med {{name}}, med dess egen inloggning och modell.",
       "missingDescription": "{{name}} är inte längre installerad. Installera den igen eller välj ett annat alternativ.",
       "llm": "AI-leverantör",
-      "missing": "{{name}} (inte installerad)",
-      "modelTitle": "Modell",
-      "modelDefault": "Standard ({{name}} väljer)",
-      "modelDefaultDescription": "{{name}} använder sin egen modell, samma som i terminalen.",
-      "modelLoading": "Läser in modeller från {{name}}…",
-      "modelListFailed": "Det gick inte att läsa in modellistan: {{error}}",
-      "modelChosenDescription": "Större modeller skriver bättre sammanfattningar och titlar, mindre svarar snabbare."
+      "llmNamed": "Samma som fliken AI ({{name}})"
     }
   },
   "meetingPrompt": {
@@ -1032,5 +1028,15 @@
       "untitled": "Namnlöst möte",
       "live": "Live"
     }
+  },
+  "agentCli": {
+    "modelTitle": "Modell",
+    "modelDefault": "Standard ({{name}} väljer)",
+    "modelDefaultDescription": "{{name}} använder sin egen modell, samma som i terminalen.",
+    "modelLoading": "Läser in modeller från {{name}}…",
+    "modelListFailed": "Det gick inte att läsa in modellistan: {{error}}",
+    "modelChosenDescription": "Större modeller skriver bättre, mindre svarar snabbare.",
+    "notInstalled": "{{name}} (inte installerad)",
+    "notInstalledDescription": "{{name}} är inte installerad på den här datorn. Installera den och logga in, eller välj en annan leverantör."
   }
 }

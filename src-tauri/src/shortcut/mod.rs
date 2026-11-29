@@ -1409,6 +1409,13 @@ pub async fn fetch_post_process_models(
         .find(|p| p.id == provider_id)
         .ok_or_else(|| format!("Provider '{}' not found", provider_id))?;
 
+    // A CLI lists the models of the account it is signed in to.
+    if let Some(cli) = provider.agent_cli() {
+        return crate::agent_cli::list_models(cli, true)
+            .await
+            .map(|models| models.into_iter().map(|m| m.id).collect());
+    }
+
     if provider.id == APPLE_INTELLIGENCE_PROVIDER_ID {
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         {

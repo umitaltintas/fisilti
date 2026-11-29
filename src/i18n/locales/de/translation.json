@@ -473,11 +473,12 @@
         "title": "Tastenkürzel"
       },
       "api": {
-        "title": "API (OpenAI-kompatibel)",
+        "title": "KI-Anbieter",
         "description": "Auch Meeting-Titel, Zusammenfassungen und Fragen nutzen diesen Anbieter und dieses Modell, selbst wenn die Nachbearbeitung aus ist.",
         "provider": {
           "title": "Anbieter",
-          "description": "Wähle einen OpenAI-kompatiblen Anbieter."
+          "description": "Eine OpenAI-kompatible API oder, falls installiert, Claude Code / Codex.",
+          "descriptionCli": "Nutzt die eigene Anmeldung und das Abo von {{name}}: kein API-Schlüssel. Jedes Diktat dauert etwa eine Sekunde länger als mit einer API."
         },
         "appleIntelligence": {
           "title": "Apple Intelligence",
@@ -507,7 +508,8 @@
           "placeholderWithOptions": "Modell suchen oder auswählen",
           "placeholderNoOptions": "Modellnamen eingeben",
           "refreshModels": "Modelle aktualisieren"
-        }
+        },
+        "descriptionMeetingsElsewhere": "Das Diktat nutzt diesen Anbieter. Meetings nutzen {{name}}, gewählt unter Einstellungen → Allgemein → Meetings."
       },
       "prompts": {
         "title": "Prompt",
@@ -973,13 +975,7 @@
       "descriptionCli": "Schreibt Zusammenfassungen und Titel und beantwortet Fragen zu Meetings mit {{name}}, mit dessen eigener Anmeldung und Modell.",
       "missingDescription": "{{name}} ist nicht mehr installiert. Installiere es erneut oder wähle eine andere Option.",
       "llm": "KI-Anbieter",
-      "missing": "{{name}} (nicht installiert)",
-      "modelTitle": "Modell",
-      "modelDefault": "Standard (Auswahl von {{name}})",
-      "modelDefaultDescription": "{{name}} wählt sein eigenes Modell, dasselbe wie im Terminal.",
-      "modelLoading": "Modelle von {{name}} werden geladen…",
-      "modelListFailed": "Modellliste konnte nicht geladen werden: {{error}}",
-      "modelChosenDescription": "Größere Modelle schreiben bessere Zusammenfassungen und Titel, kleinere antworten schneller."
+      "llmNamed": "Wie im Tab KI ({{name}})"
     }
   },
   "meetingPrompt": {
@@ -1032,5 +1028,15 @@
       "untitled": "Unbenanntes Meeting",
       "live": "Live"
     }
+  },
+  "agentCli": {
+    "modelTitle": "Modell",
+    "modelDefault": "Standard (Auswahl von {{name}})",
+    "modelDefaultDescription": "{{name}} wählt sein eigenes Modell, dasselbe wie im Terminal.",
+    "modelLoading": "Modelle von {{name}} werden geladen…",
+    "modelListFailed": "Modellliste konnte nicht geladen werden: {{error}}",
+    "modelChosenDescription": "Größere Modelle schreiben besser, kleinere antworten schneller.",
+    "notInstalled": "{{name}} (nicht installiert)",
+    "notInstalledDescription": "{{name}} ist auf diesem Computer nicht installiert. Installiere es und melde dich an, oder wähle einen anderen Anbieter."
   }
 }

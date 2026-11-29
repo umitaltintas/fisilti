@@ -473,11 +473,12 @@
         "title": "Raccourci clavier"
       },
       "api": {
-        "title": "API (Compatible OpenAI)",
+        "title": "Fournisseur d'IA",
         "description": "Les titres, résumés et questions des réunions utilisent aussi ce fournisseur et ce modèle, même avec le post-traitement désactivé.",
         "provider": {
           "title": "Fournisseur",
-          "description": "Sélectionnez un fournisseur compatible OpenAI."
+          "description": "Une API compatible OpenAI, ou Claude Code / Codex s'ils sont installés.",
+          "descriptionCli": "Utilise la connexion et l'abonnement de {{name}} : aucune clé d'API. Chaque dictée prend environ une seconde de plus qu'avec une API."
         },
         "appleIntelligence": {
           "title": "Apple Intelligence",
@@ -507,7 +508,8 @@
           "placeholderWithOptions": "Rechercher ou sélectionner un modèle",
           "placeholderNoOptions": "Tapez un nom de modèle",
           "refreshModels": "Actualiser les modèles"
-        }
+        },
+        "descriptionMeetingsElsewhere": "La dictée utilise ce fournisseur. Les réunions utilisent {{name}}, choisi dans Réglages → Général → Réunions."
       },
       "prompts": {
         "title": "Prompt",
@@ -973,13 +975,7 @@
       "descriptionCli": "Rédige les résumés et les titres et répond à vos questions sur les réunions avec {{name}}, via sa propre connexion et son modèle.",
       "missingDescription": "{{name}} n'est plus installé. Réinstallez-le ou choisissez une autre option.",
       "llm": "Fournisseur d'IA",
-      "missing": "{{name}} (non installé)",
-      "modelTitle": "Modèle",
-      "modelDefault": "Par défaut (choix de {{name}})",
-      "modelDefaultDescription": "{{name}} choisit son propre modèle, celui qu'il utilise dans le terminal.",
-      "modelLoading": "Chargement des modèles de {{name}}…",
-      "modelListFailed": "Impossible de charger la liste des modèles : {{error}}",
-      "modelChosenDescription": "Les grands modèles rédigent de meilleurs résumés et titres ; les petits répondent plus vite."
+      "llmNamed": "Comme l'onglet IA ({{name}})"
     }
   },
   "meetingPrompt": {
@@ -1032,5 +1028,15 @@
       "untitled": "Réunion sans titre",
       "live": "En direct"
     }
+  },
+  "agentCli": {
+    "modelTitle": "Modèle",
+    "modelDefault": "Par défaut (choix de {{name}})",
+    "modelDefaultDescription": "{{name}} choisit son propre modèle, celui qu'il utilise dans le terminal.",
+    "modelLoading": "Chargement des modèles de {{name}}…",
+    "modelListFailed": "Impossible de charger la liste des modèles : {{error}}",
+    "modelChosenDescription": "Les grands modèles écrivent mieux ; les petits répondent plus vite.",
+    "notInstalled": "{{name}} (non installé)",
+    "notInstalledDescription": "{{name}} n'est pas installé sur cet ordinateur. Installez-le et connectez-vous, ou choisissez un autre fournisseur."
   }
 }

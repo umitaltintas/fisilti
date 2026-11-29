@@ -277,37 +277,6 @@ pub async fn ask_meeting(
     crate::meeting::summarize::ask_meeting(&app, &record, &messages, live).await
 }
 
-/// The meeting AI engines and which of them can run here (a CLI
-/// counts only when its command is installed).
-#[tauri::command]
-#[specta::specta]
-pub async fn get_meeting_ai_engines(
-) -> Result<Vec<crate::meeting::summarize::MeetingAiEngineStatus>, String> {
-    // Probes the filesystem; keep it off the main thread.
-    tauri::async_runtime::spawn_blocking(crate::meeting::summarize::ai_engine_statuses)
-        .await
-        .map_err(|e| e.to_string())
-}
-
-/// The models a CLI meeting AI engine offers on the signed-in account
-/// (cached for an hour; `refresh` asks the CLI again). Empty for the AI
-/// provider, whose model is chosen in Settings → AI.
-#[tauri::command]
-#[specta::specta]
-pub async fn get_meeting_ai_models(
-    engine: crate::settings::MeetingAiEngine,
-    refresh: bool,
-) -> Result<Vec<crate::agent_cli::AgentModel>, String> {
-    use crate::agent_cli::AgentCli;
-    use crate::settings::MeetingAiEngine;
-    let cli = match engine {
-        MeetingAiEngine::Llm => return Ok(Vec::new()),
-        MeetingAiEngine::ClaudeCode => AgentCli::ClaudeCode,
-        MeetingAiEngine::Codex => AgentCli::Codex,
-    };
-    crate::agent_cli::list_models(cli, refresh).await
-}
-
 /// List persisted meetings, newest-first (lightweight rows). When `query` is a
 /// non-empty string, filters by a case-insensitive substring match against the
 /// title, transcript, or summary. `None`/empty → all meetings (legacy behavior).

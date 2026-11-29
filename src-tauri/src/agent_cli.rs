@@ -15,15 +15,41 @@ use log::debug;
 use tokio::io::AsyncWriteExt;
 
 /// A long meeting through a slow model still answers well within this.
-const RUN_TIMEOUT: Duration = Duration::from_secs(300);
+pub const LONG_TASK_TIMEOUT: Duration = Duration::from_secs(300);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Instructions for a one-message task (summary, title): the task itself is
+/// in the message; this keeps an agent from chatting around it.
+pub const ONE_SHOT_SYSTEM_PROMPT: &str =
+    "Do exactly what the user's message asks and reply with only the requested text: \
+no preamble, no closing remarks, nothing about yourself or your tools.";
+
+/// A coding-agent CLI used as a text model. Serialized as its provider /
+/// engine id (`"claude_code"`, `"codex"`), the same string the
+/// post-processing provider list and `meeting_ai_engine` use.
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, specta::Type,
+)]
+#[serde(rename_all = "snake_case")]
 pub enum AgentCli {
     ClaudeCode,
     Codex,
 }
 
 impl AgentCli {
+    pub const ALL: [AgentCli; 2] = [AgentCli::ClaudeCode, AgentCli::Codex];
+
+    /// Provider / engine id.
+    pub fn id(self) -> &'static str {
+        match self {
+            AgentCli::ClaudeCode => "claude_code",
+            AgentCli::Codex => "codex",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|cli| cli.id() == id)
+    }
+
     fn binary(self) -> &'static str {
         match self {
             AgentCli::ClaudeCode => "claude",
@@ -39,7 +65,7 @@ impl AgentCli {
         }
     }
 
-    fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
             AgentCli::ClaudeCode => "Claude Code",
             AgentCli::Codex => "Codex",
@@ -176,12 +202,14 @@ fn base_command(binary: &Path, cwd: &Path) -> tokio::process::Command {
 /// Run `cli` once with `system` as its instructions and `prompt` (sent on
 /// stdin, so a long transcript never hits a command-line length limit) as
 /// the question, and return the answer text. `model` is one of
-/// [`list_models`]' ids; `None` leaves the CLI on its own default.
+/// [`list_models`]' ids; `None` leaves the CLI on its own default. The run is
+/// killed after `timeout`.
 pub async fn ask(
     cli: AgentCli,
     model: Option<&str>,
     system: &str,
     prompt: &str,
+    timeout: Duration,
 ) -> Result<String, String> {
     let binary = locate_or_err(cli)?;
     let scratch = ScratchDir::new()?;
@@ -198,6 +226,10 @@ pub async fn ask(
                 "--tools",
                 "",
                 "--strict-mcp-config",
+                // The user's own hooks and plugins must not see (or slow
+                // down) a transcript; sign-in is unaffected.
+                "--setting-sources",
+                "",
                 "--no-session-persistence",
                 "--system-prompt",
                 system,
@@ -249,9 +281,15 @@ pub async fn ask(
             .map_err(|e| format!("Couldn't send the question to {}: {e}", cli.label()))?;
         // Dropping stdin closes it: the CLI reads to EOF before it starts.
     }
-    let output = tokio::time::timeout(RUN_TIMEOUT, child.wait_with_output())
+    let output = tokio::time::timeout(timeout, child.wait_with_output())
         .await
-        .map_err(|_| format!("{} did not answer within 5 minutes.", cli.label()))?
+        .map_err(|_| {
+            format!(
+                "{} did not answer within {} seconds.",
+                cli.label(),
+                timeout.as_secs()
+            )
+        })?
         .map_err(|e| format!("{} failed: {e}", cli.label()))?;
 
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -522,6 +560,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn ids_round_trip_and_match_serde() {
+        for cli in AgentCli::ALL {
+            assert_eq!(AgentCli::from_id(cli.id()), Some(cli));
+            assert_eq!(serde_json::to_value(cli).unwrap(), cli.id());
+        }
+        assert_eq!(AgentCli::from_id("openai"), None);
+    }
+
+    #[test]
     fn claude_json_answers_and_errors() {
         assert_eq!(
             parse_claude_output(r#"{"is_error":false,"result":"Burak."}"#),
@@ -602,9 +649,10 @@ mod tests {
         assert!(models.iter().any(|m| m.id == "haiku"));
         let answer = ask(
             AgentCli::ClaudeCode,
-            Some("haiku"),
+            Some("sonnet"),
             "Answer only from the meeting below, in the language of the question.",
             "<meeting>\nTranscript:\nAli: We ship on Friday. Burak writes the notes.\n</meeting>\n\nQuestion: Notları kim yazacak?",
+            LONG_TASK_TIMEOUT,
         )
         .await
         .expect("claude answered");

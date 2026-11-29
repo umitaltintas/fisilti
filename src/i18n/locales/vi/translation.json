@@ -473,11 +473,12 @@
         "title": "Phím tắt"
       },
       "api": {
-        "title": "API (Tương thích OpenAI)",
+        "title": "Nhà cung cấp AI",
         "description": "Tiêu đề, bản tóm tắt và câu hỏi về cuộc họp cũng dùng nhà cung cấp và mô hình này, kể cả khi tắt hậu xử lý.",
         "provider": {
           "title": "Nhà cung cấp",
-          "description": "Chọn một nhà cung cấp tương thích OpenAI."
+          "description": "Một API tương thích OpenAI, hoặc Claude Code / Codex khi đã cài đặt.",
+          "descriptionCli": "Dùng đăng nhập và gói của {{name}}: không cần khóa API. Mỗi lần đọc chính tả lâu hơn khoảng một giây so với API."
         },
         "appleIntelligence": {
           "title": "Apple Intelligence",
@@ -507,7 +508,8 @@
           "placeholderWithOptions": "Tìm kiếm hoặc chọn một mô hình",
           "placeholderNoOptions": "Nhập tên mô hình",
           "refreshModels": "Làm mới mô hình"
-        }
+        },
+        "descriptionMeetingsElsewhere": "Đọc chính tả dùng nhà cung cấp này. Cuộc họp dùng {{name}}, được chọn trong Cài đặt → Chung → Cuộc họp."
       },
       "prompts": {
         "title": "Prompt",
@@ -973,13 +975,7 @@
       "descriptionCli": "Viết tóm tắt, tiêu đề và trả lời câu hỏi về cuộc họp bằng {{name}}, dùng đăng nhập và mô hình riêng của nó.",
       "missingDescription": "{{name}} không còn được cài đặt. Hãy cài lại hoặc chọn tùy chọn khác.",
       "llm": "Nhà cung cấp AI",
-      "missing": "{{name}} (chưa cài đặt)",
-      "modelTitle": "Mô hình",
-      "modelDefault": "Mặc định ({{name}} tự chọn)",
-      "modelDefaultDescription": "{{name}} dùng mô hình riêng của nó, giống như trong terminal.",
-      "modelLoading": "Đang tải các mô hình của {{name}}…",
-      "modelListFailed": "Không tải được danh sách mô hình: {{error}}",
-      "modelChosenDescription": "Mô hình lớn viết tóm tắt và tiêu đề tốt hơn; mô hình nhỏ trả lời nhanh hơn."
+      "llmNamed": "Giống thẻ AI ({{name}})"
     }
   },
   "meetingPrompt": {
@@ -1032,5 +1028,15 @@
       "untitled": "Cuộc họp chưa đặt tên",
       "live": "Trực tiếp"
     }
+  },
+  "agentCli": {
+    "modelTitle": "Mô hình",
+    "modelDefault": "Mặc định ({{name}} tự chọn)",
+    "modelDefaultDescription": "{{name}} dùng mô hình riêng của nó, giống như trong terminal.",
+    "modelLoading": "Đang tải các mô hình của {{name}}…",
+    "modelListFailed": "Không tải được danh sách mô hình: {{error}}",
+    "modelChosenDescription": "Mô hình lớn viết tốt hơn; mô hình nhỏ trả lời nhanh hơn.",
+    "notInstalled": "{{name}} (chưa cài đặt)",
+    "notInstalledDescription": "{{name}} chưa được cài trên máy tính này. Hãy cài đặt và đăng nhập, hoặc chọn nhà cung cấp khác."
   }
 }

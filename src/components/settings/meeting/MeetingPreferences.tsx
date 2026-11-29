@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { open } from "@tauri-apps/plugin-dialog";
 
@@ -19,15 +19,12 @@ import { useSettingsStore, type Settings } from "@/stores/settingsStore";
 import { cloudProviderOf, meetingModelId } from "@/lib/utils/model";
 import { errorMessage } from "@/lib/utils/errors";
 import {
-  CLI_ENGINE_NAMES,
-  getMeetingAiEngines,
-  getMeetingAiModels,
-  type AgentModel,
   requestCalendarAccess,
   toLiveMode,
   type MeetingAiEngine,
-  type MeetingAiEngineStatus,
 } from "@/lib/meeting";
+import { CLI_NAMES, isAgentCli, useAgentClis } from "@/lib/agentCli";
+import { CliModelRow } from "../CliModelRow";
 import { useOsType } from "@/hooks/useOsType";
 
 // Languages offered for live translation. BCP-47 codes, matching what the
@@ -81,22 +78,7 @@ export const MeetingPreferences: React.FC<MeetingPreferencesProps> = ({
   const [calendarError, setCalendarError] = useState<string | null>(null);
   const [requestingCalendar, setRequestingCalendar] = useState(false);
   const [exportDirError, setExportDirError] = useState<string | null>(null);
-  const [aiEngines, setAiEngines] = useState<MeetingAiEngineStatus[]>([]);
-
-  useEffect(() => {
-    if (part !== "general") return;
-    let cancelled = false;
-    getMeetingAiEngines()
-      .then((list) => {
-        if (!cancelled) setAiEngines(list);
-      })
-      .catch(() => {
-        // Not knowing which CLIs exist only hides the row.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [part]);
+  const installedClis = useAgentClis();
 
   // The groups' open/closed state is derived from the loaded values and must
   // not flip after the first paint, so nothing renders until settings exist.
@@ -138,21 +120,33 @@ export const MeetingPreferences: React.FC<MeetingPreferencesProps> = ({
   const subtitles = settings.meeting_subtitles ?? true;
   const hasGeminiKey = (settings.gemini_api_key ?? "").trim().length > 0;
   const aiEngine: MeetingAiEngine = settings.meeting_ai_engine ?? "llm";
+  // "AI provider" names the provider it stands for (which may itself be a
+  // CLI picked under Settings → AI).
+  const aiProviderLabel = settings.post_process_providers?.find(
+    (p) => p.id === settings.post_process_provider_id,
+  )?.label;
   const aiEngineName = (id: MeetingAiEngine) =>
-    id === "llm" ? t("meeting.aiEngine.llm") : CLI_ENGINE_NAMES[id];
+    isAgentCli(id)
+      ? CLI_NAMES[id]
+      : aiProviderLabel
+        ? t("meeting.aiEngine.llmNamed", { name: aiProviderLabel })
+        : t("meeting.aiEngine.llm");
+  const aiEngineMissing =
+    isAgentCli(aiEngine) && installedClis?.[aiEngine] === false;
   // The AI provider, every installed CLI, and the current choice even when its
   // CLI has gone missing (so the row shows the truth).
-  const aiEngineOptions: DropdownOption[] = aiEngines
-    .filter((e) => e.available || e.engine === aiEngine)
-    .map((e) => ({
-      value: e.engine,
-      label: e.available
-        ? aiEngineName(e.engine)
-        : t("meeting.aiEngine.missing", { name: aiEngineName(e.engine) }),
-    }));
-  const aiEngineMissing = aiEngines.some(
-    (e) => e.engine === aiEngine && !e.available,
-  );
+  const aiEngineOptions: DropdownOption[] =
+    installedClis === null
+      ? []
+      : (["llm", "claude_code", "codex"] as const)
+          .filter((id) => id === "llm" || installedClis[id] || id === aiEngine)
+          .map((id) => ({
+            value: id,
+            label:
+              isAgentCli(id) && !installedClis[id]
+                ? t("agentCli.notInstalled", { name: aiEngineName(id) })
+                : aiEngineName(id),
+          }));
 
   const handleToggleCalendarNames = async (enabled: boolean) => {
     setCalendarError(null);
@@ -355,12 +349,17 @@ export const MeetingPreferences: React.FC<MeetingPreferencesProps> = ({
           />
         </SettingContainer>
       )}
-      {aiEngine !== "llm" && !aiEngineMissing && (
-        <AiModelRow
-          engine={aiEngine}
-          models={settings.meeting_ai_models ?? {}}
+      {isAgentCli(aiEngine) && !aiEngineMissing && (
+        <CliModelRow
+          cli={aiEngine}
+          value={settings.meeting_ai_models?.[aiEngine] ?? ""}
           busy={busy("meeting_ai_models")}
-          onChange={(next) => void updateSetting("meeting_ai_models", next)}
+          onChange={(model) => {
+            const next = { ...(settings.meeting_ai_models ?? {}) };
+            if (model) next[aiEngine] = model;
+            else delete next[aiEngine];
+            void updateSetting("meeting_ai_models", next);
+          }}
         />
       )}
 
@@ -488,86 +487,5 @@ export const MeetingPreferences: React.FC<MeetingPreferencesProps> = ({
         )}
       </MoreOptions>
     </SettingsGroup>
-  );
-};
-
-/** "Model" for a CLI meeting AI engine: the models the CLI offers on the
- * signed-in account, plus "Default" (the CLI's own choice). */
-const AiModelRow: React.FC<{
-  engine: Exclude<MeetingAiEngine, "llm">;
-  models: Partial<Record<string, string>>;
-  busy: boolean;
-  onChange: (models: Partial<Record<string, string>>) => void;
-}> = ({ engine, models, busy, onChange }) => {
-  const { t } = useTranslation();
-  const [list, setList] = useState<AgentModel[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
-  const selected = models[engine] ?? "";
-
-  const load = React.useCallback(
-    async (refresh: boolean) => {
-      setRefreshing(true);
-      try {
-        setList(await getMeetingAiModels(engine, refresh));
-        setError(null);
-      } catch (e) {
-        setError(errorMessage(e));
-      } finally {
-        setRefreshing(false);
-      }
-    },
-    [engine],
-  );
-
-  useEffect(() => {
-    setList(null);
-    setError(null);
-    void load(false);
-  }, [load]);
-
-  const name = CLI_ENGINE_NAMES[engine];
-  const options: DropdownOption[] = [
-    { value: "", label: t("meeting.aiEngine.modelDefault", { name }) },
-    ...(list ?? []).map((m) => ({ value: m.id, label: m.name })),
-  ];
-  // A saved model the list no longer has (or a list that failed to load)
-  // still shows what is selected rather than a blank control.
-  if (selected && !options.some((o) => o.value === selected)) {
-    options.push({ value: selected, label: selected });
-  }
-  // The CLIs describe their models in English only; a translated note on
-  // the trade-off says more in every language.
-  const description = error
-    ? t("meeting.aiEngine.modelListFailed", { error })
-    : list === null
-      ? t("meeting.aiEngine.modelLoading", { name })
-      : selected === ""
-        ? t("meeting.aiEngine.modelDefaultDescription", { name })
-        : t("meeting.aiEngine.modelChosenDescription");
-
-  return (
-    <SettingContainer
-      title={t("meeting.aiEngine.modelTitle")}
-      description={description}
-      descriptionMode="inline"
-      grouped
-    >
-      <Dropdown
-        options={options}
-        selectedValue={selected}
-        disabled={busy}
-        // Opening the menu re-reads the list (the backend caches it).
-        onRefresh={() => {
-          if (!refreshing) void load(error !== null);
-        }}
-        onSelect={(value) => {
-          const next = { ...models };
-          if (value) next[engine] = value;
-          else delete next[engine];
-          onChange(next);
-        }}
-      />
-    </SettingContainer>
   );
 };

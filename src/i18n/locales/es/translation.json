@@ -473,11 +473,12 @@
         "title": "Tecla de acceso rápido"
       },
       "api": {
-        "title": "API (Compatible con OpenAI)",
+        "title": "Proveedor de IA",
         "description": "Los títulos, resúmenes y preguntas de reuniones también usan este proveedor y modelo, incluso con el posprocesado desactivado.",
         "provider": {
           "title": "Proveedor",
-          "description": "Selecciona un proveedor compatible con OpenAI."
+          "description": "Una API compatible con OpenAI, o Claude Code / Codex si están instalados.",
+          "descriptionCli": "Usa la sesión y el plan de {{name}}: no hace falta clave de API. Cada dictado tarda alrededor de un segundo más que con una API."
         },
         "appleIntelligence": {
           "title": "Apple Intelligence",
@@ -507,7 +508,8 @@
           "placeholderWithOptions": "Buscar o seleccionar un modelo",
           "placeholderNoOptions": "Escribe un nombre de modelo",
           "refreshModels": "Actualizar modelos"
-        }
+        },
+        "descriptionMeetingsElsewhere": "El dictado usa este proveedor. Las reuniones usan {{name}}, elegido en Ajustes → General → Reuniones."
       },
       "prompts": {
         "title": "Prompt",
@@ -973,13 +975,7 @@
       "descriptionCli": "Escribe resúmenes y títulos y responde a tus preguntas sobre las reuniones con {{name}}, usando su propia sesión y modelo.",
       "missingDescription": "{{name}} ya no está instalado. Vuelve a instalarlo o elige otra opción.",
       "llm": "Proveedor de IA",
-      "missing": "{{name}} (no instalado)",
-      "modelTitle": "Modelo",
-      "modelDefault": "Predeterminado (lo elige {{name}})",
-      "modelDefaultDescription": "{{name}} usa su propio modelo, el mismo que en la terminal.",
-      "modelLoading": "Cargando los modelos de {{name}}…",
-      "modelListFailed": "No se pudo cargar la lista de modelos: {{error}}",
-      "modelChosenDescription": "Los modelos más grandes escriben mejores resúmenes y títulos; los pequeños responden más rápido."
+      "llmNamed": "Igual que en la pestaña IA ({{name}})"
     }
   },
   "meetingPrompt": {
@@ -1032,5 +1028,15 @@
       "untitled": "Reunión sin título",
       "live": "En vivo"
     }
+  },
+  "agentCli": {
+    "modelTitle": "Modelo",
+    "modelDefault": "Predeterminado (lo elige {{name}})",
+    "modelDefaultDescription": "{{name}} usa su propio modelo, el mismo que en la terminal.",
+    "modelLoading": "Cargando los modelos de {{name}}…",
+    "modelListFailed": "No se pudo cargar la lista de modelos: {{error}}",
+    "modelChosenDescription": "Los modelos grandes escriben mejor; los pequeños responden más rápido.",
+    "notInstalled": "{{name}} (no instalado)",
+    "notInstalledDescription": "{{name}} no está instalado en este equipo. Instálalo e inicia sesión, o elige otro proveedor."
   }
 }

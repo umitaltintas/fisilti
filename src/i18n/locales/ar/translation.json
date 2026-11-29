@@ -402,11 +402,12 @@
         "title": "مفتاح الاختصار"
       },
       "api": {
-        "title": "API (متوافق مع OpenAI)",
+        "title": "مزوّد الذكاء الاصطناعي",
         "description": "تستخدم عناوين الاجتماعات وملخصاتها والأسئلة عنها هذا المزوّد والنموذج أيضًا، حتى عند إيقاف المعالجة اللاحقة.",
         "provider": {
           "title": "المزود",
-          "description": "اختر مزوداً متوافقاً مع OpenAI."
+          "description": "واجهة API متوافقة مع OpenAI، أو Claude Code / Codex عند تثبيتهما.",
+          "descriptionCli": "يستخدم تسجيل دخول {{name}} وخطته الخاصين، دون مفتاح API. يستغرق كل إملاء نحو ثانية أطول مما مع واجهة API."
         },
         "appleIntelligence": {
           "title": "Apple Intelligence",
@@ -436,7 +437,8 @@
           "placeholderWithOptions": "ابحث عن نموذج أو اختره",
           "placeholderNoOptions": "اكتب اسم النموذج",
           "refreshModels": "تحديث النماذج"
-        }
+        },
+        "descriptionMeetingsElsewhere": "يستخدم الإملاء هذا المزوّد. أما الاجتماعات فتستخدم {{name}} المختار في الإعدادات ← عام ← الاجتماعات."
       },
       "prompts": {
         "title": "المطالبة",
@@ -973,13 +975,7 @@
       "descriptionCli": "يكتب الملخصات والعناوين ويجيب عن أسئلتك حول الاجتماعات باستخدام {{name}}، بتسجيل دخوله ونموذجه الخاصين.",
       "missingDescription": "لم يعد {{name}} مثبّتًا. ثبّته مجددًا أو اختر خيارًا آخر.",
       "llm": "مزوّد الذكاء الاصطناعي",
-      "missing": "{{name}} (غير مثبّت)",
-      "modelTitle": "النموذج",
-      "modelDefault": "افتراضي (يختار {{name}})",
-      "modelDefaultDescription": "يستخدم {{name}} نموذجه الخاص، نفس الذي يستخدمه في الطرفية.",
-      "modelLoading": "جارٍ تحميل نماذج {{name}}…",
-      "modelListFailed": "تعذّر تحميل قائمة النماذج: {{error}}",
-      "modelChosenDescription": "النماذج الأكبر تكتب ملخصات وعناوين أفضل، والأصغر تجيب أسرع."
+      "llmNamed": "كما في تبويب الذكاء الاصطناعي ({{name}})"
     }
   },
   "meetingPrompt": {
@@ -1032,5 +1028,15 @@
       "untitled": "اجتماع بلا عنوان",
       "live": "مباشر"
     }
+  },
+  "agentCli": {
+    "modelTitle": "النموذج",
+    "modelDefault": "افتراضي (يختار {{name}})",
+    "modelDefaultDescription": "يستخدم {{name}} نموذجه الخاص، نفس الذي يستخدمه في الطرفية.",
+    "modelLoading": "جارٍ تحميل نماذج {{name}}…",
+    "modelListFailed": "تعذّر تحميل قائمة النماذج: {{error}}",
+    "modelChosenDescription": "النماذج الأكبر تكتب أفضل، والأصغر تجيب أسرع.",
+    "notInstalled": "{{name}} (غير مثبّت)",
+    "notInstalledDescription": "{{name}} غير مثبّت على هذا الكمبيوتر. ثبّته وسجّل الدخول، أو اختر مزوّدًا آخر."
   }
 }

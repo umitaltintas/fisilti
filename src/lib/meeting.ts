@@ -5,14 +5,13 @@
 // expects).
 
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { CLI_NAMES, isAgentCli } from "@/lib/agentCli";
 import {
   commands,
   type InterruptedMeeting,
   type MeetingImportProgress,
   type MeetingImportStage,
   type MeetingAiEngine,
-  type MeetingAiEngineStatus,
-  type AgentModel,
   type MeetingChatMessage,
   type MeetingListItem,
   type MeetingRecord,
@@ -31,8 +30,6 @@ export type {
   MeetingImportProgress,
   MeetingImportStage,
   MeetingAiEngine,
-  MeetingAiEngineStatus,
-  AgentModel,
   MeetingChatMessage,
   MeetingListItem,
   MeetingRecord,
@@ -175,10 +172,11 @@ export function summaryProviderInfo(
     | undefined,
 ): SummaryProviderInfo | null {
   if (!settings) return null;
-  // A CLI engine runs on its vendor's servers.
+  // A CLI engine runs on its vendor's servers. (An AI provider that is a CLI
+  // is found below: its base URL is not local either.)
   const engine = settings.meeting_ai_engine ?? "llm";
-  if (engine !== "llm")
-    return { label: CLI_ENGINE_NAMES[engine], location: "cloud" };
+  if (isAgentCli(engine))
+    return { label: CLI_NAMES[engine], location: "cloud" };
   const id = settings.post_process_provider_id ?? "";
   const provider = (settings.post_process_providers ?? []).find(
     (p) => p.id === id,
@@ -343,39 +341,6 @@ export function askMeeting(
   messages: MeetingChatMessage[],
 ): Promise<string> {
   return unwrap(commands.askMeeting(id, messages));
-}
-
-/** Product names of the CLI meeting AI engines (not translated). */
-export const CLI_ENGINE_NAMES: Record<
-  Exclude<MeetingAiEngine, "llm">,
-  string
-> = {
-  claude_code: "Claude Code",
-  codex: "Codex",
-};
-
-let aiEnginesProbe: Promise<MeetingAiEngineStatus[]> | null = null;
-
-/** The meeting AI engines and whether each can run on this machine (a CLI
- * counts only when it is installed). Probed once per app run; a failed probe
- * is retried on the next call. */
-export function getMeetingAiEngines(): Promise<MeetingAiEngineStatus[]> {
-  aiEnginesProbe ??= unwrap(commands.getMeetingAiEngines()).catch(
-    (error: unknown) => {
-      aiEnginesProbe = null;
-      throw error;
-    },
-  );
-  return aiEnginesProbe;
-}
-
-/** The models a CLI meeting AI engine offers on the signed-in account
- * (cached by the backend for an hour; `refresh` asks the CLI again). */
-export function getMeetingAiModels(
-  engine: MeetingAiEngine,
-  refresh = false,
-): Promise<AgentModel[]> {
-  return unwrap(commands.getMeetingAiModels(engine, refresh));
 }
 
 /** Persist the meeting's title (manual rename). */

@@ -861,15 +861,15 @@ pub fn change_meeting_auto_summarize_setting(app: AppHandle, enabled: bool) -> R
     Ok(())
 }
 
-/// What answers "Ask this meeting" questions.
+/// What runs meeting summaries, titles and "Ask this meeting".
 #[tauri::command]
 #[specta::specta]
-pub fn change_meeting_chat_engine_setting(
+pub fn change_meeting_ai_engine_setting(
     app: AppHandle,
-    engine: crate::settings::MeetingChatEngine,
+    engine: crate::settings::MeetingAiEngine,
 ) -> Result<(), String> {
     settings::update_settings(&app, |settings| {
-        settings.meeting_chat_engine = engine;
+        settings.meeting_ai_engine = engine;
     });
     Ok(())
 }

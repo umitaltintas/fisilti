@@ -31,6 +31,14 @@ impl AgentCli {
         }
     }
 
+    /// What to run in a terminal to sign in.
+    fn sign_in_command(self) -> &'static str {
+        match self {
+            AgentCli::ClaudeCode => "claude",
+            AgentCli::Codex => "codex login",
+        }
+    }
+
     fn label(self) -> &'static str {
         match self {
             AgentCli::ClaudeCode => "Claude Code",
@@ -235,13 +243,33 @@ pub async fn ask(cli: AgentCli, system: &str, prompt: &str) -> Result<String, St
             } else {
                 tail(&stderr, &stdout)
             };
-            Err(format!(
-                "{} failed ({}): {detail}",
-                cli.label(),
-                output.status
-            ))
+            if looks_signed_out(&detail) {
+                return Err(format!(
+                    "{} is not signed in. Open a terminal, run `{}` once to sign in, then try again.",
+                    cli.label(),
+                    cli.sign_in_command()
+                ));
+            }
+            Err(format!("{} failed: {detail}", cli.label()))
         }
     }
+}
+
+/// Whether a CLI's error means "sign in first" (both CLIs say so in their own
+/// words; matching the gist keeps it working across versions).
+fn looks_signed_out(detail: &str) -> bool {
+    let d = detail.to_lowercase();
+    [
+        "not logged in",
+        "/login",
+        "codex login",
+        "please log in",
+        "unauthorized",
+        "invalid api key",
+        "authentication",
+    ]
+    .iter()
+    .any(|needle| d.contains(needle))
 }
 
 /// The answer from `claude -p --output-format json`: `result`, or the error
@@ -296,6 +324,14 @@ mod tests {
             Err("Not logged in".to_string())
         );
         assert_eq!(parse_claude_output("boom"), Err(String::new()));
+    }
+
+    #[test]
+    fn sign_in_errors_are_recognised() {
+        assert!(looks_signed_out("Not logged in · Please run /login"));
+        assert!(looks_signed_out("Error: not logged in. Run `codex login`."));
+        assert!(looks_signed_out("401 Unauthorized"));
+        assert!(!looks_signed_out("Prompt is too long"));
     }
 
     #[test]

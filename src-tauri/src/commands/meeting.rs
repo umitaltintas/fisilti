@@ -204,8 +204,8 @@ pub async fn regenerate_meeting_summary(
     Ok(content)
 }
 
-/// Generate a title for a saved meeting from its transcript with the active AI
-/// (post-process) provider and store it, replacing the current title. The same
+/// Generate a title for a saved meeting with the meeting AI, from its
+/// transcript, notes, summary and the user's recent titles, and store it, replacing the current title. The same
 /// generation runs automatically after a meeting ends; this is the on-demand
 /// version for meetings that missed it (no provider configured back then).
 /// Returns the new title; errors when the meeting is live, has no transcript,
@@ -225,7 +225,21 @@ pub async fn generate_meeting_title(
     if record.transcript.trim().is_empty() {
         return Err("This meeting has no transcript to generate a title from.".to_string());
     }
-    let title = crate::meeting::summarize::generate_title(&app, &record.transcript).await?;
+    let recent = meeting_manager.recent_titles(Some(id), 15);
+    let placeholder =
+        record.title.trim() == crate::meeting::manager::default_meeting_title(record.started_at);
+    let ctx = crate::meeting::summarize::TitleContext {
+        transcript: &record.transcript,
+        segments: &record.segments,
+        started_at_ms: Some(record.started_at),
+        duration_ms: Some(record.duration_ms),
+        current_title: (!placeholder).then_some(record.title.as_str()),
+        notes: record.notes.as_deref(),
+        summary: record.summary.as_deref(),
+        recent_titles: &recent,
+        ..Default::default()
+    };
+    let title = crate::meeting::summarize::generate_title(&app, &ctx).await?;
     meeting_manager.try_apply_title(id, &title)?;
     Ok(title)
 }
@@ -252,14 +266,14 @@ pub async fn ask_meeting(
     crate::meeting::summarize::ask_meeting(&app, &record, &messages).await
 }
 
-/// The "Ask this meeting" engines and which of them can run here (a CLI
+/// The meeting AI engines and which of them can run here (a CLI
 /// counts only when its command is installed).
 #[tauri::command]
 #[specta::specta]
-pub async fn get_meeting_chat_engines(
-) -> Result<Vec<crate::meeting::summarize::MeetingChatEngineStatus>, String> {
+pub async fn get_meeting_ai_engines(
+) -> Result<Vec<crate::meeting::summarize::MeetingAiEngineStatus>, String> {
     // Probes the filesystem; keep it off the main thread.
-    tauri::async_runtime::spawn_blocking(crate::meeting::summarize::chat_engine_statuses)
+    tauri::async_runtime::spawn_blocking(crate::meeting::summarize::ai_engine_statuses)
         .await
         .map_err(|e| e.to_string())
 }

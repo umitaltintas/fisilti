@@ -1,7 +1,10 @@
-// LLM helpers for meetings: the summary ("meeting notes") and the auto-title.
+// AI helpers for meetings: the summary ("meeting notes"), the auto-title and
+// "Ask this meeting".
 //
-// Both reuse the post-processing provider/model/API key the user configured
-// for dictation, read-only — nothing here changes dictation behaviour.
+// All three run on the meeting AI engine (`meeting_ai_engine`): either the
+// post-processing provider/model/API key configured for dictation (read-only —
+// nothing here changes dictation behaviour) or an installed Claude Code /
+// Codex CLI.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -9,7 +12,7 @@ use tauri::AppHandle;
 
 use crate::agent_cli::AgentCli;
 use crate::meeting::store::MeetingRecord;
-use crate::settings::MeetingChatEngine;
+use crate::settings::MeetingAiEngine;
 
 /// Default system prompt for summarizing a meeting transcript into notes.
 ///
@@ -45,21 +48,64 @@ pub(crate) async fn summarize_transcript_ext(
     notes: Option<&str>,
 ) -> Result<String, String> {
     let settings = crate::settings::get_settings(app);
-    let (provider, model, api_key) = resolve_llm(&settings)?;
+    let ai = resolve_meeting_ai(&settings)?;
     let system_prompt = resolve_system_prompt(&settings.meeting_summary_templates, template);
     let prompt = build_summary_prompt(&system_prompt, notes, transcript);
 
-    match crate::llm_client::send_chat_completion(&provider, api_key, &model, prompt).await {
-        Ok(Some(content)) => {
-            let content = content.trim().to_string();
-            if content.is_empty() {
-                Err("The LLM returned an empty summary.".to_string())
-            } else {
-                Ok(content)
-            }
-        }
-        Ok(None) => Err("The LLM response contained no content.".to_string()),
+    match complete(&ai, prompt).await {
+        Ok(content) => Ok(content),
         Err(e) => Err(format!("Failed to summarize meeting: {}", e)),
+    }
+}
+
+/// Instructions for a CLI given a one-message task (summary, title): the task
+/// itself is in the message; this keeps an agent from chatting around it.
+const CLI_TASK_SYSTEM_PROMPT: &str =
+    "Do exactly what the user's message asks and reply with only the requested text: \
+no preamble, no closing remarks, nothing about yourself or your tools.";
+
+/// What runs a meeting's AI tasks, resolved from the settings.
+enum MeetingAi {
+    Llm {
+        provider: crate::settings::PostProcessProvider,
+        model: String,
+        api_key: String,
+    },
+    Cli(AgentCli),
+}
+
+fn resolve_meeting_ai(settings: &crate::settings::AppSettings) -> Result<MeetingAi, String> {
+    match settings.meeting_ai_engine {
+        MeetingAiEngine::ClaudeCode => Ok(MeetingAi::Cli(AgentCli::ClaudeCode)),
+        MeetingAiEngine::Codex => Ok(MeetingAi::Cli(AgentCli::Codex)),
+        MeetingAiEngine::Llm => {
+            let (provider, model, api_key) = resolve_llm(settings)?;
+            Ok(MeetingAi::Llm {
+                provider,
+                model,
+                api_key,
+            })
+        }
+    }
+}
+
+/// Run a one-message task and return the trimmed, non-empty reply.
+async fn complete(ai: &MeetingAi, prompt: String) -> Result<String, String> {
+    let reply = match ai {
+        MeetingAi::Cli(cli) => crate::agent_cli::ask(*cli, CLI_TASK_SYSTEM_PROMPT, &prompt).await?,
+        MeetingAi::Llm {
+            provider,
+            model,
+            api_key,
+        } => crate::llm_client::send_chat_completion(provider, api_key.clone(), model, prompt)
+            .await?
+            .unwrap_or_default(),
+    };
+    let reply = reply.trim();
+    if reply.is_empty() {
+        Err("The AI returned an empty answer.".to_string())
+    } else {
+        Ok(reply.to_string())
     }
 }
 
@@ -69,7 +115,7 @@ fn resolve_llm(
     settings: &crate::settings::AppSettings,
 ) -> Result<(crate::settings::PostProcessProvider, String, String), String> {
     let provider = settings.active_post_process_provider().cloned().ok_or_else(|| {
-        "No LLM provider is configured. Set up a post-processing provider in Settings (e.g. a local Ollama instance or an API key) and try again.".to_string()
+        "No AI provider is configured. Set one up in Settings → AI (e.g. a local Ollama instance or an API key), or let Claude Code or Codex handle meetings in Settings → General.".to_string()
     })?;
     let model = settings
         .post_process_models
@@ -121,26 +167,26 @@ incorporate them where relevant:\n{}",
 
 /// Whether a "Ask this meeting" engine can be used on this machine.
 #[derive(Clone, Debug, Serialize, Type)]
-pub struct MeetingChatEngineStatus {
-    pub engine: MeetingChatEngine,
+pub struct MeetingAiEngineStatus {
+    pub engine: MeetingAiEngine,
     /// The AI provider is always listed as available; a CLI only when its
     /// command was found.
     pub available: bool,
 }
 
 /// Every chat engine and whether it can run here.
-pub(crate) fn chat_engine_statuses() -> Vec<MeetingChatEngineStatus> {
+pub(crate) fn ai_engine_statuses() -> Vec<MeetingAiEngineStatus> {
     vec![
-        MeetingChatEngineStatus {
-            engine: MeetingChatEngine::Llm,
+        MeetingAiEngineStatus {
+            engine: MeetingAiEngine::Llm,
             available: true,
         },
-        MeetingChatEngineStatus {
-            engine: MeetingChatEngine::ClaudeCode,
+        MeetingAiEngineStatus {
+            engine: MeetingAiEngine::ClaudeCode,
             available: crate::agent_cli::locate(AgentCli::ClaudeCode).is_some(),
         },
-        MeetingChatEngineStatus {
-            engine: MeetingChatEngine::Codex,
+        MeetingAiEngineStatus {
+            engine: MeetingAiEngine::Codex,
             available: crate::agent_cli::locate(AgentCli::Codex).is_some(),
         },
     ]
@@ -211,7 +257,11 @@ fn meeting_context(record: &MeetingRecord) -> String {
     {
         let _ = write!(out, "\n\nAI summary of the meeting:\n{}", summary);
     }
-    let _ = write!(out, "\n\nTranscript:\n{}", record.transcript.trim());
+    let _ = write!(
+        out,
+        "\n\nTranscript:\n{}",
+        labeled_transcript(&record.segments, &record.transcript)
+    );
     out
 }
 
@@ -252,16 +302,17 @@ pub(crate) async fn ask_meeting(
         return Err("There is no question to answer.".to_string());
     }
     let settings = crate::settings::get_settings(app);
-    let cli = match settings.meeting_chat_engine {
-        MeetingChatEngine::Llm => None,
-        MeetingChatEngine::ClaudeCode => Some(AgentCli::ClaudeCode),
-        MeetingChatEngine::Codex => Some(AgentCli::Codex),
+    let (provider, model, api_key) = match resolve_meeting_ai(&settings)? {
+        MeetingAi::Cli(cli) => {
+            let prompt = build_cli_prompt(record, &history);
+            return crate::agent_cli::ask(cli, MEETING_CHAT_PROMPT, &prompt).await;
+        }
+        MeetingAi::Llm {
+            provider,
+            model,
+            api_key,
+        } => (provider, model, api_key),
     };
-    if let Some(cli) = cli {
-        let prompt = build_cli_prompt(record, &history);
-        return crate::agent_cli::ask(cli, MEETING_CHAT_PROMPT, &prompt).await;
-    }
-    let (provider, model, api_key) = resolve_llm(&settings)?;
 
     let mut chat = vec![crate::llm_client::ChatMessage {
         role: "system".to_string(),
@@ -279,51 +330,203 @@ pub(crate) async fn ask_meeting(
     }
 }
 
-/// Generate a short, human-readable title from a meeting `transcript` using the
-/// active post-process LLM provider. Returns a single-line title (no quotes /
-/// markdown). Errors if no provider is configured or the call fails — callers
-/// (auto-title) treat that as a graceful fallback to the datetime title.
-pub(crate) async fn generate_title(app: &AppHandle, transcript: &str) -> Result<String, String> {
+/// Everything known about a meeting that can help name it. Only `transcript`
+/// is required; the richer the rest, the better the title.
+#[derive(Default)]
+pub(crate) struct TitleContext<'a> {
+    pub transcript: &'a str,
+    /// Speaker-labelled segments; used instead of `transcript` when present.
+    pub segments: &'a [crate::meeting::manager::TranscriptSegment],
+    pub started_at_ms: Option<i64>,
+    pub duration_ms: Option<i64>,
+    /// Calendar event, meeting app and window title from when it started.
+    pub naming: Option<&'a crate::meeting_naming::MeetingContext>,
+    /// File name of an imported recording.
+    pub file_name: Option<&'a str>,
+    /// The title the meeting has now, when it is a real name (not the
+    /// datetime placeholder).
+    pub current_title: Option<&'a str>,
+    pub notes: Option<&'a str>,
+    pub summary: Option<&'a str>,
+    /// Titles of the user's recent meetings, newest first, so a recurring
+    /// meeting keeps its name and the naming style stays consistent.
+    pub recent_titles: &'a [String],
+}
+
+/// Generate a short, human-readable title for a meeting with the meeting AI.
+/// Returns a single-line title (no quotes / markdown). Errors if no AI is
+/// available or the call fails — callers (auto-title) treat that as a
+/// graceful fallback to the title the meeting already has.
+pub(crate) async fn generate_title(
+    app: &AppHandle,
+    ctx: &TitleContext<'_>,
+) -> Result<String, String> {
     let settings = crate::settings::get_settings(app);
-    let provider = settings
-        .active_post_process_provider()
-        .cloned()
-        .ok_or_else(|| "No LLM provider configured for title generation.".to_string())?;
-    let model = settings
-        .post_process_models
-        .get(&provider.id)
-        .cloned()
-        .unwrap_or_default();
-    if model.trim().is_empty() {
-        return Err(format!(
-            "No model configured for provider '{}'.",
-            provider.id
-        ));
+    let ai = resolve_meeting_ai(&settings)?;
+    // A CLI brings its own subscription and a long context window: give it the
+    // whole meeting. An API provider bills per token, so it gets the opening.
+    let transcript_budget = match ai {
+        MeetingAi::Cli(_) => CLI_TITLE_TRANSCRIPT_CHARS,
+        MeetingAi::Llm { .. } => LLM_TITLE_TRANSCRIPT_CHARS,
+    };
+    let prompt = title_prompt(ctx, transcript_budget);
+    let content = complete(&ai, prompt)
+        .await
+        .map_err(|e| format!("Failed to generate title: {}", e))?;
+    let title = clean_title(&content);
+    if title.is_empty() {
+        Err("The AI returned an empty title.".to_string())
+    } else {
+        Ok(title)
     }
-    let api_key = settings.post_process_key_for(&provider.id);
+}
 
-    // Cap the transcript fed to the title prompt: the opening is plenty for a
-    // title and keeps the request small.
-    let snippet: String = transcript.chars().take(4000).collect();
-    let prompt = format!(
-        "Generate a short, descriptive title (at most 8 words) for the following meeting \
-transcript. Respond in the SAME LANGUAGE as the transcript. Output ONLY the title text with no \
-quotes, no markdown, and no trailing punctuation.\n\nTranscript:\n{}",
-        snippet
-    );
+/// Whether the meeting AI picks the final title even when the calendar or the
+/// meeting window already named the meeting: true for a CLI engine (the user
+/// chose a capable agent to run meetings), false for an API provider, where
+/// the explicit name is kept and no tokens are spent.
+pub(crate) fn ai_decides_titles(settings: &crate::settings::AppSettings) -> bool {
+    settings.meeting_ai_engine != MeetingAiEngine::Llm
+}
 
-    match crate::llm_client::send_chat_completion(&provider, api_key, &model, prompt).await {
-        Ok(Some(content)) => {
-            let title = clean_title(&content);
-            if title.is_empty() {
-                Err("The LLM returned an empty title.".to_string())
-            } else {
-                Ok(title)
+const CLI_TITLE_TRANSCRIPT_CHARS: usize = 120_000;
+const LLM_TITLE_TRANSCRIPT_CHARS: usize = 4_000;
+
+/// The transcript with a `[mm:ss] Speaker:` prefix per line when segments are
+/// available (who said what helps both naming and answering), else the plain
+/// text.
+pub(crate) fn labeled_transcript(
+    segments: &[crate::meeting::manager::TranscriptSegment],
+    plain: &str,
+) -> String {
+    use crate::meeting::manager::TranscriptSource;
+    use std::fmt::Write as _;
+
+    let mut ordered: Vec<_> = segments
+        .iter()
+        .filter(|s| !s.text.trim().is_empty())
+        .collect();
+    if ordered.is_empty() {
+        return plain.trim().to_string();
+    }
+    ordered.sort_by_key(|s| s.timestamp_ms);
+    let mut out = String::new();
+    for seg in ordered {
+        let label = match (&seg.speaker, seg.source) {
+            (Some(speaker), _) if !speaker.trim().is_empty() => speaker.trim(),
+            (_, TranscriptSource::Mic) => "You",
+            (_, TranscriptSource::System) => "Others",
+        };
+        let ts = seg.timestamp_ms / 1000;
+        let stamp = if ts >= 3600 {
+            format!("{}:{:02}:{:02}", ts / 3600, (ts % 3600) / 60, ts % 60)
+        } else {
+            format!("{:02}:{:02}", ts / 60, ts % 60)
+        };
+        let _ = writeln!(out, "[{stamp}] {label}: {}", seg.text.trim());
+    }
+    out.trim_end().to_string()
+}
+
+/// At most `budget` characters of `text`: the opening, plus the end when it
+/// is long (where decisions and wrap-ups tend to be), marked where cut.
+fn clip_middle(text: &str, budget: usize) -> String {
+    let count = text.chars().count();
+    if count <= budget {
+        return text.to_string();
+    }
+    let head = budget * 3 / 4;
+    let tail = budget - head;
+    let start: String = text.chars().take(head).collect();
+    let end: String = text.chars().skip(count - tail).collect();
+    format!("{start}\n[… middle of the meeting omitted …]\n{end}")
+}
+
+const TITLE_INSTRUCTIONS: &str = "You name meetings in the user's meeting archive. Choose the single best title for the meeting below.
+
+Rules:
+- At most 8 words, in the language the meeting was held in (a Turkish meeting gets a Turkish title). Never translate names.
+- Say what the meeting was actually about: its main topic, purpose or outcome. Be specific (project, product, client, feature, person names) instead of generic (\"Meeting\", \"Call\", \"Sync\", \"Discussion\").
+- The calendar event title is the user's own name for this meeting: keep it, or make it more specific, unless the transcript shows it is unrelated or it is generic.
+- A window title or file name may hold useful names but also app noise; use only what is meaningful.
+- If this is clearly another instance of a recurring meeting from the recent titles, follow that title's pattern so the series reads consistently.
+- If there is a current title that already fits well, you may keep it.
+- Output ONLY the title: no quotes, no markdown, no explanation, no trailing punctuation.";
+
+/// The title request: instructions, every piece of context that is present,
+/// then the (possibly clipped) transcript.
+fn title_prompt(ctx: &TitleContext<'_>, transcript_budget: usize) -> String {
+    use chrono::{DateTime, Local};
+    use std::fmt::Write as _;
+
+    let present = |s: Option<&str>| {
+        s.map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+    };
+    let mut context = String::new();
+    if let Some(dt) = ctx
+        .started_at_ms
+        .and_then(DateTime::from_timestamp_millis)
+        .map(|d| d.with_timezone(&Local))
+    {
+        let _ = writeln!(context, "Started: {}", dt.format("%A %Y-%m-%d %H:%M"));
+    }
+    if let Some(ms) = ctx.duration_ms.filter(|ms| *ms > 0) {
+        let _ = writeln!(context, "Duration: {} min", (ms + 59_999) / 60_000);
+    }
+    if let Some(naming) = ctx.naming {
+        if let Some(app) = present(naming.app_name.as_deref()) {
+            let _ = writeln!(context, "Meeting app: {app}");
+        }
+        if let Some(event) = &naming.calendar {
+            let _ = writeln!(context, "Calendar event title: {}", event.title.trim());
+            if let Some(organizer) = present(event.organizer.as_deref()) {
+                let _ = writeln!(context, "Organizer: {organizer}");
+            }
+            if !event.attendees.is_empty() {
+                let _ = writeln!(context, "Attendees: {}", event.attendees.join(", "));
+            }
+            if let Some(location) = present(event.location.as_deref()) {
+                let _ = writeln!(context, "Location: {location}");
+            }
+            if let Some(notes) = present(event.notes.as_deref()) {
+                let _ = writeln!(context, "Event description:\n{notes}");
             }
         }
-        Ok(None) => Err("The LLM response contained no content.".to_string()),
-        Err(e) => Err(format!("Failed to generate title: {}", e)),
+        if let Some(window) = present(naming.window_title.as_deref()) {
+            let _ = writeln!(context, "Meeting window title: {window}");
+        }
     }
+    if let Some(file) = present(ctx.file_name) {
+        let _ = writeln!(context, "Recording file name: {file}");
+    }
+    if let Some(title) = present(ctx.current_title) {
+        let _ = writeln!(context, "Current title: {title}");
+    }
+    if let Some(notes) = present(ctx.notes) {
+        let _ = writeln!(context, "The user's own notes:\n{notes}");
+    }
+    if let Some(summary) = present(ctx.summary) {
+        let _ = writeln!(context, "AI summary:\n{summary}");
+    }
+    if !ctx.recent_titles.is_empty() {
+        let _ = writeln!(context, "Recent meeting titles (newest first):");
+        for title in ctx.recent_titles {
+            let _ = writeln!(context, "- {}", title.trim());
+        }
+    }
+
+    let transcript = clip_middle(
+        &labeled_transcript(ctx.segments, ctx.transcript),
+        transcript_budget,
+    );
+    let mut out = String::from(TITLE_INSTRUCTIONS);
+    if !context.trim().is_empty() {
+        let _ = write!(out, "\n\n<context>\n{}</context>", context);
+    }
+    let _ = write!(out, "\n\n<transcript>\n{}\n</transcript>", transcript);
+    out
 }
 
 /// First non-empty line, stripped of surrounding quotes/markdown.
@@ -464,6 +667,152 @@ mod tests {
             "<conversation_so_far>\nUser: When do we ship?\nAssistant: Friday.\n</conversation_so_far>"
         ));
         assert!(follow_up.ends_with("Question: Which Friday?"));
+    }
+
+    /// Needs an installed, logged-in Claude Code:
+    /// `cargo test --lib summarize::tests::real_claude_summary_and_title -- --ignored --nocapture`
+    #[tokio::test]
+    #[ignore = "runs the real claude CLI"]
+    async fn real_claude_summary_and_title() {
+        let ai = MeetingAi::Cli(AgentCli::ClaudeCode);
+        let transcript = "Ali: Sürümü cuma çıkarıyoruz. Burak notları yazacak. \
+Ayşe: Test ortamı perşembeye hazır olmalı, ben hallederim.";
+        let summary = complete(
+            &ai,
+            build_summary_prompt(DEFAULT_MEETING_SUMMARY_PROMPT, None, transcript),
+        )
+        .await
+        .expect("summary");
+        println!("--- summary ---\n{summary}");
+        assert!(summary.contains("Burak"));
+
+        let naming = crate::meeting_naming::MeetingContext {
+            calendar: Some(crate::meeting_naming::CalendarEvent {
+                title: "Haftalık senkron".into(),
+                attendees: vec!["Ali".into(), "Ayşe".into(), "Burak".into()],
+                ..Default::default()
+            }),
+            app_name: Some("Microsoft Teams".into()),
+            window_title: None,
+        };
+        let recent = vec![
+            "Haftalık senkron – v2.3 sürüm planı".to_string(),
+            "Müşteri demosu hazırlığı".to_string(),
+        ];
+        let title = complete(
+            &ai,
+            title_prompt(
+                &TitleContext {
+                    transcript,
+                    naming: Some(&naming),
+                    current_title: Some("Haftalık senkron"),
+                    recent_titles: &recent,
+                    ..Default::default()
+                },
+                CLI_TITLE_TRANSCRIPT_CHARS,
+            ),
+        )
+        .await
+        .expect("title");
+        let title = clean_title(&title);
+        println!("--- title ---\n{title}");
+        assert!(!title.is_empty() && title.split_whitespace().count() <= 10);
+    }
+
+    fn seg(ms: u64, mic: bool, text: &str) -> crate::meeting::manager::TranscriptSegment {
+        use crate::meeting::manager::{TranscriptSegment, TranscriptSource};
+        TranscriptSegment {
+            text: text.into(),
+            timestamp_ms: ms,
+            source: if mic {
+                TranscriptSource::Mic
+            } else {
+                TranscriptSource::System
+            },
+            translation: None,
+            speaker: None,
+        }
+    }
+
+    #[test]
+    fn transcript_is_labelled_by_speaker_and_time() {
+        let segments = [
+            seg(65_000, false, "Cuma çıkıyoruz."),
+            seg(3_000, true, "Merhaba."),
+            seg(3_700_000, false, "  "),
+        ];
+        assert_eq!(
+            labeled_transcript(&segments, "ignored"),
+            "[00:03] You: Merhaba.\n[01:05] Others: Cuma çıkıyoruz."
+        );
+        assert_eq!(labeled_transcript(&[], " plain "), "plain");
+    }
+
+    #[test]
+    fn long_transcripts_keep_the_start_and_the_end() {
+        let text: String = "a".repeat(80) + &"b".repeat(40);
+        let clipped = clip_middle(&text, 40);
+        assert!(clipped.starts_with(&"a".repeat(30)));
+        assert!(clipped.ends_with(&"b".repeat(10)));
+        assert!(clipped.contains("omitted"));
+        assert_eq!(clip_middle("short", 40), "short");
+    }
+
+    #[test]
+    fn title_prompt_carries_every_hint_that_exists() {
+        use crate::meeting_naming::{CalendarEvent, MeetingContext};
+        let naming = MeetingContext {
+            calendar: Some(CalendarEvent {
+                title: "Haftalık ürün".into(),
+                organizer: Some("Ayşe".into()),
+                attendees: vec!["Ayşe".into(), "Ümit (you)".into()],
+                location: None,
+                notes: Some("Sprint 42 gözden geçirme".into()),
+            }),
+            app_name: Some("Microsoft Teams".into()),
+            window_title: Some("Haftalık ürün | Microsoft Teams".into()),
+        };
+        let recent = vec!["Haftalık ürün – Sprint 41".to_string()];
+        let segments = [seg(0, true, "Sprint 42'ye bakalım.")];
+        let prompt = title_prompt(
+            &TitleContext {
+                transcript: "unused",
+                segments: &segments,
+                duration_ms: Some(30 * 60_000),
+                naming: Some(&naming),
+                current_title: Some("Haftalık ürün"),
+                notes: Some("demo hazır"),
+                recent_titles: &recent,
+                ..Default::default()
+            },
+            1000,
+        );
+        for needle in [
+            "Duration: 30 min",
+            "Meeting app: Microsoft Teams",
+            "Calendar event title: Haftalık ürün",
+            "Organizer: Ayşe",
+            "Attendees: Ayşe, Ümit (you)",
+            "Event description:\nSprint 42 gözden geçirme",
+            "Meeting window title: Haftalık ürün | Microsoft Teams",
+            "Current title: Haftalık ürün",
+            "The user's own notes:\ndemo hazır",
+            "- Haftalık ürün – Sprint 41",
+            "<transcript>\n[00:00] You: Sprint 42'ye bakalım.\n</transcript>",
+        ] {
+            assert!(prompt.contains(needle), "missing {needle:?} in:\n{prompt}");
+        }
+        assert!(!prompt.contains("Location:"));
+
+        let bare = title_prompt(
+            &TitleContext {
+                transcript: "Merhaba",
+                ..Default::default()
+            },
+            1000,
+        );
+        assert!(!bare.contains("<context>"));
+        assert!(bare.ends_with("<transcript>\nMerhaba\n</transcript>"));
     }
 
     #[test]

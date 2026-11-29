@@ -797,9 +797,6 @@
       "noTranscript": "Questa riunione non ha una trascrizione da interrogare.",
       "copyAnswer": "Copia risposta",
       "you": "Tu",
-      "engineLabel": "Rispondi con",
-      "engineLlm": "Provider IA",
-      "engineMissing": "{{name}} (non installato)",
       "thinkingWith": "Chiedo a {{name}}…"
     },
     "signal": "Segnale",
@@ -963,7 +960,15 @@
       "folderPickerFailed": "Impossibile aprire il selettore di cartelle: {{error}}",
       "filePickerFailed": "Impossibile aprire il selettore di file: {{error}}"
     },
-    "settingsLoadError": "Impossibile caricare le impostazioni delle riunioni"
+    "settingsLoadError": "Impossibile caricare le impostazioni delle riunioni",
+    "aiEngine": {
+      "title": "IA delle riunioni",
+      "descriptionLlm": "Scrive riepiloghi e titoli e risponde alle tue domande sulle riunioni con il provider configurato in IA.",
+      "descriptionCli": "Scrive riepiloghi e titoli e risponde alle tue domande sulle riunioni con {{name}}, usando il suo accesso e il suo modello.",
+      "missingDescription": "{{name}} non è più installato. Reinstallalo o scegli un'altra opzione.",
+      "llm": "Provider IA",
+      "missing": "{{name}} (non installato)"
+    }
   },
   "meetingPrompt": {
     "startTitle": "Riunione rilevata",

@@ -811,9 +811,6 @@
       "noTranscript": "This meeting has no transcript to ask about.",
       "copyAnswer": "Copy answer",
       "you": "You",
-      "engineLabel": "Answer with",
-      "engineLlm": "AI provider",
-      "engineMissing": "{{name}} (not installed)",
       "thinkingWith": "Asking {{name}}…"
     },
     "signal": "Signal",
@@ -974,7 +971,15 @@
       "folderPickerFailed": "Couldn't open the folder picker: {{error}}",
       "filePickerFailed": "Couldn't open the file picker: {{error}}"
     },
-    "settingsLoadError": "Couldn't load the meeting settings"
+    "settingsLoadError": "Couldn't load the meeting settings",
+    "aiEngine": {
+      "title": "Meeting AI",
+      "descriptionLlm": "Writes summaries and titles and answers your questions about meetings, using the provider set up under AI.",
+      "descriptionCli": "Writes summaries and titles and answers your questions about meetings with {{name}}, using its own sign-in and model.",
+      "missingDescription": "{{name}} is no longer installed. Install it again or pick another option.",
+      "llm": "AI provider",
+      "missing": "{{name}} (not installed)"
+    }
   },
   "meetingPrompt": {
     "startTitle": "Meeting detected",

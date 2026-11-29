@@ -797,9 +797,6 @@
       "noTranscript": "此會議沒有可供提問的逐字稿。",
       "copyAnswer": "複製回答",
       "you": "你",
-      "engineLabel": "回答方式",
-      "engineLlm": "AI 供應商",
-      "engineMissing": "{{name}}（未安裝）",
       "thinkingWith": "正在詢問 {{name}}…"
     },
     "signal": "訊號",
@@ -963,7 +960,15 @@
       "folderPickerFailed": "無法開啟資料夾選擇器：{{error}}",
       "filePickerFailed": "無法開啟檔案選擇器：{{error}}"
     },
-    "settingsLoadError": "無法載入會議設定"
+    "settingsLoadError": "無法載入會議設定",
+    "aiEngine": {
+      "title": "會議 AI",
+      "descriptionLlm": "使用「AI」中設定的供應商撰寫摘要和標題，並回答有關會議的問題。",
+      "descriptionCli": "使用 {{name}} 撰寫摘要和標題，並回答有關會議的問題；使用它自己的登入和模型。",
+      "missingDescription": "{{name}} 已不再安裝。請重新安裝或選擇其他選項。",
+      "llm": "AI 供應商",
+      "missing": "{{name}}（未安裝）"
+    }
   },
   "meetingPrompt": {
     "startTitle": "偵測到會議",

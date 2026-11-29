@@ -797,9 +797,6 @@
       "noTranscript": "To spotkanie nie ma transkrypcji, o którą można pytać.",
       "copyAnswer": "Kopiuj odpowiedź",
       "you": "Ty",
-      "engineLabel": "Odpowiadaj przez",
-      "engineLlm": "Dostawca AI",
-      "engineMissing": "{{name}} (nie zainstalowano)",
       "thinkingWith": "Pytam {{name}}…"
     },
     "signal": "Sygnał",
@@ -963,7 +960,15 @@
       "folderPickerFailed": "Nie udało się otworzyć okna wyboru folderu: {{error}}",
       "filePickerFailed": "Nie udało się otworzyć okna wyboru pliku: {{error}}"
     },
-    "settingsLoadError": "Nie udało się wczytać ustawień spotkań"
+    "settingsLoadError": "Nie udało się wczytać ustawień spotkań",
+    "aiEngine": {
+      "title": "AI spotkań",
+      "descriptionLlm": "Pisze podsumowania i tytuły oraz odpowiada na pytania o spotkania, używając dostawcy ustawionego w AI.",
+      "descriptionCli": "Pisze podsumowania i tytuły oraz odpowiada na pytania o spotkania przez {{name}}, z jego własnym logowaniem i modelem.",
+      "missingDescription": "{{name}} nie jest już zainstalowany. Zainstaluj go ponownie lub wybierz inną opcję.",
+      "llm": "Dostawca AI",
+      "missing": "{{name}} (nie zainstalowano)"
+    }
   },
   "meetingPrompt": {
     "startTitle": "Wykryto spotkanie",

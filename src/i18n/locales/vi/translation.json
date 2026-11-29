@@ -797,9 +797,6 @@
       "noTranscript": "Cuộc họp này không có bản ghi để hỏi.",
       "copyAnswer": "Sao chép câu trả lời",
       "you": "Bạn",
-      "engineLabel": "Trả lời bằng",
-      "engineLlm": "Nhà cung cấp AI",
-      "engineMissing": "{{name}} (chưa cài đặt)",
       "thinkingWith": "Đang hỏi {{name}}…"
     },
     "signal": "Tín hiệu",
@@ -963,7 +960,15 @@
       "folderPickerFailed": "Không thể mở trình chọn thư mục: {{error}}",
       "filePickerFailed": "Không thể mở trình chọn tệp: {{error}}"
     },
-    "settingsLoadError": "Không thể tải cài đặt cuộc họp"
+    "settingsLoadError": "Không thể tải cài đặt cuộc họp",
+    "aiEngine": {
+      "title": "AI cho cuộc họp",
+      "descriptionLlm": "Viết tóm tắt, tiêu đề và trả lời câu hỏi về cuộc họp bằng nhà cung cấp đã thiết lập trong mục AI.",
+      "descriptionCli": "Viết tóm tắt, tiêu đề và trả lời câu hỏi về cuộc họp bằng {{name}}, dùng đăng nhập và mô hình riêng của nó.",
+      "missingDescription": "{{name}} không còn được cài đặt. Hãy cài lại hoặc chọn tùy chọn khác.",
+      "llm": "Nhà cung cấp AI",
+      "missing": "{{name}} (chưa cài đặt)"
+    }
   },
   "meetingPrompt": {
     "startTitle": "Đã phát hiện cuộc họp",

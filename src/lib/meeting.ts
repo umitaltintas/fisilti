@@ -10,7 +10,8 @@ import {
   type InterruptedMeeting,
   type MeetingImportProgress,
   type MeetingImportStage,
-  type MeetingChatEngineStatus,
+  type MeetingAiEngine,
+  type MeetingAiEngineStatus,
   type MeetingChatMessage,
   type MeetingListItem,
   type MeetingRecord,
@@ -28,7 +29,8 @@ export type {
   InterruptedMeeting,
   MeetingImportProgress,
   MeetingImportStage,
-  MeetingChatEngineStatus,
+  MeetingAiEngine,
+  MeetingAiEngineStatus,
   MeetingChatMessage,
   MeetingListItem,
   MeetingRecord,
@@ -142,7 +144,8 @@ export function estimateMeetingCost(
   return { usd, complete };
 }
 
-/** Where the summary LLM runs, derived from the active post-process provider.
+/** Where the summary LLM runs, derived from the meeting AI engine and the
+ * active post-process provider.
  * `local` → on-device (Apple Intelligence / localhost Ollama); `cloud` → the
  * request leaves the device; `none` → no provider configured. */
 export type SummaryLocation = "local" | "cloud" | "none";
@@ -158,6 +161,7 @@ export interface SummaryProviderInfo {
 export function summaryProviderInfo(
   settings:
     | {
+        meeting_ai_engine?: MeetingAiEngine;
         post_process_provider_id?: string;
         post_process_providers?: {
           id: string;
@@ -169,6 +173,10 @@ export function summaryProviderInfo(
     | undefined,
 ): SummaryProviderInfo | null {
   if (!settings) return null;
+  // A CLI engine runs on its vendor's servers.
+  const engine = settings.meeting_ai_engine ?? "llm";
+  if (engine !== "llm")
+    return { label: CLI_ENGINE_NAMES[engine], location: "cloud" };
   const id = settings.post_process_provider_id ?? "";
   const provider = (settings.post_process_providers ?? []).find(
     (p) => p.id === id,
@@ -335,10 +343,28 @@ export function askMeeting(
   return unwrap(commands.askMeeting(id, messages));
 }
 
-/** The "Ask this meeting" engines and whether each can run on this machine
- * (a CLI counts only when it is installed). */
-export function getMeetingChatEngines(): Promise<MeetingChatEngineStatus[]> {
-  return unwrap(commands.getMeetingChatEngines());
+/** Product names of the CLI meeting AI engines (not translated). */
+export const CLI_ENGINE_NAMES: Record<
+  Exclude<MeetingAiEngine, "llm">,
+  string
+> = {
+  claude_code: "Claude Code",
+  codex: "Codex",
+};
+
+let aiEnginesProbe: Promise<MeetingAiEngineStatus[]> | null = null;
+
+/** The meeting AI engines and whether each can run on this machine (a CLI
+ * counts only when it is installed). Probed once per app run; a failed probe
+ * is retried on the next call. */
+export function getMeetingAiEngines(): Promise<MeetingAiEngineStatus[]> {
+  aiEnginesProbe ??= unwrap(commands.getMeetingAiEngines()).catch(
+    (error: unknown) => {
+      aiEnginesProbe = null;
+      throw error;
+    },
+  );
+  return aiEnginesProbe;
 }
 
 /** Persist the meeting's title (manual rename). */

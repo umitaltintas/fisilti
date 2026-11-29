@@ -797,9 +797,6 @@
       "noTranscript": "Dieses Meeting hat kein Transkript, zu dem man Fragen stellen kann.",
       "copyAnswer": "Antwort kopieren",
       "you": "Du",
-      "engineLabel": "Antworten mit",
-      "engineLlm": "KI-Anbieter",
-      "engineMissing": "{{name}} (nicht installiert)",
       "thinkingWith": "{{name}} wird gefragt…"
     },
     "signal": "Signal",
@@ -963,7 +960,15 @@
       "folderPickerFailed": "Ordnerauswahl konnte nicht geöffnet werden: {{error}}",
       "filePickerFailed": "Dateiauswahl konnte nicht geöffnet werden: {{error}}"
     },
-    "settingsLoadError": "Meeting-Einstellungen konnten nicht geladen werden"
+    "settingsLoadError": "Meeting-Einstellungen konnten nicht geladen werden",
+    "aiEngine": {
+      "title": "Meeting-KI",
+      "descriptionLlm": "Schreibt Zusammenfassungen und Titel und beantwortet Fragen zu Meetings mit dem unter KI eingerichteten Anbieter.",
+      "descriptionCli": "Schreibt Zusammenfassungen und Titel und beantwortet Fragen zu Meetings mit {{name}}, mit dessen eigener Anmeldung und Modell.",
+      "missingDescription": "{{name}} ist nicht mehr installiert. Installiere es erneut oder wähle eine andere Option.",
+      "llm": "KI-Anbieter",
+      "missing": "{{name}} (nicht installiert)"
+    }
   },
   "meetingPrompt": {
     "startTitle": "Meeting erkannt",

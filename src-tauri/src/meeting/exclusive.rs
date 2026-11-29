@@ -301,9 +301,19 @@ impl MeetingManager {
             self.report_import(&label, MeetingImportStage::Summarizing, None);
         }
         if placeholder_title {
+            let recent = self.recent_titles(Some(id), 15);
+            let ctx = super::summarize::TitleContext {
+                transcript: &transcript,
+                segments: &segments,
+                started_at_ms: Some(record.started_at),
+                duration_ms: Some(record.duration_ms),
+                notes: record.notes.as_deref(),
+                recent_titles: &recent,
+                ..Default::default()
+            };
             match tauri::async_runtime::block_on(super::summarize::generate_title(
                 &self.app_handle,
-                &transcript,
+                &ctx,
             )) {
                 Ok(title) if !title.trim().is_empty() => self.apply_title(id, title.trim()),
                 Ok(_) => {}
@@ -373,7 +383,7 @@ impl MeetingManager {
                 .clone()
                 .unwrap_or_else(|| default_meeting_title(started_at)),
             transcript: transcript.clone(),
-            segments,
+            segments: segments.clone(),
             summary: None,
             audio_path: None,
         };
@@ -392,13 +402,27 @@ impl MeetingManager {
         // the import is already a background job the user is waiting on, and
         // this way the meeting opens complete instead of filling in later.
         let settings = crate::settings::get_settings(&self.app_handle);
-        if file_title.is_none() || settings.meeting_auto_summarize {
+        // With a CLI engine the AI names imports too, using the file's own
+        // name as a hint; with an API provider a meaningful file name stands.
+        let ai_titles = file_title.is_none() || super::summarize::ai_decides_titles(&settings);
+        if ai_titles || settings.meeting_auto_summarize {
             self.report_import(&file_name, MeetingImportStage::Summarizing, None);
         }
-        if file_title.is_none() {
+        if ai_titles {
+            let recent = self.recent_titles(Some(id), 15);
+            let ctx = super::summarize::TitleContext {
+                transcript: &transcript,
+                segments: &segments,
+                started_at_ms: Some(started_at),
+                duration_ms: Some(duration_ms),
+                file_name: Some(&file_name),
+                current_title: file_title.as_deref(),
+                recent_titles: &recent,
+                ..Default::default()
+            };
             match tauri::async_runtime::block_on(super::summarize::generate_title(
                 &self.app_handle,
-                &transcript,
+                &ctx,
             )) {
                 Ok(title) if !title.trim().is_empty() => self.apply_title(id, title.trim()),
                 Ok(_) => {}

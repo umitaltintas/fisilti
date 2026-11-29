@@ -112,12 +112,12 @@ pub struct MascotPosition {
     pub y: f64,
 }
 
-/// What answers "Ask this meeting" questions: the configured AI provider
-/// (the summary's LLM) or a coding-agent CLI installed on this machine, which
-/// brings its own login and model.
+/// What runs a meeting's AI tasks (summary, title, "Ask this meeting"): the
+/// configured AI provider, or a coding-agent CLI installed on this machine,
+/// which brings its own login and model.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum MeetingChatEngine {
+pub enum MeetingAiEngine {
     #[default]
     Llm,
     ClaudeCode,
@@ -447,9 +447,11 @@ pub struct AppSettings {
     /// (using the active post-process provider). Additive; defaults to false.
     #[serde(default)]
     pub meeting_auto_summarize: bool,
-    /// What answers "Ask this meeting" questions (see [`MeetingChatEngine`]).
-    #[serde(default)]
-    pub meeting_chat_engine: MeetingChatEngine,
+    /// What runs meeting summaries, titles and "Ask this meeting" (see
+    /// [`MeetingAiEngine`]). `meeting_chat_engine` is its name from the build
+    /// where only the chat could use a CLI.
+    #[serde(default, alias = "meeting_chat_engine")]
+    pub meeting_ai_engine: MeetingAiEngine,
     /// Meeting mode: which model transcribes meetings, independent of the model
     /// dictation uses.
     ///
@@ -1181,7 +1183,7 @@ pub fn get_default_settings() -> AppSettings {
         ort_accelerator: OrtAcceleratorSetting::default(),
         extra_recording_buffer_ms: 0,
         meeting_auto_summarize: false,
-        meeting_chat_engine: MeetingChatEngine::default(),
+        meeting_ai_engine: MeetingAiEngine::default(),
         meeting_selected_model: String::new(),
         meeting_final_model: default_meeting_final_model(),
         meeting_language: default_meeting_language(),
@@ -1759,6 +1761,16 @@ mod tests {
         let raw = serde_json::to_value(get_default_settings()).unwrap();
         let (_, reset) = parse_settings_lenient(&raw);
         assert!(reset.is_empty());
+    }
+
+    #[test]
+    fn the_old_chat_engine_name_still_picks_the_meeting_ai() {
+        let mut raw = serde_json::to_value(get_default_settings()).unwrap();
+        raw.as_object_mut().unwrap().remove("meeting_ai_engine");
+        raw["meeting_chat_engine"] = serde_json::json!("claude_code");
+        let (settings, reset) = parse_settings_lenient(&raw);
+        assert_eq!(settings.meeting_ai_engine, MeetingAiEngine::ClaudeCode);
+        assert!(reset.is_empty(), "{reset:?}");
     }
 
     #[test]

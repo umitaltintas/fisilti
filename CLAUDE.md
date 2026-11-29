@@ -267,11 +267,21 @@ Linux reads window captions from KWin (KDE only); Windows enumerates the
 detected app's top-level windows (`wasapi::window_titles_for`). Neither has a
 calendar source.
 
-- `src-tauri/src/meeting_naming.rs` - calendar + window-title resolution and
-  the pure `clean_window_title` heuristics (unit-tested)
+- `src-tauri/src/meeting_naming.rs` - `resolve_meeting_context` gathers a
+  `MeetingContext` (calendar event with organizer/attendees/location/notes,
+  meeting app name, cleaned window title) and the pure `clean_window_title`
+  heuristics (unit-tested)
 - `MeetingManager::resolve_session_title` runs on a background thread at
-  start (2 attempts, 12s apart); the resolved title names the in-progress row
-  and suppresses the LLM auto-title on stop
+  start (2 attempts, 12s apart); the context is kept on the session
+  (`Session::naming`) and its title names the in-progress row
+- On stop, `maybe_auto_title` builds a `summarize::TitleContext` (labelled
+  transcript, the naming context, notes, duration, the 15 most recent real
+  titles for recurring-meeting consistency). With an API provider the
+  explicit calendar/window name still wins and the AI only replaces the
+  datetime default; with a CLI engine (`ai_decides_titles`) the AI makes the
+  final call with the explicit name as a hint (also for imports, with the
+  file name as a hint). A title the user typed during the meeting is never
+  overwritten.
 - The `meeting-title-update` event carries `{ id, title }` so the UI renames
   only the matching meeting
 - Commands: `get_calendar_access_status`, `request_calendar_access`,
@@ -459,19 +469,26 @@ detection / auto-end, export folder) on Settings → General, and
 only when Gemini is in use. The general part renders a spacer until settings
 load so the page does not jump.
 
-## Ask This Meeting
+## Meeting AI (summary, title, Ask this meeting)
 
-The chat card in `MeetingDetail` (`meeting/MeetingChat.tsx`, state in
-`stores/meetingChatStore.ts`, in memory only) answers questions from one
-meeting via the stateless `ask_meeting` command. `meeting_chat_engine` picks
-who answers: `llm` (the summary's post-processing provider, default),
-`claude_code` or `codex`. The CLIs (`src-tauri/src/agent_cli.rs`) bring their
-own login and model; they run locked down (Claude `--tools ""`, Codex
-`--sandbox read-only`, no saved session, empty scratch cwd) because the prompt
-is a transcript of other people's speech, and the prompt goes on stdin.
-`locate` also searches the usual install dirs (and the child gets them on
-`PATH`) since a GUI-launched app has a minimal `PATH`. The engine picker only
-shows when a CLI is installed (`get_meeting_chat_engines`).
+All three meeting AI tasks run on one engine, `meeting_ai_engine` (row
+"Meeting AI" in the Meetings group of Settings → General, shown only when a
+CLI is installed; `get_meeting_ai_engines`): `llm` (the post-processing
+provider from Settings → AI, default), `claude_code` or `codex`. Everything
+goes through `meeting/summarize.rs` (`resolve_meeting_ai` + `complete`); do
+not call `llm_client` directly from a meeting path or the engine choice is
+silently ignored. `SummaryLocationNote` reports a CLI as cloud.
+
+The CLIs (`src-tauri/src/agent_cli.rs`) bring their own login and model; they
+run locked down (Claude `--tools ""`, Codex `--sandbox read-only`, no saved
+session, empty scratch cwd) because the prompt is a transcript of other
+people's speech, and the prompt goes on stdin. `locate` also searches the usual
+install dirs (and the child gets them on `PATH`) since a GUI-launched app has a
+minimal `PATH`. A signed-out CLI gets a "run `claude` / `codex login`" message.
+
+The chat card (`meeting/MeetingChat.tsx`, state in `stores/meetingChatStore.ts`,
+in memory only) uses the stateless `ask_meeting` command. End-to-end check with
+a logged-in Claude Code: `cargo test --lib real_claude -- --ignored --nocapture`.
 
 ## Desktop Mascot
 

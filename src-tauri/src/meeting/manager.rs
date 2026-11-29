@@ -777,12 +777,13 @@ impl MeetingManager {
         super::export::sync_to_export_dir(&self.app_handle, &self.store, id);
     }
 
-    /// TITLE (naming): resolve an explicit title for `session` from the
-    /// calendar event in progress or the meeting app's window title. Tries
+    /// TITLE (naming): gather what the OS knows about the meeting (calendar
+    /// event, meeting app, window title) and name `session` after it. Tries
     /// twice (browser tab titles can take a moment to reflect the joined
-    /// meeting). Scoped to its own session: a slow attempt that finishes after
-    /// this meeting stopped (and another started) can no longer rename the
-    /// wrong meeting.
+    /// meeting); the context is kept either way for the final AI title.
+    /// Scoped to its own session: a slow attempt that finishes after this
+    /// meeting stopped (and another started) can no longer rename the wrong
+    /// meeting.
     #[cfg(meeting_capture)]
     fn resolve_session_title(&self, session: &Session) {
         for attempt in 0..2 {
@@ -792,12 +793,22 @@ impl MeetingManager {
             if session.is_stopping() {
                 return;
             }
-            let Some(title) = crate::meeting_naming::resolve_session_title(&self.app_handle) else {
-                continue;
-            };
+            let context = crate::meeting_naming::resolve_meeting_context(&self.app_handle);
             if session.is_stopping() {
                 return;
             }
+            let title = context.title();
+            {
+                // Keep the richer of the two attempts (the second may find a
+                // window title the first missed, or lose the window).
+                let mut kept = session.naming.lock().unwrap();
+                if kept.is_empty() || title.is_some() {
+                    *kept = context;
+                }
+            }
+            let Some(title) = title else {
+                continue;
+            };
             *session.title.lock().unwrap() = Some(title.clone());
             // Rename the in-progress row when it is already inserted; otherwise
             // the capture loop reads the stash at insert time.
@@ -806,6 +817,21 @@ impl MeetingManager {
             }
             return;
         }
+    }
+
+    /// Titles of the user's most recent completed meetings, newest first,
+    /// without `exclude` and without datetime placeholders: naming context so
+    /// a recurring meeting keeps its name.
+    pub(crate) fn recent_titles(&self, exclude: Option<i64>, limit: usize) -> Vec<String> {
+        self.store
+            .list_meetings(None)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|m| Some(m.id) != exclude && m.status == "completed")
+            .filter(|m| m.title.trim() != default_meeting_title(m.started_at))
+            .map(|m| m.title)
+            .take(limit)
+            .collect()
     }
 
     /// Persist `title` on meeting row `id` and notify the UI via
@@ -836,12 +862,18 @@ impl MeetingManager {
         Ok(())
     }
 
-    /// AUTO-TITLE. Generate a short title from the transcript via the active
-    /// post-process LLM provider and store it on the saved row, replacing the
-    /// datetime default. Spawned, so it never blocks stop(). Skipped when the
-    /// session already carries an explicit name from the calendar / window.
+    /// AUTO-TITLE. Name the meeting just saved with the meeting AI, from
+    /// everything known about it: transcript with speakers, the calendar
+    /// event / meeting app / window title, the user's notes and recent
+    /// meeting titles. With an API provider this only replaces the datetime
+    /// default (an explicit calendar / window name is kept); with a CLI engine
+    /// the AI makes the final call and gets the explicit name as a hint.
+    /// Spawned, so it never blocks stop(). A title the user typed themselves
+    /// is never overwritten.
     fn maybe_auto_title(&self, session: &Session) {
-        if session.title().is_some() {
+        let settings = crate::settings::get_settings(&self.app_handle);
+        let resolved = session.title();
+        if resolved.is_some() && !super::summarize::ai_decides_titles(&settings) {
             return;
         }
         let Some(id) = session.saved_id() else {
@@ -851,16 +883,41 @@ impl MeetingManager {
         if transcript.trim().is_empty() {
             return;
         }
+        let segments = session.transcript().segments().to_vec();
+        let naming = session.naming();
+        let started_at = session.started_at_ms;
+        // What the row is called if nobody renamed it during the meeting.
+        let automatic_title = resolved
+            .clone()
+            .unwrap_or_else(|| default_meeting_title(started_at));
         let manager = self.clone();
         tauri::async_runtime::spawn(async move {
-            match super::summarize::generate_title(&manager.app_handle, &transcript).await {
+            let record = manager.store.get_meeting(id).ok();
+            let recent = manager.recent_titles(Some(id), 15);
+            let ctx = super::summarize::TitleContext {
+                transcript: &transcript,
+                segments: &segments,
+                started_at_ms: Some(started_at),
+                duration_ms: record.as_ref().map(|r| r.duration_ms),
+                naming: Some(&naming),
+                file_name: None,
+                current_title: resolved.as_deref(),
+                notes: record.as_ref().and_then(|r| r.notes.as_deref()),
+                summary: None,
+                recent_titles: &recent,
+            };
+            match super::summarize::generate_title(&manager.app_handle, &ctx).await {
                 Ok(title) => {
                     let title = title.trim().to_string();
-                    if !title.is_empty() {
+                    // Re-read: the user may have renamed it while we waited.
+                    let current = manager.store.get_meeting(id).ok().map(|r| r.title);
+                    let renamed_by_user =
+                        current.is_some_and(|c| c.trim() != automatic_title.trim());
+                    if !title.is_empty() && !renamed_by_user {
                         manager.apply_title(id, &title);
                     }
                 }
-                // Graceful fallback: keep the datetime title.
+                // Graceful fallback: keep the explicit / datetime title.
                 Err(e) => log::info!("meeting auto-title skipped: {}", e),
             }
         });
@@ -1219,7 +1276,7 @@ pub(super) fn silence_exceeded(anchor_elapsed: std::time::Duration, timeout_secs
 
 /// Default human-readable title for a meeting, derived from its absolute start
 /// time.
-pub(super) fn default_meeting_title(started_at_ms: i64) -> String {
+pub(crate) fn default_meeting_title(started_at_ms: i64) -> String {
     use chrono::{DateTime, Local};
     match DateTime::from_timestamp_millis(started_at_ms) {
         Some(utc) => {

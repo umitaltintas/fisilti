@@ -2,23 +2,12 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2, MessageCircleQuestion, Send, Trash2 } from "lucide-react";
 
-import { Dropdown, type DropdownOption } from "../../ui/Dropdown";
 import { IconButton } from "../../ui/IconButton";
 import { Markdown } from "./Markdown";
 import { CopyButton, InlineError } from "./shared";
 import { useSettings } from "@/hooks/useSettings";
-import {
-  getMeetingChatEngines,
-  type MeetingChatEngineStatus,
-} from "@/lib/meeting";
+import { CLI_ENGINE_NAMES } from "@/lib/meeting";
 import { EMPTY_CHAT, useMeetingChatStore } from "@/stores/meetingChatStore";
-import type { MeetingChatEngine } from "@/bindings";
-
-/** Product names, not translated. */
-const CLI_NAMES: Record<Exclude<MeetingChatEngine, "llm">, string> = {
-  claude_code: "Claude Code",
-  codex: "Codex",
-};
 
 interface MeetingChatProps {
   meetingId: number;
@@ -41,38 +30,9 @@ export const MeetingChat: React.FC<MeetingChatProps> = ({
   const lastRef = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
 
-  const { settings, updateSetting, isUpdating } = useSettings();
-  const engine: MeetingChatEngine = settings?.meeting_chat_engine ?? "llm";
-  const [engines, setEngines] = useState<MeetingChatEngineStatus[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    getMeetingChatEngines()
-      .then((list) => {
-        if (!cancelled) setEngines(list);
-      })
-      .catch(() => {
-        // Not knowing which CLIs exist only hides the picker.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const engineName = (id: MeetingChatEngine) =>
-    id === "llm" ? t("meeting.chat.engineLlm") : CLI_NAMES[id];
-  // Offered: the AI provider, every installed CLI, and the current choice
-  // even when its CLI has gone missing (so the picker shows the truth).
-  const engineOptions: DropdownOption[] = engines
-    .filter((e) => e.available || e.engine === engine)
-    .map((e) => ({
-      value: e.engine,
-      label: e.available
-        ? engineName(e.engine)
-        : t("meeting.chat.engineMissing", { name: engineName(e.engine) }),
-    }));
-  // Most people have no CLI: then there is nothing to choose.
-  const showEnginePicker = engineOptions.length > 1;
+  // Who answers is the meeting AI engine (Settings → General → Meetings).
+  const { settings } = useSettings();
+  const engine = settings?.meeting_ai_engine ?? "llm";
 
   const { messages, pending, error } = chat;
   const canSend = hasTranscript && !pending && draft.trim().length > 0;
@@ -110,41 +70,20 @@ export const MeetingChat: React.FC<MeetingChatProps> = ({
 
   return (
     <section className="card space-y-3 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center justify-between">
         <h3 className="flex items-center gap-1.5 text-xs font-semibold text-brand-text">
           <MessageCircleQuestion width={13} height={13} aria-hidden />
           {t("meeting.chat.title")}
         </h3>
-        <div className="flex items-center gap-1">
-          {showEnginePicker && (
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-faint">
-                {t("meeting.chat.engineLabel")}
-              </span>
-              <Dropdown
-                className="[&>button]:min-w-[8rem]"
-                options={engineOptions}
-                selectedValue={engine}
-                disabled={pending || isUpdating("meeting_chat_engine")}
-                onSelect={(value) =>
-                  void updateSetting(
-                    "meeting_chat_engine",
-                    value as MeetingChatEngine,
-                  )
-                }
-              />
-            </div>
-          )}
-          {messages.length > 0 && (
-            <IconButton
-              onClick={() => clear(meetingId)}
-              label={t("meeting.chat.clear")}
-              size="sm"
-            >
-              <Trash2 width={14} height={14} />
-            </IconButton>
-          )}
-        </div>
+        {messages.length > 0 && (
+          <IconButton
+            onClick={() => clear(meetingId)}
+            label={t("meeting.chat.clear")}
+            size="sm"
+          >
+            <Trash2 width={14} height={14} />
+          </IconButton>
+        )}
       </div>
 
       {messages.length > 0 || pending ? (
@@ -184,7 +123,9 @@ export const MeetingChat: React.FC<MeetingChatProps> = ({
               <Loader2 width={14} height={14} className="animate-spin" />
               {engine === "llm"
                 ? t("meeting.chat.thinking")
-                : t("meeting.chat.thinkingWith", { name: engineName(engine) })}
+                : t("meeting.chat.thinkingWith", {
+                    name: CLI_ENGINE_NAMES[engine],
+                  })}
             </p>
           )}
         </div>

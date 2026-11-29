@@ -134,11 +134,11 @@ async changeMeetingAutoSummarizeSetting(enabled: boolean) : Promise<Result<null,
 }
 },
 /**
- * What answers "Ask this meeting" questions.
+ * What runs meeting summaries, titles and "Ask this meeting".
  */
-async changeMeetingChatEngineSetting(engine: MeetingChatEngine) : Promise<Result<null, string>> {
+async changeMeetingAiEngineSetting(engine: MeetingAiEngine) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("change_meeting_chat_engine_setting", { engine }) };
+    return { status: "ok", data: await TAURI_INVOKE("change_meeting_ai_engine_setting", { engine }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1108,8 +1108,8 @@ async regenerateMeetingSummary(id: number, template: string | null) : Promise<Re
 }
 },
 /**
- * Generate a title for a saved meeting from its transcript with the active AI
- * (post-process) provider and store it, replacing the current title. The same
+ * Generate a title for a saved meeting with the meeting AI, from its
+ * transcript, notes, summary and the user's recent titles, and store it, replacing the current title. The same
  * generation runs automatically after a meeting ends; this is the on-demand
  * version for meetings that missed it (no provider configured back then).
  * Returns the new title; errors when the meeting is live, has no transcript,
@@ -1137,12 +1137,12 @@ async askMeeting(id: number, messages: MeetingChatMessage[]) : Promise<Result<st
 }
 },
 /**
- * The "Ask this meeting" engines and which of them can run here (a CLI
+ * The meeting AI engines and which of them can run here (a CLI
  * counts only when its command is installed).
  */
-async getMeetingChatEngines() : Promise<Result<MeetingChatEngineStatus[], string>> {
+async getMeetingAiEngines() : Promise<Result<MeetingAiEngineStatus[], string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("get_meeting_chat_engines") };
+    return { status: "ok", data: await TAURI_INVOKE("get_meeting_ai_engines") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1537,9 +1537,11 @@ mascot_position?: MascotPosition | null; paste_delay_ms?: number; typing_tool?: 
  */
 meeting_auto_summarize?: boolean; 
 /**
- * What answers "Ask this meeting" questions (see [`MeetingChatEngine`]).
+ * What runs meeting summaries, titles and "Ask this meeting" (see
+ * [`MeetingAiEngine`]). `meeting_chat_engine` is its name from the build
+ * where only the chat could use a CLI.
  */
-meeting_chat_engine?: MeetingChatEngine; 
+meeting_ai_engine?: MeetingAiEngine; 
 /**
  * Meeting mode: which model transcribes meetings, independent of the model
  * dictation uses.
@@ -1796,15 +1798,15 @@ meeting: string;
  */
 meeting_supported: boolean }
 /**
- * What answers "Ask this meeting" questions: the configured AI provider
- * (the summary's LLM) or a coding-agent CLI installed on this machine, which
- * brings its own login and model.
+ * What runs a meeting's AI tasks (summary, title, "Ask this meeting"): the
+ * configured AI provider, or a coding-agent CLI installed on this machine,
+ * which brings its own login and model.
  */
-export type MeetingChatEngine = "llm" | "claude_code" | "codex"
+export type MeetingAiEngine = "llm" | "claude_code" | "codex"
 /**
  * Whether a "Ask this meeting" engine can be used on this machine.
  */
-export type MeetingChatEngineStatus = { engine: MeetingChatEngine; 
+export type MeetingAiEngineStatus = { engine: MeetingAiEngine; 
 /**
  * The AI provider is always listed as available; a CLI only when its
  * command was found.

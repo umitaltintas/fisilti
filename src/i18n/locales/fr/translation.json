@@ -797,9 +797,6 @@
       "noTranscript": "Cette réunion n'a pas de transcription à interroger.",
       "copyAnswer": "Copier la réponse",
       "you": "Vous",
-      "engineLabel": "Répondre avec",
-      "engineLlm": "Fournisseur d'IA",
-      "engineMissing": "{{name}} (non installé)",
       "thinkingWith": "Question posée à {{name}}…"
     },
     "signal": "Signal",
@@ -963,7 +960,15 @@
       "folderPickerFailed": "Impossible d’ouvrir le sélecteur de dossier : {{error}}",
       "filePickerFailed": "Impossible d’ouvrir le sélecteur de fichier : {{error}}"
     },
-    "settingsLoadError": "Impossible de charger les réglages des réunions"
+    "settingsLoadError": "Impossible de charger les réglages des réunions",
+    "aiEngine": {
+      "title": "IA des réunions",
+      "descriptionLlm": "Rédige les résumés et les titres et répond à vos questions sur les réunions avec le fournisseur configuré dans IA.",
+      "descriptionCli": "Rédige les résumés et les titres et répond à vos questions sur les réunions avec {{name}}, via sa propre connexion et son modèle.",
+      "missingDescription": "{{name}} n'est plus installé. Réinstallez-le ou choisissez une autre option.",
+      "llm": "Fournisseur d'IA",
+      "missing": "{{name}} (non installé)"
+    }
   },
   "meetingPrompt": {
     "startTitle": "Réunion détectée",

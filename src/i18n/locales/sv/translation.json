@@ -797,9 +797,6 @@
       "noTranscript": "Det här mötet har ingen transkription att fråga om.",
       "copyAnswer": "Kopiera svar",
       "you": "Du",
-      "engineLabel": "Svara med",
-      "engineLlm": "AI-leverantör",
-      "engineMissing": "{{name}} (inte installerad)",
       "thinkingWith": "Frågar {{name}}…"
     },
     "signal": "Signal",
@@ -963,7 +960,15 @@
       "folderPickerFailed": "Det gick inte att öppna mappväljaren: {{error}}",
       "filePickerFailed": "Det gick inte att öppna filväljaren: {{error}}"
     },
-    "settingsLoadError": "Det gick inte att läsa in mötesinställningarna"
+    "settingsLoadError": "Det gick inte att läsa in mötesinställningarna",
+    "aiEngine": {
+      "title": "Mötes-AI",
+      "descriptionLlm": "Skriver sammanfattningar och titlar och svarar på frågor om möten med leverantören som är inställd under AI.",
+      "descriptionCli": "Skriver sammanfattningar och titlar och svarar på frågor om möten med {{name}}, med dess egen inloggning och modell.",
+      "missingDescription": "{{name}} är inte längre installerad. Installera den igen eller välj ett annat alternativ.",
+      "llm": "AI-leverantör",
+      "missing": "{{name}} (inte installerad)"
+    }
   },
   "meetingPrompt": {
     "startTitle": "Möte upptäckt",

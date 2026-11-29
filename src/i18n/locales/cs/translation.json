@@ -797,9 +797,6 @@
       "noTranscript": "Tato schůzka nemá přepis, na který by se dalo ptát.",
       "copyAnswer": "Kopírovat odpověď",
       "you": "Vy",
-      "engineLabel": "Odpovídat přes",
-      "engineLlm": "Poskytovatel AI",
-      "engineMissing": "{{name}} (není nainstalováno)",
       "thinkingWith": "Ptám se {{name}}…"
     },
     "signal": "Signál",
@@ -963,7 +960,15 @@
       "folderPickerFailed": "Výběr složky se nepodařilo otevřít: {{error}}",
       "filePickerFailed": "Výběr souboru se nepodařilo otevřít: {{error}}"
     },
-    "settingsLoadError": "Nastavení schůzek se nepodařilo načíst"
+    "settingsLoadError": "Nastavení schůzek se nepodařilo načíst",
+    "aiEngine": {
+      "title": "AI schůzek",
+      "descriptionLlm": "Píše shrnutí a názvy a odpovídá na otázky ke schůzkám pomocí poskytovatele nastaveného v AI.",
+      "descriptionCli": "Píše shrnutí a názvy a odpovídá na otázky ke schůzkám přes {{name}} s jeho vlastním přihlášením a modelem.",
+      "missingDescription": "{{name}} už není nainstalován. Nainstalujte ho znovu nebo zvolte jinou možnost.",
+      "llm": "Poskytovatel AI",
+      "missing": "{{name}} (není nainstalováno)"
+    }
   },
   "meetingPrompt": {
     "startTitle": "Zjištěna schůzka",

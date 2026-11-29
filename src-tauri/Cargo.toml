@@ -140,6 +140,7 @@ objc2-event-kit = { version = "0.3", features = [
   "EKCalendar",
   "EKCalendarItem",
   "EKObject",
+  "EKParticipant",
   "EKTypes",
   "block2",
 ] }

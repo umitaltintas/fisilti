@@ -797,9 +797,6 @@
       "noTranscript": "此会议没有可供提问的转录。",
       "copyAnswer": "复制回答",
       "you": "你",
-      "engineLabel": "回答方式",
-      "engineLlm": "AI 提供商",
-      "engineMissing": "{{name}}（未安装）",
       "thinkingWith": "正在询问 {{name}}…"
     },
     "signal": "信号",
@@ -963,7 +960,15 @@
       "folderPickerFailed": "无法打开文件夹选择器：{{error}}",
       "filePickerFailed": "无法打开文件选择器：{{error}}"
     },
-    "settingsLoadError": "无法加载会议设置"
+    "settingsLoadError": "无法加载会议设置",
+    "aiEngine": {
+      "title": "会议 AI",
+      "descriptionLlm": "使用“AI”中设置的提供商撰写摘要和标题，并回答有关会议的问题。",
+      "descriptionCli": "使用 {{name}} 撰写摘要和标题，并回答有关会议的问题；使用它自己的登录和模型。",
+      "missingDescription": "{{name}} 已不再安装。请重新安装或选择其他选项。",
+      "llm": "AI 提供商",
+      "missing": "{{name}}（未安装）"
+    }
   },
   "meetingPrompt": {
     "startTitle": "检测到会议",

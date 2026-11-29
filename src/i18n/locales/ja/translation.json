@@ -797,9 +797,6 @@
       "noTranscript": "この会議には質問できる文字起こしがありません。",
       "copyAnswer": "回答をコピー",
       "you": "あなた",
-      "engineLabel": "回答に使用",
-      "engineLlm": "AIプロバイダー",
-      "engineMissing": "{{name}}（未インストール）",
       "thinkingWith": "{{name}}に質問中…"
     },
     "signal": "信号",
@@ -963,7 +960,15 @@
       "folderPickerFailed": "フォルダ選択画面を開けませんでした: {{error}}",
       "filePickerFailed": "ファイル選択画面を開けませんでした: {{error}}"
     },
-    "settingsLoadError": "会議の設定を読み込めませんでした"
+    "settingsLoadError": "会議の設定を読み込めませんでした",
+    "aiEngine": {
+      "title": "会議のAI",
+      "descriptionLlm": "AIで設定したプロバイダーで、要約とタイトルを作成し、会議についての質問に答えます。",
+      "descriptionCli": "{{name}} で要約とタイトルを作成し、会議についての質問に答えます。{{name}} 自身のログインとモデルを使います。",
+      "missingDescription": "{{name}} はインストールされていません。再インストールするか、別の選択肢を選んでください。",
+      "llm": "AIプロバイダー",
+      "missing": "{{name}}（未インストール）"
+    }
   },
   "meetingPrompt": {
     "startTitle": "会議を検出しました",

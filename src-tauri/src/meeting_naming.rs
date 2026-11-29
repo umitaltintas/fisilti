@@ -1,62 +1,119 @@
-// Meeting session naming (macOS): resolve a human title for a starting session
-// from, in priority order:
-//   1. the calendar event in progress right now (EventKit; opt-in via the
-//      `meeting_calendar_names` setting, needs the Calendars TCC permission)
-//   2. the window/tab title of the meeting app currently pulling mic input
-//      (AX API; reuses the accessibility permission the app already requires
-//      for pasting)
-// `MeetingManager` falls back to the LLM auto-title and finally the datetime
-// default when neither source yields a meaningful name.
+// Meeting session naming: what the OS knows about a starting meeting
+// (`MeetingContext`), from
+//   1. the calendar event in progress right now (macOS EventKit; opt-in via
+//      the `meeting_calendar_names` setting, needs the Calendars TCC
+//      permission): title, organizer, attendees, location, description
+//   2. the detected meeting app and its window/tab title (AX API on macOS,
+//      KWin on Linux, window enumeration on Windows)
+// Its title names the running session. On stop, `MeetingManager` hands the
+// whole context to the AI title (which decides the final title when a CLI
+// engine is selected) and finally falls back to the datetime default.
 //
 // Everything here is best-effort and non-fatal: any permission gap, API error
 // or unavailable OS feature simply yields `None`.
 
-#[cfg(target_os = "macos")]
-use tauri::AppHandle;
+/// What is known about a meeting from outside its audio: the calendar event,
+/// the meeting app and its window title. It names the session while it runs
+/// and is handed to the AI that picks the final title.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MeetingContext {
+    pub calendar: Option<CalendarEvent>,
+    /// Display name of the detected meeting app ("Microsoft Teams").
+    pub app_name: Option<String>,
+    /// The meeting app's window / browser tab title, cleaned of app noise.
+    pub window_title: Option<String>,
+}
 
-/// Resolve an explicit title for the session that is starting, or `None` when
-/// no source produced a meaningful name. Only exists on macOS — the meeting
-/// capture itself is macOS-only, so there is never a session to name elsewhere.
+/// The calendar event in progress when the meeting started.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CalendarEvent {
+    pub title: String,
+    pub organizer: Option<String>,
+    /// Attendee names; the user's own entry is suffixed with " (you)".
+    pub attendees: Vec<String>,
+    pub location: Option<String>,
+    /// The event description, capped at [`MAX_EVENT_NOTES_CHARS`].
+    pub notes: Option<String>,
+}
+
+/// Event descriptions can be pages of dial-in boilerplate; the start is what
+/// says what the meeting is for.
+#[allow(dead_code)]
+const MAX_EVENT_NOTES_CHARS: usize = 2000;
+
+impl MeetingContext {
+    /// The explicit title for the running session: calendar event first, then
+    /// the window title.
+    pub fn title(&self) -> Option<String> {
+        self.calendar
+            .as_ref()
+            .map(|c| c.title.clone())
+            .or_else(|| self.window_title.clone())
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.calendar.is_none() && self.app_name.is_none() && self.window_title.is_none()
+    }
+}
+
+/// Everything the OS can tell about the meeting that is starting. Every source
+/// is best-effort: a missing permission or API just leaves its field empty.
 #[cfg(target_os = "macos")]
-pub fn resolve_session_title(app: &AppHandle) -> Option<String> {
+pub fn resolve_meeting_context(app: &AppHandle) -> MeetingContext {
     let settings = crate::settings::get_settings(app);
-    if settings.meeting_calendar_names {
-        if let Some(title) = current_calendar_event_title() {
-            log::info!("meeting naming: using calendar event title");
-            return Some(title);
-        }
+    let calendar = if settings.meeting_calendar_names {
+        current_calendar_event()
+    } else {
+        None
+    };
+    if calendar.is_some() {
+        log::info!("meeting naming: found the calendar event in progress");
     }
-    if let Some(title) = meeting_window_title() {
-        log::info!("meeting naming: using meeting-app window title");
-        return Some(title);
+    let window_title = meeting_window_title();
+    if window_title.is_some() {
+        log::info!("meeting naming: found the meeting-app window title");
     }
-    None
+    MeetingContext {
+        calendar,
+        app_name: crate::meeting_detector::current_meeting_signal().map(|s| s.name.to_string()),
+        window_title,
+    }
 }
 
-/// Linux: the meeting app's window caption (KDE Plasma, via KWin). There is
-/// no calendar source on Linux yet.
+/// Linux: the meeting app and its window caption (KDE Plasma, via KWin).
+/// There is no calendar source on Linux yet.
 #[cfg(target_os = "linux")]
-pub fn resolve_session_title(_app: &tauri::AppHandle) -> Option<String> {
-    let title = kwin_meeting_window_title();
-    if title.is_some() {
-        log::info!("meeting naming: using meeting-app window title (KWin)");
+pub fn resolve_meeting_context(_app: &tauri::AppHandle) -> MeetingContext {
+    let window_title = kwin_meeting_window_title();
+    if window_title.is_some() {
+        log::info!("meeting naming: found the meeting-app window title (KWin)");
     }
-    title
+    MeetingContext {
+        calendar: None,
+        app_name: crate::meeting_detector::current_meeting_signal().map(|s| s.name.to_string()),
+        window_title,
+    }
 }
 
-/// Windows: the meeting app's window title (or the browser tab's, which is
-/// the window title of the browser). There is no calendar source on Windows.
+/// Windows: the meeting app and its window title (or the browser tab's, which
+/// is the window title of the browser). There is no calendar source.
 #[cfg(windows)]
-pub fn resolve_session_title(_app: &tauri::AppHandle) -> Option<String> {
-    let signal = crate::meeting_detector::current_meeting_signal()?;
+pub fn resolve_meeting_context(_app: &tauri::AppHandle) -> MeetingContext {
+    let Some(signal) = crate::meeting_detector::current_meeting_signal() else {
+        return MeetingContext::default();
+    };
     let keys = crate::meeting_detector::windows_app_keys(&signal);
-    let title = crate::audio_toolkit::audio::window_titles_for(keys)
+    let window_title = crate::audio_toolkit::audio::window_titles_for(keys)
         .iter()
         .find_map(|raw| clean_window_title(raw, signal.name));
-    if title.is_some() {
-        log::info!("meeting naming: using meeting-app window title");
+    if window_title.is_some() {
+        log::info!("meeting naming: found the meeting-app window title");
     }
-    title
+    MeetingContext {
+        calendar: None,
+        app_name: Some(signal.name.to_string()),
+        window_title,
+    }
 }
 
 /// Window captions of the detected meeting app, from KWin's window search
@@ -200,12 +257,12 @@ fn full_access_request_available() -> bool {
     EKEventStore::class().responds_to(sel!(requestFullAccessToEventsWithCompletion:))
 }
 
-/// Title of the calendar event happening right now, if calendar access is
-/// granted and a suitable (non-all-day, titled) event overlaps the current
-/// time. When several overlap, the most recently started one wins — that is
-/// the meeting the user most plausibly just joined.
+/// The calendar event happening right now, if calendar access is granted and
+/// a suitable (non-all-day, titled) event overlaps the current time. When
+/// several overlap, the most recently started one wins — that is the meeting
+/// the user most plausibly just joined.
 #[cfg(target_os = "macos")]
-fn current_calendar_event_title() -> Option<String> {
+fn current_calendar_event() -> Option<CalendarEvent> {
     use objc2_event_kit::{EKAuthorizationStatus, EKEntityType, EKEventStore};
     use objc2_foundation::NSDate;
 
@@ -225,7 +282,7 @@ fn current_calendar_event_title() -> Option<String> {
     let events = unsafe { store.eventsMatchingPredicate(&predicate) };
 
     let now_secs = start.timeIntervalSince1970();
-    let mut best: Option<(f64, String)> = None;
+    let mut best = None;
     for event in events.iter() {
         if unsafe { event.isAllDay() } {
             continue;
@@ -236,17 +293,38 @@ fn current_calendar_event_title() -> Option<String> {
         if started > now_secs + 60.0 {
             continue;
         }
-        let title = unsafe { event.title() }.to_string();
-        let title = title.trim();
-        if title.is_empty() {
+        if unsafe { event.title() }.to_string().trim().is_empty() {
             continue;
         }
-        let candidate = (started, truncate_title(title));
-        if best.as_ref().is_none_or(|(s, _)| candidate.0 > *s) {
-            best = Some(candidate);
+        if best.as_ref().is_none_or(|(s, _)| started > *s) {
+            best = Some((started, event));
         }
     }
-    best.map(|(_, title)| title)
+    let (_, event) = best?;
+
+    let text = |s: Option<objc2::rc::Retained<objc2_foundation::NSString>>| {
+        s.map(|s| s.to_string().trim().to_string())
+            .filter(|s| !s.is_empty())
+    };
+    let participant = |p: &objc2_event_kit::EKParticipant| {
+        let name = text(unsafe { p.name() })?;
+        Some(if unsafe { p.isCurrentUser() } {
+            format!("{name} (you)")
+        } else {
+            name
+        })
+    };
+    let attendees = unsafe { event.attendees() }
+        .map(|list| list.iter().filter_map(|p| participant(&p)).collect())
+        .unwrap_or_default();
+    Some(CalendarEvent {
+        title: truncate_title(unsafe { event.title() }.to_string().trim()),
+        organizer: unsafe { event.organizer() }.and_then(|p| participant(&p)),
+        attendees,
+        location: text(unsafe { event.location() }),
+        notes: text(unsafe { event.notes() })
+            .map(|n| n.chars().take(MAX_EVENT_NOTES_CHARS).collect()),
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -535,6 +613,26 @@ fn truncate_title(title: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn the_calendar_names_the_session_before_the_window() {
+        let window_only = MeetingContext {
+            window_title: Some("Roadmap".into()),
+            ..Default::default()
+        };
+        assert_eq!(window_only.title().as_deref(), Some("Roadmap"));
+        let both = MeetingContext {
+            calendar: Some(CalendarEvent {
+                title: "Q3 planning".into(),
+                ..Default::default()
+            }),
+            ..window_only
+        };
+        assert_eq!(both.title().as_deref(), Some("Q3 planning"));
+        assert!(MeetingContext::default().is_empty());
+        assert!(MeetingContext::default().title().is_none());
+    }
+
     use super::*;
 
     #[test]

@@ -275,6 +275,9 @@ pub struct Session {
     pub finalize_error: Mutex<Option<String>>,
     /// Title resolved from the calendar / meeting window.
     pub title: Mutex<Option<String>>,
+    /// Calendar event, meeting app and window title from the start, for the
+    /// AI that picks the final title.
+    pub naming: Mutex<crate::meeting_naming::MeetingContext>,
     /// Last speech frame from either VAD (prolonged-silence auto-end).
     pub silence_anchor: Mutex<Instant>,
     /// Any VAD speech frame was seen this session.
@@ -321,6 +324,7 @@ impl Session {
             usage: Mutex::new(crate::ai_usage::MeetingUsage::default()),
             finalize_error: Mutex::new(None),
             title: Mutex::new(None),
+            naming: Mutex::new(Default::default()),
             silence_anchor: Mutex::new(Instant::now()),
             voiced: AtomicBool::new(false),
             persist_dirty: AtomicBool::new(false),
@@ -361,6 +365,10 @@ impl Session {
 
     pub fn title(&self) -> Option<String> {
         self.title.lock().unwrap().clone()
+    }
+
+    pub fn naming(&self) -> crate::meeting_naming::MeetingContext {
+        self.naming.lock().unwrap().clone()
     }
 
     pub fn is_stopping(&self) -> bool {

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { open } from "@tauri-apps/plugin-dialog";
 
@@ -18,7 +18,14 @@ import { useModelStore } from "@/stores/modelStore";
 import { useSettingsStore, type Settings } from "@/stores/settingsStore";
 import { cloudProviderOf, meetingModelId } from "@/lib/utils/model";
 import { errorMessage } from "@/lib/utils/errors";
-import { requestCalendarAccess, toLiveMode } from "@/lib/meeting";
+import {
+  CLI_ENGINE_NAMES,
+  getMeetingAiEngines,
+  requestCalendarAccess,
+  toLiveMode,
+  type MeetingAiEngine,
+  type MeetingAiEngineStatus,
+} from "@/lib/meeting";
 import { useOsType } from "@/hooks/useOsType";
 
 // Languages offered for live translation. BCP-47 codes, matching what the
@@ -72,6 +79,22 @@ export const MeetingPreferences: React.FC<MeetingPreferencesProps> = ({
   const [calendarError, setCalendarError] = useState<string | null>(null);
   const [requestingCalendar, setRequestingCalendar] = useState(false);
   const [exportDirError, setExportDirError] = useState<string | null>(null);
+  const [aiEngines, setAiEngines] = useState<MeetingAiEngineStatus[]>([]);
+
+  useEffect(() => {
+    if (part !== "general") return;
+    let cancelled = false;
+    getMeetingAiEngines()
+      .then((list) => {
+        if (!cancelled) setAiEngines(list);
+      })
+      .catch(() => {
+        // Not knowing which CLIs exist only hides the row.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [part]);
 
   // The groups' open/closed state is derived from the loaded values and must
   // not flip after the first paint, so nothing renders until settings exist.
@@ -112,6 +135,22 @@ export const MeetingPreferences: React.FC<MeetingPreferencesProps> = ({
   const geminiSmart = settings.meeting_gemini_smart ?? true;
   const subtitles = settings.meeting_subtitles ?? true;
   const hasGeminiKey = (settings.gemini_api_key ?? "").trim().length > 0;
+  const aiEngine: MeetingAiEngine = settings.meeting_ai_engine ?? "llm";
+  const aiEngineName = (id: MeetingAiEngine) =>
+    id === "llm" ? t("meeting.aiEngine.llm") : CLI_ENGINE_NAMES[id];
+  // The AI provider, every installed CLI, and the current choice even when its
+  // CLI has gone missing (so the row shows the truth).
+  const aiEngineOptions: DropdownOption[] = aiEngines
+    .filter((e) => e.available || e.engine === aiEngine)
+    .map((e) => ({
+      value: e.engine,
+      label: e.available
+        ? aiEngineName(e.engine)
+        : t("meeting.aiEngine.missing", { name: aiEngineName(e.engine) }),
+    }));
+  const aiEngineMissing = aiEngines.some(
+    (e) => e.engine === aiEngine && !e.available,
+  );
 
   const handleToggleCalendarNames = async (enabled: boolean) => {
     setCalendarError(null);
@@ -285,6 +324,35 @@ export const MeetingPreferences: React.FC<MeetingPreferencesProps> = ({
         description={t("meeting.autoSummarizeDescription")}
         grouped
       />
+
+      {/* Only when there is a choice: most people have no CLI installed. */}
+      {aiEngineOptions.length > 1 && (
+        <SettingContainer
+          title={t("meeting.aiEngine.title")}
+          description={
+            aiEngineMissing
+              ? t("meeting.aiEngine.missingDescription", {
+                  name: aiEngineName(aiEngine),
+                })
+              : aiEngine === "llm"
+                ? t("meeting.aiEngine.descriptionLlm")
+                : t("meeting.aiEngine.descriptionCli", {
+                    name: aiEngineName(aiEngine),
+                  })
+          }
+          descriptionMode="inline"
+          grouped
+        >
+          <Dropdown
+            options={aiEngineOptions}
+            selectedValue={aiEngine}
+            disabled={busy("meeting_ai_engine")}
+            onSelect={(v) =>
+              void updateSetting("meeting_ai_engine", v as MeetingAiEngine)
+            }
+          />
+        </SettingContainer>
+      )}
 
       {/* Fed by Gemini Live when a live mode is on, else by the local
           meeting model, so it belongs here rather than with Gemini. */}

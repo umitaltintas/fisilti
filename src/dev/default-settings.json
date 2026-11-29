@@ -178,6 +178,7 @@
   "ort_accelerator": "auto",
   "extra_recording_buffer_ms": 0,
   "meeting_auto_summarize": false,
+  "meeting_chat_engine": "llm",
   "meeting_selected_model": "",
   "meeting_final_model": "turbo",
   "meeting_language": "auto",

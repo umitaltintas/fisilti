@@ -796,7 +796,11 @@
       "empty": "可以询问关于此会议的任何内容：做了哪些决定、谁负责什么、某个话题说了什么。",
       "noTranscript": "此会议没有可供提问的转录。",
       "copyAnswer": "复制回答",
-      "you": "你"
+      "you": "你",
+      "engineLabel": "回答方式",
+      "engineLlm": "AI 提供商",
+      "engineMissing": "{{name}}（未安装）",
+      "thinkingWith": "正在询问 {{name}}…"
     },
     "signal": "信号",
     "speakerYou": "You",

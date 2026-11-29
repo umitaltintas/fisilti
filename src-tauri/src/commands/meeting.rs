@@ -252,6 +252,18 @@ pub async fn ask_meeting(
     crate::meeting::summarize::ask_meeting(&app, &record, &messages).await
 }
 
+/// The "Ask this meeting" engines and which of them can run here (a CLI
+/// counts only when its command is installed).
+#[tauri::command]
+#[specta::specta]
+pub async fn get_meeting_chat_engines(
+) -> Result<Vec<crate::meeting::summarize::MeetingChatEngineStatus>, String> {
+    // Probes the filesystem; keep it off the main thread.
+    tauri::async_runtime::spawn_blocking(crate::meeting::summarize::chat_engine_statuses)
+        .await
+        .map_err(|e| e.to_string())
+}
+
 /// List persisted meetings, newest-first (lightweight rows). When `query` is a
 /// non-empty string, filters by a case-insensitive substring match against the
 /// title, transcript, or summary. `None`/empty → all meetings (legacy behavior).

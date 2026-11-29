@@ -796,7 +796,11 @@
       "empty": "Ptejte se na cokoli z této schůzky: co se rozhodlo, kdo co převzal, co zaznělo k určitému tématu.",
       "noTranscript": "Tato schůzka nemá přepis, na který by se dalo ptát.",
       "copyAnswer": "Kopírovat odpověď",
-      "you": "Vy"
+      "you": "Vy",
+      "engineLabel": "Odpovídat přes",
+      "engineLlm": "Poskytovatel AI",
+      "engineMissing": "{{name}} (není nainstalováno)",
+      "thinkingWith": "Ptám se {{name}}…"
     },
     "signal": "Signál",
     "speakerYou": "You",

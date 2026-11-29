@@ -133,6 +133,17 @@ async changeMeetingAutoSummarizeSetting(enabled: boolean) : Promise<Result<null,
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * What answers "Ask this meeting" questions.
+ */
+async changeMeetingChatEngineSetting(engine: MeetingChatEngine) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_meeting_chat_engine_setting", { engine }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async changeMeetingAutoDetectSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_meeting_auto_detect_setting", { enabled }) };
@@ -1126,6 +1137,18 @@ async askMeeting(id: number, messages: MeetingChatMessage[]) : Promise<Result<st
 }
 },
 /**
+ * The "Ask this meeting" engines and which of them can run here (a CLI
+ * counts only when its command is installed).
+ */
+async getMeetingChatEngines() : Promise<Result<MeetingChatEngineStatus[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_meeting_chat_engines") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * List persisted meetings, newest-first (lightweight rows). When `query` is a
  * non-empty string, filters by a case-insensitive substring match against the
  * title, transcript, or summary. `None`/empty → all meetings (legacy behavior).
@@ -1514,6 +1537,10 @@ mascot_position?: MascotPosition | null; paste_delay_ms?: number; typing_tool?: 
  */
 meeting_auto_summarize?: boolean; 
 /**
+ * What answers "Ask this meeting" questions (see [`MeetingChatEngine`]).
+ */
+meeting_chat_engine?: MeetingChatEngine; 
+/**
  * Meeting mode: which model transcribes meetings, independent of the model
  * dictation uses.
  * 
@@ -1768,6 +1795,21 @@ meeting: string;
  * Meeting capture exists on macOS only; the menu hides the item elsewhere.
  */
 meeting_supported: boolean }
+/**
+ * What answers "Ask this meeting" questions: the configured AI provider
+ * (the summary's LLM) or a coding-agent CLI installed on this machine, which
+ * brings its own login and model.
+ */
+export type MeetingChatEngine = "llm" | "claude_code" | "codex"
+/**
+ * Whether a "Ask this meeting" engine can be used on this machine.
+ */
+export type MeetingChatEngineStatus = { engine: MeetingChatEngine; 
+/**
+ * The AI provider is always listed as available; a CLI only when its
+ * command was found.
+ */
+available: boolean }
 /**
  * One turn of a meeting chat, as the frontend keeps it.
  */

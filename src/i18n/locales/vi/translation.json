@@ -796,7 +796,11 @@
       "empty": "Hỏi bất cứ điều gì về cuộc họp này: đã quyết định gì, ai đảm nhận việc gì, đã nói gì về một chủ đề.",
       "noTranscript": "Cuộc họp này không có bản ghi để hỏi.",
       "copyAnswer": "Sao chép câu trả lời",
-      "you": "Bạn"
+      "you": "Bạn",
+      "engineLabel": "Trả lời bằng",
+      "engineLlm": "Nhà cung cấp AI",
+      "engineMissing": "{{name}} (chưa cài đặt)",
+      "thinkingWith": "Đang hỏi {{name}}…"
     },
     "signal": "Tín hiệu",
     "speakerYou": "You",

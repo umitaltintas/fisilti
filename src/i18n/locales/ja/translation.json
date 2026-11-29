@@ -796,7 +796,11 @@
       "empty": "この会議について何でも聞けます：何が決まったか、誰が何を担当するか、あるテーマで何が話されたか。",
       "noTranscript": "この会議には質問できる文字起こしがありません。",
       "copyAnswer": "回答をコピー",
-      "you": "あなた"
+      "you": "あなた",
+      "engineLabel": "回答に使用",
+      "engineLlm": "AIプロバイダー",
+      "engineMissing": "{{name}}（未インストール）",
+      "thinkingWith": "{{name}}に質問中…"
     },
     "signal": "信号",
     "speakerYou": "You",

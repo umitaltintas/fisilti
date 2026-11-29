@@ -10,6 +10,7 @@ import {
   type InterruptedMeeting,
   type MeetingImportProgress,
   type MeetingImportStage,
+  type MeetingChatEngineStatus,
   type MeetingChatMessage,
   type MeetingListItem,
   type MeetingRecord,
@@ -27,6 +28,7 @@ export type {
   InterruptedMeeting,
   MeetingImportProgress,
   MeetingImportStage,
+  MeetingChatEngineStatus,
   MeetingChatMessage,
   MeetingListItem,
   MeetingRecord,
@@ -331,6 +333,12 @@ export function askMeeting(
   messages: MeetingChatMessage[],
 ): Promise<string> {
   return unwrap(commands.askMeeting(id, messages));
+}
+
+/** The "Ask this meeting" engines and whether each can run on this machine
+ * (a CLI counts only when it is installed). */
+export function getMeetingChatEngines(): Promise<MeetingChatEngineStatus[]> {
+  return unwrap(commands.getMeetingChatEngines());
 }
 
 /** Persist the meeting's title (manual rename). */

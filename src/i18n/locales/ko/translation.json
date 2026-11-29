@@ -796,7 +796,11 @@
       "empty": "이 회의에 대해 무엇이든 물어보세요: 무엇이 결정됐는지, 누가 무엇을 맡았는지, 어떤 주제에 대해 무슨 말이 오갔는지.",
       "noTranscript": "이 회의에는 질문할 수 있는 녹취록이 없습니다.",
       "copyAnswer": "답변 복사",
-      "you": "나"
+      "you": "나",
+      "engineLabel": "답변 엔진",
+      "engineLlm": "AI 제공자",
+      "engineMissing": "{{name}} (설치되지 않음)",
+      "thinkingWith": "{{name}}에게 묻는 중…"
     },
     "signal": "신호",
     "speakerYou": "You",

@@ -459,6 +459,20 @@ detection / auto-end, export folder) on Settings → General, and
 only when Gemini is in use. The general part renders a spacer until settings
 load so the page does not jump.
 
+## Ask This Meeting
+
+The chat card in `MeetingDetail` (`meeting/MeetingChat.tsx`, state in
+`stores/meetingChatStore.ts`, in memory only) answers questions from one
+meeting via the stateless `ask_meeting` command. `meeting_chat_engine` picks
+who answers: `llm` (the summary's post-processing provider, default),
+`claude_code` or `codex`. The CLIs (`src-tauri/src/agent_cli.rs`) bring their
+own login and model; they run locked down (Claude `--tools ""`, Codex
+`--sandbox read-only`, no saved session, empty scratch cwd) because the prompt
+is a transcript of other people's speech, and the prompt goes on stdin.
+`locate` also searches the usual install dirs (and the child gets them on
+`PATH`) since a GUI-launched app has a minimal `PATH`. The engine picker only
+shows when a CLI is installed (`get_meeting_chat_engines`).
+
 ## Desktop Mascot
 
 Opt-in (`show_mascot`, toggle in the Developer group of Settings → General): a draggable character in

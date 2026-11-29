@@ -810,7 +810,11 @@
       "empty": "Ask anything about this meeting: what was decided, who took on what, what was said about a topic.",
       "noTranscript": "This meeting has no transcript to ask about.",
       "copyAnswer": "Copy answer",
-      "you": "You"
+      "you": "You",
+      "engineLabel": "Answer with",
+      "engineLlm": "AI provider",
+      "engineMissing": "{{name}} (not installed)",
+      "thinkingWith": "Asking {{name}}…"
     },
     "signal": "Signal",
     "speakerYou": "You",

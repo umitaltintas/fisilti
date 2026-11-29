@@ -796,7 +796,11 @@
       "empty": "可以詢問關於此會議的任何內容：做了哪些決定、誰負責什麼、某個話題說了什麼。",
       "noTranscript": "此會議沒有可供提問的逐字稿。",
       "copyAnswer": "複製回答",
-      "you": "你"
+      "you": "你",
+      "engineLabel": "回答方式",
+      "engineLlm": "AI 供應商",
+      "engineMissing": "{{name}}（未安裝）",
+      "thinkingWith": "正在詢問 {{name}}…"
     },
     "signal": "訊號",
     "speakerYou": "You",

@@ -861,6 +861,19 @@ pub fn change_meeting_auto_summarize_setting(app: AppHandle, enabled: bool) -> R
     Ok(())
 }
 
+/// What answers "Ask this meeting" questions.
+#[tauri::command]
+#[specta::specta]
+pub fn change_meeting_chat_engine_setting(
+    app: AppHandle,
+    engine: crate::settings::MeetingChatEngine,
+) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.meeting_chat_engine = engine;
+    });
+    Ok(())
+}
+
 /// Meeting mode: pick the Gemini Live mode — `"off"`, `"translate"` or
 /// `"transcribe"`. Rejects anything else rather than persisting a value the
 /// backend would silently read as "off".

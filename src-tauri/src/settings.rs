@@ -112,6 +112,18 @@ pub struct MascotPosition {
     pub y: f64,
 }
 
+/// What answers "Ask this meeting" questions: the configured AI provider
+/// (the summary's LLM) or a coding-agent CLI installed on this machine, which
+/// brings its own login and model.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum MeetingChatEngine {
+    #[default]
+    Llm,
+    ClaudeCode,
+    Codex,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
 #[serde(rename_all = "lowercase")]
 pub enum OverlayPosition {
@@ -435,6 +447,9 @@ pub struct AppSettings {
     /// (using the active post-process provider). Additive; defaults to false.
     #[serde(default)]
     pub meeting_auto_summarize: bool,
+    /// What answers "Ask this meeting" questions (see [`MeetingChatEngine`]).
+    #[serde(default)]
+    pub meeting_chat_engine: MeetingChatEngine,
     /// Meeting mode: which model transcribes meetings, independent of the model
     /// dictation uses.
     ///
@@ -1166,6 +1181,7 @@ pub fn get_default_settings() -> AppSettings {
         ort_accelerator: OrtAcceleratorSetting::default(),
         extra_recording_buffer_ms: 0,
         meeting_auto_summarize: false,
+        meeting_chat_engine: MeetingChatEngine::default(),
         meeting_selected_model: String::new(),
         meeting_final_model: default_meeting_final_model(),
         meeting_language: default_meeting_language(),

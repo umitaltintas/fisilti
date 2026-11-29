@@ -7,7 +7,9 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::AppHandle;
 
+use crate::agent_cli::AgentCli;
 use crate::meeting::store::MeetingRecord;
+use crate::settings::MeetingChatEngine;
 
 /// Default system prompt for summarizing a meeting transcript into notes.
 ///
@@ -117,6 +119,33 @@ incorporate them where relevant:\n{}",
     )
 }
 
+/// Whether a "Ask this meeting" engine can be used on this machine.
+#[derive(Clone, Debug, Serialize, Type)]
+pub struct MeetingChatEngineStatus {
+    pub engine: MeetingChatEngine,
+    /// The AI provider is always listed as available; a CLI only when its
+    /// command was found.
+    pub available: bool,
+}
+
+/// Every chat engine and whether it can run here.
+pub(crate) fn chat_engine_statuses() -> Vec<MeetingChatEngineStatus> {
+    vec![
+        MeetingChatEngineStatus {
+            engine: MeetingChatEngine::Llm,
+            available: true,
+        },
+        MeetingChatEngineStatus {
+            engine: MeetingChatEngine::ClaudeCode,
+            available: crate::agent_cli::locate(AgentCli::ClaudeCode).is_some(),
+        },
+        MeetingChatEngineStatus {
+            engine: MeetingChatEngine::Codex,
+            available: crate::agent_cli::locate(AgentCli::Codex).is_some(),
+        },
+    ]
+}
+
 /// One turn of a meeting chat, as the frontend keeps it.
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct MeetingChatMessage {
@@ -149,14 +178,18 @@ fn trim_history(messages: &[MeetingChatMessage], max: usize) -> Vec<MeetingChatM
         .collect()
 }
 
-/// System message for a meeting chat: instructions, then the meeting's title,
-/// date, the user's notes and summary when present, and the full transcript.
+/// System message for a meeting chat: instructions, then the meeting itself.
 fn build_chat_context(record: &MeetingRecord) -> String {
+    format!("{MEETING_CHAT_PROMPT}\n\n{}", meeting_context(record))
+}
+
+/// The meeting's title, date, the user's notes and summary when present, and
+/// the full transcript.
+fn meeting_context(record: &MeetingRecord) -> String {
     use chrono::{DateTime, Local};
     use std::fmt::Write as _;
 
-    let mut out = String::from(MEETING_CHAT_PROMPT);
-    let _ = write!(out, "\n\nMeeting title: {}", record.title.trim());
+    let mut out = format!("Meeting title: {}", record.title.trim());
     if let Some(dt) =
         DateTime::from_timestamp_millis(record.started_at).map(|d| d.with_timezone(&Local))
     {
@@ -182,6 +215,31 @@ fn build_chat_context(record: &MeetingRecord) -> String {
     out
 }
 
+/// The whole chat as one prompt, for a CLI that takes a single message: the
+/// meeting, the earlier turns, then the question. `history` ends with the
+/// question (a user turn).
+fn build_cli_prompt(record: &MeetingRecord, history: &[MeetingChatMessage]) -> String {
+    use std::fmt::Write as _;
+
+    let mut out = format!("<meeting>\n{}\n</meeting>", meeting_context(record));
+    if let Some((question, earlier)) = history.split_last() {
+        if !earlier.is_empty() {
+            out.push_str("\n\n<conversation_so_far>");
+            for m in earlier {
+                let who = if m.role == "user" {
+                    "User"
+                } else {
+                    "Assistant"
+                };
+                let _ = write!(out, "\n{who}: {}", m.content.trim());
+            }
+            out.push_str("\n</conversation_so_far>");
+        }
+        let _ = write!(out, "\n\nQuestion: {}", question.content.trim());
+    }
+    out
+}
+
 /// Answer the latest question in `messages` about `record`, with the earlier
 /// turns as conversation history. Stateless: the caller keeps the chat.
 pub(crate) async fn ask_meeting(
@@ -194,6 +252,15 @@ pub(crate) async fn ask_meeting(
         return Err("There is no question to answer.".to_string());
     }
     let settings = crate::settings::get_settings(app);
+    let cli = match settings.meeting_chat_engine {
+        MeetingChatEngine::Llm => None,
+        MeetingChatEngine::ClaudeCode => Some(AgentCli::ClaudeCode),
+        MeetingChatEngine::Codex => Some(AgentCli::Codex),
+    };
+    if let Some(cli) = cli {
+        let prompt = build_cli_prompt(record, &history);
+        return crate::agent_cli::ask(cli, MEETING_CHAT_PROMPT, &prompt).await;
+    }
     let (provider, model, api_key) = resolve_llm(&settings)?;
 
     let mut chat = vec![crate::llm_client::ChatMessage {
@@ -374,6 +441,29 @@ mod tests {
         let bare = build_chat_context(&record(Some("  "), None));
         assert!(!bare.contains("The user's own notes:"));
         assert!(!bare.contains("AI summary of the meeting:"));
+    }
+
+    #[test]
+    fn cli_prompt_flattens_the_conversation() {
+        let rec = record(None, None);
+        let first = build_cli_prompt(&rec, &[msg("user", "When do we ship?")]);
+        assert!(first.starts_with("<meeting>\nMeeting title: Firmware sync"));
+        assert!(first.contains("Transcript:\nWe ship on Friday.\n</meeting>"));
+        assert!(!first.contains("<conversation_so_far>"));
+        assert!(first.ends_with("Question: When do we ship?"));
+
+        let follow_up = build_cli_prompt(
+            &rec,
+            &[
+                msg("user", "When do we ship?"),
+                msg("assistant", "Friday."),
+                msg("user", "Which Friday?"),
+            ],
+        );
+        assert!(follow_up.contains(
+            "<conversation_so_far>\nUser: When do we ship?\nAssistant: Friday.\n</conversation_so_far>"
+        ));
+        assert!(follow_up.ends_with("Question: Which Friday?"));
     }
 
     #[test]

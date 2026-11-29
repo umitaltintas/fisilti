@@ -796,7 +796,11 @@
       "empty": "Fråga vad som helst om mötet: vad som beslutades, vem som tog på sig vad, vad som sades om ett ämne.",
       "noTranscript": "Det här mötet har ingen transkription att fråga om.",
       "copyAnswer": "Kopiera svar",
-      "you": "Du"
+      "you": "Du",
+      "engineLabel": "Svara med",
+      "engineLlm": "AI-leverantör",
+      "engineMissing": "{{name}} (inte installerad)",
+      "thinkingWith": "Frågar {{name}}…"
     },
     "signal": "Signal",
     "speakerYou": "You",

@@ -796,7 +796,11 @@
       "empty": "Demandez ce que vous voulez sur cette réunion : ce qui a été décidé, qui s'occupe de quoi, ce qui a été dit sur un sujet.",
       "noTranscript": "Cette réunion n'a pas de transcription à interroger.",
       "copyAnswer": "Copier la réponse",
-      "you": "Vous"
+      "you": "Vous",
+      "engineLabel": "Répondre avec",
+      "engineLlm": "Fournisseur d'IA",
+      "engineMissing": "{{name}} (non installé)",
+      "thinkingWith": "Question posée à {{name}}…"
     },
     "signal": "Signal",
     "speakerYou": "You",

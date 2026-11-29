@@ -796,7 +796,11 @@
       "empty": "Frag alles zu diesem Meeting: was entschieden wurde, wer was übernommen hat, was zu einem Thema gesagt wurde.",
       "noTranscript": "Dieses Meeting hat kein Transkript, zu dem man Fragen stellen kann.",
       "copyAnswer": "Antwort kopieren",
-      "you": "Du"
+      "you": "Du",
+      "engineLabel": "Antworten mit",
+      "engineLlm": "KI-Anbieter",
+      "engineMissing": "{{name}} (nicht installiert)",
+      "thinkingWith": "{{name}} wird gefragt…"
     },
     "signal": "Signal",
     "speakerYou": "You",

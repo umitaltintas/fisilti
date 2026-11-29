@@ -796,7 +796,11 @@
       "empty": "Zapytaj o cokolwiek z tego spotkania: co postanowiono, kto czego się podjął, co powiedziano na dany temat.",
       "noTranscript": "To spotkanie nie ma transkrypcji, o którą można pytać.",
       "copyAnswer": "Kopiuj odpowiedź",
-      "you": "Ty"
+      "you": "Ty",
+      "engineLabel": "Odpowiadaj przez",
+      "engineLlm": "Dostawca AI",
+      "engineMissing": "{{name}} (nie zainstalowano)",
+      "thinkingWith": "Pytam {{name}}…"
     },
     "signal": "Sygnał",
     "speakerYou": "You",

@@ -1,4 +1,5 @@
 mod actions;
+mod agent_cli;
 mod ai_usage;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod apple_intelligence;
@@ -448,6 +449,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             shortcut::change_word_correction_threshold_setting,
             shortcut::change_extra_recording_buffer_setting,
             shortcut::change_meeting_auto_summarize_setting,
+            shortcut::change_meeting_chat_engine_setting,
             shortcut::change_meeting_auto_detect_setting,
             shortcut::change_meeting_live_mode_setting,
             shortcut::change_meeting_live_translate_target_setting,
@@ -556,6 +558,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             commands::meeting::regenerate_meeting_summary,
             commands::meeting::generate_meeting_title,
             commands::meeting::ask_meeting,
+            commands::meeting::get_meeting_chat_engines,
             commands::meeting::list_meetings,
             commands::meeting::get_meeting,
             commands::meeting::get_meeting_audio_path,

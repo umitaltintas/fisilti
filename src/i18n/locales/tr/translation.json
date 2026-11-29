@@ -810,7 +810,11 @@
       "empty": "Bu toplantı hakkında her şeyi sorabilirsin: ne karar verildi, kim neyi üstlendi, bir konuda ne konuşuldu.",
       "noTranscript": "Bu toplantının soru sorulabilecek bir transkripti yok.",
       "copyAnswer": "Cevabı kopyala",
-      "you": "Sen"
+      "you": "Sen",
+      "engineLabel": "Cevaplayan",
+      "engineLlm": "AI sağlayıcı",
+      "engineMissing": "{{name}} (kurulu değil)",
+      "thinkingWith": "{{name}} soruluyor…"
     },
     "signal": "Sinyal",
     "speakerYou": "Sen",

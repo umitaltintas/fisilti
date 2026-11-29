@@ -6,6 +6,7 @@ import type {
   AppSettings,
   AudioDevice,
   LogLevel,
+  MeetingChatEngine,
   ModelUnloadTimeout,
   WhisperAcceleratorSetting,
   OrtAcceleratorSetting,
@@ -205,6 +206,8 @@ const settingUpdaters: {
     commands.changeMeetingSelectedModelSetting(value ?? ""),
   meeting_auto_summarize: (value) =>
     commands.changeMeetingAutoSummarizeSetting(value as boolean),
+  meeting_chat_engine: (value) =>
+    commands.changeMeetingChatEngineSetting(value as MeetingChatEngine),
   meeting_calendar_names: (value) =>
     commands.changeMeetingCalendarNamesSetting(value as boolean),
   meeting_auto_detect: (value) =>

@@ -29,6 +29,7 @@ import { AudioPlayer, type AudioPlayerHandle } from "../../ui/AudioPlayer";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import type { SelectOption } from "../../ui/Select";
 import { Markdown } from "./Markdown";
+import { MeetingChat } from "./MeetingChat";
 import {
   CopyButton,
   InlineError,
@@ -645,6 +646,9 @@ export const MeetingDetail: React.FC<MeetingDetailProps> = ({
                 <p className="text-sm text-faint">{t("meeting.noSummary")}</p>
               )}
             </section>
+
+            <MeetingChat meetingId={meetingId} hasTranscript={hasTranscript} />
+
             {/* Editable user notes */}
             <section className="space-y-2">
               <div className="flex items-center justify-between gap-2">

@@ -10,6 +10,7 @@ import {
   type InterruptedMeeting,
   type MeetingImportProgress,
   type MeetingImportStage,
+  type MeetingChatMessage,
   type MeetingListItem,
   type MeetingRecord,
   type MeetingSessionInfo,
@@ -26,6 +27,7 @@ export type {
   InterruptedMeeting,
   MeetingImportProgress,
   MeetingImportStage,
+  MeetingChatMessage,
   MeetingListItem,
   MeetingRecord,
   MeetingSessionInfo,
@@ -320,6 +322,15 @@ export function regenerateMeetingSummary(
  * provider; stores it and resolves with the new title. */
 export function generateMeetingTitle(id: number): Promise<string> {
   return unwrap(commands.generateMeetingTitle(id));
+}
+
+/** Ask a question about meeting `id`. `messages` is the whole chat so far,
+ * ending with the new question; returns the answer. Nothing is persisted. */
+export function askMeeting(
+  id: number,
+  messages: MeetingChatMessage[],
+): Promise<string> {
+  return unwrap(commands.askMeeting(id, messages));
 }
 
 /** Persist the meeting's title (manual rename). */

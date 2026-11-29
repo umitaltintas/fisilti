@@ -3,6 +3,7 @@ import { subscribeWithSelector } from "zustand/middleware";
 import { listen } from "@tauri-apps/api/event";
 import i18n from "@/i18n";
 import { errorMessage } from "@/lib/utils/errors";
+import { useMeetingChatStore } from "@/stores/meetingChatStore";
 import {
   MEETING_EVENTS,
   deleteMeeting as deleteMeetingCommand,
@@ -536,6 +537,7 @@ export const useMeetingStore = create<MeetingStore>()(
 
       deleteMeeting: async (id) => {
         await deleteMeetingCommand(id);
+        useMeetingChatStore.getState().forget(id);
         set((s) => ({ meetings: s.meetings.filter((m) => m.id !== id) }));
         if (get().meetingId === id && get().status === "idle") {
           if (notesTimer) clearTimeout(notesTimer);

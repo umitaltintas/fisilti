@@ -4,10 +4,11 @@ use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION, CONTENT_TYPE, REFER
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+/// One message of a chat-completion request (`system`, `user` or `assistant`).
 #[derive(Debug, Serialize)]
-struct ChatMessage {
-    role: String,
-    content: String,
+pub struct ChatMessage {
+    pub role: String,
+    pub content: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -135,13 +136,6 @@ pub async fn send_chat_completion_with_schema(
     system_prompt: Option<String>,
     json_schema: Option<Value>,
 ) -> Result<Option<String>, String> {
-    let base_url = provider.base_url.trim_end_matches('/');
-    let url = format!("{}/chat/completions", base_url);
-
-    debug!("Sending chat completion request to: {}", url);
-
-    let client = create_client(provider, &api_key)?;
-
     // Build messages vector
     let mut messages = Vec::new();
 
@@ -175,10 +169,43 @@ pub async fn send_chat_completion_with_schema(
         response_format,
     };
 
+    post_chat_completion(provider, &api_key, &request_body).await
+}
+
+/// Send a multi-turn conversation (`messages` in order, system message
+/// first if any) and return the reply text.
+pub async fn send_chat_messages(
+    provider: &PostProcessProvider,
+    api_key: String,
+    model: &str,
+    messages: Vec<ChatMessage>,
+) -> Result<Option<String>, String> {
+    let request_body = ChatCompletionRequest {
+        model: model.to_string(),
+        messages,
+        response_format: None,
+    };
+    post_chat_completion(provider, &api_key, &request_body).await
+}
+
+/// POST one chat-completion request, retrying transient failures, and return
+/// the first choice's content.
+async fn post_chat_completion(
+    provider: &PostProcessProvider,
+    api_key: &str,
+    request_body: &ChatCompletionRequest,
+) -> Result<Option<String>, String> {
+    let base_url = provider.base_url.trim_end_matches('/');
+    let url = format!("{}/chat/completions", base_url);
+
+    debug!("Sending chat completion request to: {}", url);
+
+    let client = create_client(provider, api_key)?;
+
     let mut attempt = 0;
     let response = loop {
         attempt += 1;
-        let failure = match client.post(&url).json(&request_body).send().await {
+        let failure = match client.post(&url).json(request_body).send().await {
             Ok(response) if response.status().is_success() => break response,
             Ok(response) => {
                 let status = response.status();

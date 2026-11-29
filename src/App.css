@@ -179,6 +179,12 @@
   animation: rec-pulse 1.6s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .rec-dot {
+    animation: none;
+  }
+}
+
 /* Hairline card used across settings and meeting pages. */
 .card {
   background: var(--color-surface);

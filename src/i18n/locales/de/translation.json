@@ -774,6 +774,10 @@
     "pastMeetings": "Past meetings",
     "pastMeetingsEmpty": "No past meetings yet",
     "pastMeetingsError": "Failed to load past meetings",
+    "empty": {
+      "title": "Noch keine Besprechungen",
+      "description": "Starte eine Besprechung, um Live-Transkript, deine Notizen und eine Zusammenfassung an einem Ort zu haben, oder importiere eine vorhandene Aufnahme. Du kannst eine Audiodatei auch einfach auf dieses Fenster ziehen."
+    },
     "hasSummary": "Has summary",
     "untitledMeeting": "Untitled meeting",
     "delete": "Delete",

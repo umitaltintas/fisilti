@@ -774,6 +774,10 @@
     "pastMeetings": "Past meetings",
     "pastMeetingsEmpty": "No past meetings yet",
     "pastMeetingsError": "Failed to load past meetings",
+    "empty": {
+      "title": "Зустрічей поки немає",
+      "description": "Почніть зустріч, щоб мати розшифровку наживо, свої нотатки та підсумок в одному місці, або імпортуйте наявний запис. Аудіофайл також можна перетягнути в це вікно."
+    },
     "hasSummary": "Has summary",
     "untitledMeeting": "Untitled meeting",
     "delete": "Delete",

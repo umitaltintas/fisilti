@@ -80,51 +80,67 @@ export const LiveSession: React.FC<LiveSessionProps> = (props) => {
       )}
 
       {isRunning || finalizing ? (
-        <div className="relative">
-          <SessionHeader />
-          {errorLine}
-          <Workspace selectedIsCloud={props.selectedIsCloud} />
-
-          {/* Recording controls float over the page, out of the notes' way. */}
-          <div className="sticky bottom-3 z-10 mx-auto mt-4 flex w-fit items-center gap-3 rounded-full bg-surface py-1.5 ps-4 pe-1.5 shadow-[0_0_0_1px_var(--color-line),0_8px_24px_-6px_rgb(0_0_0/0.18)]">
-            <div className="flex items-center gap-2" role="status">
+        <div>
+          {/* Title on the leading side, the recording controls on the trailing
+              side: Stop sits where Start was, and the bar stays in reach while
+              the notes scroll. It is at the top on purpose: the bottom edge of
+              a Mac window is often off screen. */}
+          <header className="sticky top-0 z-10 -mx-1 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 bg-background px-1 pt-1 pb-3">
+            <SessionHeader />
+            <div
+              role="group"
+              aria-label={t("meeting.recording")}
+              className="flex max-w-full items-center gap-3 rounded-full bg-surface py-1 ps-3.5 pe-1 shadow-[0_0_0_0.5px_var(--color-line),0_1px_2px_rgb(0_0_0/0.06)]"
+            >
               {finalizing ? (
-                <>
+                <div className="flex min-w-0 items-center gap-2" role="status">
                   <Loader2
                     width={14}
                     height={14}
-                    className="animate-spin text-logo-primary"
+                    className="shrink-0 animate-spin text-logo-primary"
                     aria-hidden
                   />
-                  <span className="text-[13px] text-sub">
+                  <span className="truncate text-[13px] text-sub">
                     {t("meeting.finalizing")}
                   </span>
-                </>
+                </div>
               ) : (
-                <>
+                // A timer, not a status: a live region here would have a
+                // screen reader read out every second.
+                <div className="flex items-center gap-2">
                   <span className="rec-dot" aria-hidden />
                   <span className="sr-only">{t("meeting.recording")}</span>
-                  <span className="text-[13px] font-semibold tabular-nums">
+                  <span
+                    role="timer"
+                    className="text-[13px] font-semibold tabular-nums"
+                  >
                     {formatElapsed(elapsed)}
                   </span>
-                </>
+                </div>
               )}
+              {isRunning && (
+                <div className="hidden w-20 @md:block">
+                  <MeetingSignal active={isRunning} variant="compact" />
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => void session.stop()}
+                disabled={session.busy || finalizing}
+                className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-text px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-background transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Square
+                  width={11}
+                  height={11}
+                  fill="currentColor"
+                  aria-hidden
+                />
+                <span>{t("meeting.stopMeeting")}</span>
+              </button>
             </div>
-            {isRunning && (
-              <div className="w-20">
-                <MeetingSignal active={isRunning} variant="compact" />
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => void session.stop()}
-              disabled={session.busy || finalizing}
-              className="flex cursor-pointer items-center gap-1.5 rounded-full bg-text px-3.5 py-1.5 text-[13px] font-medium text-background transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Square width={11} height={11} fill="currentColor" aria-hidden />
-              <span>{t("meeting.stopMeeting")}</span>
-            </button>
-          </div>
+          </header>
+          {errorLine}
+          <Workspace selectedIsCloud={props.selectedIsCloud} />
         </div>
       ) : null}
     </div>
@@ -161,16 +177,23 @@ const Workspace: React.FC<{ selectedIsCloud: boolean }> = ({
   const transcriptRef = useRef<HTMLDivElement>(null);
   const hasTranscript = transcript.trim().length > 0;
 
-  // Auto-scroll the transcript panel to the newest line.
+  // Follow the newest line, but only while the reader is already at the end:
+  // scrolling up to re-read something must not be undone by the next line.
+  const followRef = useRef(true);
+  const handleTranscriptScroll = () => {
+    const el = transcriptRef.current;
+    if (!el) return;
+    followRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+  };
   useEffect(() => {
     const el = transcriptRef.current;
-    if (el) {
+    if (el && followRef.current) {
       el.scrollTop = el.scrollHeight;
     }
   }, [transcript, segments]);
 
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_14rem]">
+    <div className="grid grid-cols-1 gap-6 @[44rem]:grid-cols-[minmax(0,1fr)_minmax(15rem,22rem)]">
       {/* My notes: the page itself, not a boxed field. */}
       <div className="min-w-0">
         <div className="flex items-center justify-between gap-2 pb-1">
@@ -192,7 +215,7 @@ const Workspace: React.FC<{ selectedIsCloud: boolean }> = ({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder={t("meeting.myNotesPlaceholder")}
-          className="min-h-[18rem] w-full resize-none bg-transparent font-serif text-[15.5px] leading-7 text-text placeholder:text-faint focus:outline-none"
+          className="field-sizing-content min-h-[9rem] w-full resize-none bg-transparent text-[15px] leading-7 text-text placeholder:text-faint focus:outline-none @[44rem]:min-h-[18rem]"
         />
         {notesSave === "error" && notesError && (
           <InlineError className="text-xs">
@@ -202,12 +225,12 @@ const Workspace: React.FC<{ selectedIsCloud: boolean }> = ({
       </div>
 
       {/* Live transcript: a quiet rail beside the notes. */}
-      <div className="min-w-0 md:border-s md:border-line md:ps-4">
+      <div className="min-w-0 border-t border-line pt-4 @[44rem]:border-t-0 @[44rem]:border-s @[44rem]:pt-0 @[44rem]:ps-5">
         <div className="flex items-center justify-between pb-2">
           <SectionHeading>{t("meeting.transcript")}</SectionHeading>
           <div className="flex items-center gap-1.5">
             {isRunning && (
-              <span className="text-[11px] text-faint">
+              <span className="text-[11px] text-sub">
                 {t("meeting.livePreview")}
               </span>
             )}
@@ -225,7 +248,8 @@ const Workspace: React.FC<{ selectedIsCloud: boolean }> = ({
           tabIndex={0}
           aria-label={t("meeting.transcript")}
           aria-live={isRunning ? "polite" : undefined}
-          className="max-h-[22rem] overflow-y-auto rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/40"
+          onScroll={handleTranscriptScroll}
+          className="max-h-[22rem] overflow-y-auto rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/40 @[44rem]:max-h-[max(22rem,calc(100vh-14rem))]"
         >
           {segments.length > 0 ? (
             <PlainTranscript segments={segments} compact />
@@ -234,7 +258,7 @@ const Workspace: React.FC<{ selectedIsCloud: boolean }> = ({
               {transcript}
             </p>
           ) : (
-            <p className="text-xs text-faint">
+            <p className="text-xs text-sub">
               {isRunning
                 ? selectedIsCloud
                   ? t("meeting.cloudLivePreviewOff")
@@ -261,16 +285,16 @@ const SessionHeader: React.FC = () => {
     })),
   );
   return (
-    <header className="pb-4">
+    <div className="min-w-0 flex-1 basis-56">
       {startedAtMs != null && (
-        <p className="text-xs text-faint">
+        <p className="text-xs text-sub">
           {formatMeetingDate(startedAtMs, i18n.language)}
         </p>
       )}
-      <h2 className="mt-1 font-serif text-[26px] leading-tight font-semibold tracking-tight">
+      <h1 className="mt-0.5 text-[22px] leading-tight font-bold tracking-tight break-words @md:text-[26px]">
         {sessionTitle?.trim() || t("meeting.untitledMeeting")}
-      </h2>
-    </header>
+      </h1>
+    </div>
   );
 };
 
@@ -350,16 +374,16 @@ const InterruptedBanner: React.FC<{
         return (
           <div
             key={m.id}
-            className="bg-logo-primary/5 border border-logo-primary/30 rounded-lg p-4 flex items-start justify-between gap-3"
+            className="bg-logo-primary/5 border border-logo-primary/30 rounded-xl p-4 flex flex-wrap items-start justify-between gap-3"
           >
-            <div className="min-w-0 space-y-0.5">
+            <div className="min-w-0 flex-1 basis-64 space-y-0.5">
               <p className="text-sm font-medium text-text">
                 {m.has_buffers
                   ? t("meeting.recoverTitleUnfinished")
                   : t("meeting.recoverTitleInterrupted")}
               </p>
               <p className="flex flex-wrap items-center gap-x-2 text-xs text-sub">
-                <span className="truncate">
+                <span className="min-w-0 break-words">
                   {m.title.trim() || t("meeting.untitledMeeting")}
                 </span>
                 <span aria-hidden>•</span>

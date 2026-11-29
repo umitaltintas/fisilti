@@ -774,6 +774,10 @@
     "pastMeetings": "Past meetings",
     "pastMeetingsEmpty": "No past meetings yet",
     "pastMeetingsError": "Failed to load past meetings",
+    "empty": {
+      "title": "Встреч пока нет",
+      "description": "Начните встречу, чтобы расшифровка в реальном времени, ваши заметки и итоги были в одном месте, или импортируйте готовую запись. Аудиофайл можно просто перетащить в это окно."
+    },
     "hasSummary": "Has summary",
     "untitledMeeting": "Untitled meeting",
     "delete": "Delete",

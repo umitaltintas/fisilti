@@ -55,11 +55,10 @@ export const NotesSaveIndicator: React.FC<{
 }> = ({ state, error }) => {
   const { t } = useTranslation();
   if (state === "idle") return null;
-  const base =
-    "inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide";
+  const base = "inline-flex items-center gap-1 text-[11px] font-medium";
   if (state === "saving") {
     return (
-      <span className={`${base} text-faint`} role="status">
+      <span className={`${base} text-sub`} role="status">
         <Loader2 width={10} height={10} className="animate-spin" aria-hidden />
         {t("meeting.notesSaving")}
       </span>
@@ -67,7 +66,7 @@ export const NotesSaveIndicator: React.FC<{
   }
   if (state === "saved") {
     return (
-      <span className={`${base} text-faint`} role="status">
+      <span className={`${base} text-sub`} role="status">
         <Check width={10} height={10} aria-hidden />
         {t("meeting.notesSaved")}
       </span>
@@ -75,7 +74,7 @@ export const NotesSaveIndicator: React.FC<{
   }
   if (state === "pending") {
     return (
-      <span className={`${base} text-amber-500`} role="status">
+      <span className={`${base} text-sub`} role="status">
         {t("meeting.notesNotSavedYet")}
       </span>
     );
@@ -104,7 +103,8 @@ export const NotesSaveIndicator: React.FC<{
 // recording from there, and `activeIndex` marks the segment being played.
 export const PlainTranscript: React.FC<{
   segments: TranscriptSegment[];
-  /** Small secondary text, for the live transcript rail. */
+  /** Smaller text, for the live transcript rail. The default is body-sized:
+   * the transcript of a finished meeting is content, not a caption. */
   compact?: boolean;
   /** Play the recording from a segment's start (milliseconds). */
   onSeek?: (timestampMs: number) => void;
@@ -114,7 +114,11 @@ export const PlainTranscript: React.FC<{
   const { t } = useTranslation();
   return (
     <div
-      className={`${compact ? "space-y-2.5 [&_p]:text-xs [&_p]:leading-relaxed" : "space-y-2"}`}
+      className={
+        compact
+          ? "space-y-2.5 text-xs leading-relaxed"
+          : "space-y-2 text-[13px] leading-relaxed"
+      }
     >
       {segments.map((seg, i) => {
         const body = (
@@ -122,18 +126,18 @@ export const PlainTranscript: React.FC<{
             {/* Only the Gemini finalize pass can attribute speech, so most
                 transcripts have no label here at all. */}
             {seg.speaker && seg.speaker.trim().length > 0 && (
-              <p className="text-[11px] font-medium uppercase tracking-wide text-mid-gray select-text">
+              <p className="text-[11px] font-semibold text-sub select-text">
                 {seg.speaker}
               </p>
             )}
-            <p className="text-sm whitespace-pre-wrap break-words select-text text-text/90">
+            <p className="whitespace-pre-wrap break-words select-text text-text">
               {seg.text}
             </p>
             {/* Live-translated segments carry both directions; the translation
                 sits under the original so the original stays the primary
                 reading. */}
             {seg.translation && seg.translation.trim().length > 0 && (
-              <p className="text-sm whitespace-pre-wrap break-words select-text text-logo-primary/80 ps-3 border-s border-logo-primary/30">
+              <p className="whitespace-pre-wrap break-words select-text text-brand-text ps-3 border-s border-logo-primary/30">
                 {seg.translation}
               </p>
             )}
@@ -152,13 +156,13 @@ export const PlainTranscript: React.FC<{
           <div
             key={i}
             aria-current={active ? "true" : undefined}
-            className={`-mx-1.5 flex gap-2.5 rounded-md px-1.5 py-0.5 transition-colors ${active ? "bg-logo-primary/10" : ""}`}
+            className={`-mx-1.5 flex scroll-mt-24 gap-2 rounded-md px-1.5 py-0.5 transition-colors ${active ? "bg-logo-primary/10" : ""}`}
           >
             <button
               type="button"
               onClick={() => onSeek(seg.timestamp_ms)}
               aria-label={t("meeting.playFrom", { time })}
-              className={`mt-px shrink-0 self-start cursor-pointer rounded px-1 text-[11px] tabular-nums transition-colors hover:text-logo-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${active ? "font-medium text-logo-primary" : "text-faint"}`}
+              className={`-my-1 min-w-[2.75rem] shrink-0 self-start cursor-pointer scroll-mt-24 rounded px-1 py-[5px] text-start text-[11px] leading-4 tabular-nums transition-colors hover:text-logo-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/60 ${active ? "font-semibold text-brand-text" : "text-sub"}`}
             >
               {time}
             </button>
@@ -257,19 +261,20 @@ export const SummaryLocationNote: React.FC<{
   if (!info) return null;
   if (info.location === "none") {
     return (
-      <p className="text-[11px] text-faint">{t("meeting.summaryNoProvider")}</p>
+      <p className="text-[11px] text-sub">{t("meeting.summaryNoProvider")}</p>
     );
   }
   if (info.location === "local") {
     return (
-      <p className="inline-flex items-center gap-1.5 text-[11px] text-emerald-500">
-        <Lock width={11} height={11} aria-hidden />
+      <p className="inline-flex items-center gap-1.5 text-[11px] text-sub">
+        <Lock width={11} height={11} className="text-ok" aria-hidden />
         {t("meeting.summaryLocal")}
       </p>
     );
   }
   return (
-    <p className="text-[11px] text-amber-500">
+    <p className="inline-flex items-center gap-1.5 text-[11px] text-sub">
+      <Cloud width={11} height={11} className="shrink-0" aria-hidden />
       {t("meeting.summaryCloud", { provider: info.label })}
     </p>
   );
@@ -394,7 +399,7 @@ export const SummaryControls: React.FC<SummaryControlsProps> = ({
   const promptId = useId();
   return (
     <details className="group">
-      <summary className="flex items-center gap-1 cursor-pointer list-none text-xs text-sub hover:text-logo-primary transition-colors select-none">
+      <summary className="flex w-fit items-center gap-1 cursor-pointer list-none rounded text-xs text-sub hover:text-logo-primary transition-colors select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/60 [&::-webkit-details-marker]:hidden">
         <ChevronRight
           width={14}
           height={14}
@@ -405,7 +410,7 @@ export const SummaryControls: React.FC<SummaryControlsProps> = ({
       </summary>
       <div className="mt-3 space-y-2">
         <div className="space-y-1">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-mid-gray">
+          <p className="text-[11px] font-medium text-sub">
             {t("meeting.template")}
           </p>
           <Select
@@ -420,7 +425,7 @@ export const SummaryControls: React.FC<SummaryControlsProps> = ({
         <div className="space-y-1">
           <label
             htmlFor={promptId}
-            className="text-[11px] font-medium uppercase tracking-wide text-mid-gray"
+            className="text-[11px] font-medium text-sub"
           >
             {t("meeting.customPrompt")}
           </label>

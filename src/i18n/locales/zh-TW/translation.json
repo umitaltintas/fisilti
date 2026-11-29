@@ -774,6 +774,10 @@
     "pastMeetings": "Past meetings",
     "pastMeetingsEmpty": "No past meetings yet",
     "pastMeetingsError": "Failed to load past meetings",
+    "empty": {
+      "title": "還沒有會議",
+      "description": "開始一場會議，即可在同一處查看即時逐字稿、你的筆記和摘要；也可以匯入現有的錄音，或直接把音訊檔拖到此視窗。"
+    },
     "hasSummary": "Has summary",
     "untitledMeeting": "Untitled meeting",
     "delete": "Delete",

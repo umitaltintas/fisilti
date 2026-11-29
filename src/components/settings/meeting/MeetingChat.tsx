@@ -45,9 +45,15 @@ export const MeetingChat: React.FC<MeetingChatProps> = ({
       return;
     }
     const target = pending ? endRef.current : lastRef.current;
+    // Beside the reading column the card scrolls by itself; aligning to the
+    // page's top there would drag the whole page along with it.
+    const inSidePanel = !!target?.closest("aside");
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     target?.scrollIntoView({
-      block: pending ? "nearest" : "start",
-      behavior: "smooth",
+      block: pending || inSidePanel ? "nearest" : "start",
+      behavior: reduceMotion ? "auto" : "smooth",
     });
   }, [messages.length, pending]);
 
@@ -69,12 +75,12 @@ export const MeetingChat: React.FC<MeetingChatProps> = ({
   };
 
   return (
-    <section className="card space-y-3 p-4">
+    <section className="card space-y-3 p-4 @[64rem]:flex @[64rem]:max-h-[calc(100vh-4.5rem)] @[64rem]:flex-col">
       <div className="flex items-center justify-between">
-        <h3 className="flex items-center gap-1.5 text-xs font-semibold text-brand-text">
+        <h2 className="flex items-center gap-1.5 text-xs font-semibold text-brand-text">
           <MessageCircleQuestion width={13} height={13} aria-hidden />
           {t("meeting.chat.title")}
-        </h3>
+        </h2>
         {messages.length > 0 && (
           <IconButton
             onClick={() => clear(meetingId)}
@@ -87,7 +93,10 @@ export const MeetingChat: React.FC<MeetingChatProps> = ({
       </div>
 
       {messages.length > 0 || pending ? (
-        <div className="space-y-3" aria-live="polite">
+        <div
+          className="space-y-3 @[64rem]:-me-2 @[64rem]:min-h-0 @[64rem]:overflow-y-auto @[64rem]:pe-2"
+          aria-live="polite"
+        >
           {messages.map((message, index) =>
             message.role === "user" ? (
               <div
@@ -119,8 +128,13 @@ export const MeetingChat: React.FC<MeetingChatProps> = ({
             ),
           )}
           {pending && (
-            <p className="flex items-center gap-2 text-sm text-faint">
-              <Loader2 width={14} height={14} className="animate-spin" />
+            <p className="flex items-center gap-2 text-[13px] text-sub">
+              <Loader2
+                width={14}
+                height={14}
+                className="animate-spin"
+                aria-hidden
+              />
               {engine === "llm"
                 ? t("meeting.chat.thinking")
                 : t("meeting.chat.thinkingWith", {
@@ -130,7 +144,7 @@ export const MeetingChat: React.FC<MeetingChatProps> = ({
           )}
         </div>
       ) : (
-        <p className="text-sm text-faint">
+        <p className="text-[13px] text-sub">
           {hasTranscript
             ? t("meeting.chat.empty")
             : t("meeting.chat.noTranscript")}
@@ -155,14 +169,16 @@ export const MeetingChat: React.FC<MeetingChatProps> = ({
           disabled={!hasTranscript || pending}
           rows={1}
           placeholder={t("meeting.chat.placeholder")}
-          className="field-sizing-content max-h-40 min-h-[2.25rem] flex-1 resize-none rounded-md border border-line bg-transparent px-3 py-2 text-sm text-text placeholder:text-faint focus:border-logo-primary focus:outline-none disabled:opacity-50"
+          className="field-sizing-content max-h-40 min-h-[2.25rem] flex-1 resize-none rounded-md border border-line bg-transparent px-3 py-2 text-sm text-text placeholder:text-faint focus:border-logo-primary focus:ring-2 focus:ring-logo-primary/30 focus:outline-none disabled:opacity-50"
         />
         <IconButton
           onClick={() => void send()}
           label={t("meeting.chat.send")}
           disabled={!canSend}
+          tone={canSend ? "active" : "default"}
+          className="mb-0.5"
         >
-          <Send width={16} height={16} />
+          <Send width={16} height={16} className="rtl:-scale-x-100" />
         </IconButton>
       </div>
       <div ref={endRef} />

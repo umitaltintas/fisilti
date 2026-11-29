@@ -272,9 +272,15 @@ function AudioPlayerImpl(
   const formatTime = (time: number): string => {
     if (!isFinite(time)) return "0:00";
 
-    const minutes = Math.floor(time / 60);
-    const seconds = Math.floor(time % 60);
-    return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+    const hours = Math.floor(time / 3600);
+    const minutes = Math.floor((time % 3600) / 60);
+    const seconds = Math.floor(time % 60)
+      .toString()
+      .padStart(2, "0");
+    // Past one hour, h:mm:ss, the same as the transcript's timestamps.
+    return hours > 0
+      ? `${hours}:${minutes.toString().padStart(2, "0")}:${seconds}`
+      : `${minutes}:${seconds}`;
   };
 
   // Fix playhead positioning with better edge case handling
@@ -289,6 +295,8 @@ function AudioPlayerImpl(
   };
 
   const progressPercent = getProgressPercent();
+  // A range input fills from the leading edge, so the track does too.
+  const fillTo = document.dir === "rtl" ? "left" : "right";
 
   return (
     <div className={`flex items-center gap-3 ${className}`}>
@@ -301,7 +309,7 @@ function AudioPlayerImpl(
         type="button"
         onClick={() => void togglePlay()}
         disabled={isLoading}
-        className="rounded transition-colors cursor-pointer text-text hover:text-logo-primary disabled:opacity-50 focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+        className="grid h-7 w-7 shrink-0 place-items-center rounded-md transition-colors cursor-pointer text-text hover:text-logo-primary disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/60"
         aria-label={isPlaying ? t("audioPlayer.pause") : t("audioPlayer.play")}
       >
         {isPlaying ? (
@@ -311,8 +319,8 @@ function AudioPlayerImpl(
         )}
       </button>
 
-      <div className="flex-1 flex items-center gap-2">
-        <span className="text-xs text-sub min-w-[30px] tabular-nums">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <span className="text-xs text-sub min-w-[30px] tabular-nums text-center">
           {formatTime(currentTime)}
         </span>
 
@@ -326,13 +334,13 @@ function AudioPlayerImpl(
           onChange={handleSeek}
           onMouseDown={handleSliderMouseDown}
           onTouchStart={handleSliderTouchStart}
-          className={`flex-1 h-1 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-logo-primary ${progressPercent >= 99.5 ? "[&::-webkit-slider-thumb]:translate-x-0.5 [&::-moz-range-thumb]:translate-x-0.5" : ""}`}
+          className={`min-w-0 flex-1 h-1 rounded-lg appearance-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background ${progressPercent >= 99.5 ? "[&::-webkit-slider-thumb]:translate-x-0.5 [&::-moz-range-thumb]:translate-x-0.5" : ""}`}
           style={{
-            background: `linear-gradient(to right, var(--color-logo-primary) 0%, var(--color-logo-primary) ${progressPercent}%, rgba(128, 128, 128, 0.2) ${progressPercent}%, rgba(128, 128, 128, 0.2) 100%)`,
+            background: `linear-gradient(to ${fillTo}, var(--color-logo-primary) 0%, var(--color-logo-primary) ${progressPercent}%, rgba(128, 128, 128, 0.2) ${progressPercent}%, rgba(128, 128, 128, 0.2) 100%)`,
           }}
         />
 
-        <span className="text-xs text-sub min-w-[30px] tabular-nums">
+        <span className="text-xs text-sub min-w-[30px] tabular-nums text-center">
           {formatTime(duration)}
         </span>
       </div>

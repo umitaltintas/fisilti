@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2, Mic } from "lucide-react";
 
@@ -7,6 +7,7 @@ import { MeetingHistory } from "./MeetingHistory";
 import { MeetingDetail } from "./MeetingDetail";
 import { ImportRecording } from "./ImportRecording";
 import { Button } from "../../ui/Button";
+import { InlineError } from "./shared";
 import { summaryProviderInfo } from "@/lib/meeting";
 import { useModelStore } from "@/stores/modelStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -51,8 +52,24 @@ export const MeetingsPage: React.FC = () => {
       setDetailId(null);
       return;
     }
+    returnFocusRef.current = id;
     setDetailId(id);
   };
+
+  // Coming back from a meeting puts keyboard focus on the row it was opened
+  // from, instead of dropping it at the top of the document.
+  const returnFocusRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (detailId !== null || returnFocusRef.current === null) return;
+    const id = returnFocusRef.current;
+    returnFocusRef.current = null;
+    const frame = requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLElement>(`[data-meeting-row="${id}"]`)
+        ?.focus({ preventScroll: false });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [detailId]);
 
   // Starting a meeting always shows the live workspace.
   useEffect(() => {
@@ -87,64 +104,82 @@ export const MeetingsPage: React.FC = () => {
 
   if (detailId !== null) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
-        <MeetingDetail
-          key={detailId}
-          meetingId={detailId}
-          templates={templates}
-          providerInfo={providerInfo}
-          onBack={() => setDetailId(null)}
-        />
+      // The pages size themselves from this container, not the viewport: the
+      // sidebar takes a fixed slice of the window, so viewport breakpoints
+      // fire long before the content has the room they assume.
+      <div className="@container w-full">
+        <div className="mx-auto w-full max-w-3xl @[64rem]:max-w-[72rem]">
+          <MeetingDetail
+            key={detailId}
+            meetingId={detailId}
+            templates={templates}
+            providerInfo={providerInfo}
+            onBack={() => setDetailId(null)}
+          />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="text-[26px] leading-tight font-bold tracking-tight">
-          {t("sidebar.meeting")}
-        </h1>
+    <div className="@container w-full">
+      <div
+        className={`mx-auto w-full max-w-3xl space-y-5 ${isActive ? "@[64rem]:max-w-[64rem]" : ""}`}
+      >
+        {/* While a meeting runs, the session's own header (title, timer, Stop)
+            is the page header; a second title above it only pushed it down. */}
         {!isActive && (
-          <div className="flex items-center gap-2">
-            <ImportRecording compact disabled={false} onImported={openDetail} />
-            <Button
-              variant="primary"
-              size="md"
-              disabled={busy}
-              onClick={() => void start()}
-            >
-              {busy ? (
-                <Loader2
-                  width={14}
-                  height={14}
-                  className="animate-spin"
-                  aria-hidden
-                />
-              ) : (
-                <Mic width={14} height={14} aria-hidden />
-              )}
-              <span>{t("meeting.startMeeting")}</span>
-            </Button>
-          </div>
+          <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <h1 className="text-[26px] leading-tight font-bold tracking-tight">
+              {t("sidebar.meeting")}
+            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <ImportRecording
+                compact
+                disabled={false}
+                onImported={openDetail}
+              />
+              <Button
+                variant="primary"
+                size="md"
+                disabled={busy}
+                className="whitespace-nowrap"
+                onClick={() => void start()}
+              >
+                {busy ? (
+                  <Loader2
+                    width={14}
+                    height={14}
+                    className="animate-spin"
+                    aria-hidden
+                  />
+                ) : (
+                  <Mic width={14} height={14} aria-hidden />
+                )}
+                <span>{t("meeting.startMeeting")}</span>
+              </Button>
+            </div>
+          </header>
         )}
-      </header>
 
-      {(isActive || interrupted.length > 0) && (
-        <LiveSession selectedIsCloud={selectedIsCloud} />
-      )}
+        {(isActive || interrupted.length > 0) && (
+          <LiveSession selectedIsCloud={selectedIsCloud} />
+        )}
 
-      {!isActive && (
-        <>
-          {error && <p className="px-1 text-xs text-rec">{error}</p>}
-          <MeetingHistory
-            onOpen={openDetail}
-            onDeleted={(id) => {
-              if (detailId === id) setDetailId(null);
-            }}
-          />
-        </>
-      )}
+        {!isActive && (
+          <>
+            {error && (
+              <InlineError className="px-1 text-xs">{error}</InlineError>
+            )}
+            <MeetingHistory
+              onOpen={openDetail}
+              onDeleted={(id) => {
+                if (detailId === id) setDetailId(null);
+              }}
+            />
+          </>
+        )}
+      </div>
     </div>
   );
 };

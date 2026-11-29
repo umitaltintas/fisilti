@@ -774,6 +774,10 @@
     "pastMeetings": "Past meetings",
     "pastMeetingsEmpty": "No past meetings yet",
     "pastMeetingsError": "Failed to load past meetings",
+    "empty": {
+      "title": "Aún no hay reuniones",
+      "description": "Inicia una reunión para tener la transcripción en directo, tus notas y un resumen en un solo lugar, o importa una grabación que ya tengas. También puedes soltar un archivo de audio en esta ventana."
+    },
     "hasSummary": "Has summary",
     "untitledMeeting": "Untitled meeting",
     "delete": "Delete",

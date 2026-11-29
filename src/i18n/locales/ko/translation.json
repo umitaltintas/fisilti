@@ -774,6 +774,10 @@
     "pastMeetings": "Past meetings",
     "pastMeetingsEmpty": "No past meetings yet",
     "pastMeetingsError": "Failed to load past meetings",
+    "empty": {
+      "title": "아직 회의가 없습니다",
+      "description": "회의를 시작하면 실시간 전사, 내 메모, 요약을 한곳에서 볼 수 있습니다. 이미 있는 녹음을 가져올 수도 있고, 오디오 파일을 이 창에 끌어다 놓아도 됩니다."
+    },
     "hasSummary": "Has summary",
     "untitledMeeting": "Untitled meeting",
     "delete": "Delete",

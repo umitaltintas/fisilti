@@ -10,6 +10,7 @@ const params = new URLSearchParams(location.search);
 const lang = params.get("lang") ?? "tr";
 const recording = params.get("state") === "recording";
 const firstRun = params.get("state") === "empty";
+const withInterrupted = params.get("state") === "interrupted";
 
 const en = lang === "en";
 const now = Date.now();
@@ -194,6 +195,59 @@ const session = recording
       saved_meeting_id: null,
     };
 
+// A finished meeting for the detail view (`get_meeting`): long enough to
+// exercise the summary, the chat and an audio-synced transcript.
+const detailLines = en
+  ? [
+      "We need pricing settled by the end of October — three tiers on the enterprise side.",
+      "Summaries should stay in Pro — that's where the value is.",
+      "Makes sense. Then mobile moves out a quarter.",
+      "Who owns the migration guide for existing customers?",
+      "I'll take it, a first draft by Friday.",
+      "Let's also confirm the pilot scope with the customer before the announcement.",
+    ]
+  : [
+      "Fiyatlandırmayı ekim sonuna kadar netleştirmemiz lazım, kurumsal tarafta üç seviye düşünüyoruz.",
+      "Özetler bence Pro'da kalmalı, asıl değer orada.",
+      "Mantıklı. Mobil tarafı o zaman bir çeyrek kaydırıyoruz.",
+      "Mevcut müşteriler için geçiş kılavuzunu kim üstleniyor?",
+      "Ben alırım, cumaya kadar ilk taslağı çıkarırım.",
+      "Duyurudan önce pilot kapsamını müşteriyle de teyit edelim.",
+    ];
+const detailSegments = Array.from({ length: 24 }, (_, i) => ({
+  text: detailLines[i % detailLines.length],
+  timestamp_ms: i * 97_000 + 12_000,
+  source: i % 2 === 0 ? "others" : "mic",
+  speaker: i % 3 === 0 ? (en ? "Speaker 1" : "Konuşmacı 1") : null,
+  translation: null,
+}));
+const detailSummary = en
+  ? "## Decisions\n- Three enterprise tiers; pricing settled by **end of October**.\n- Summaries stay in Pro.\n- Mobile moves out one quarter.\n\n## Action items\n- [ ] Migration guide draft — Friday\n- [ ] Confirm pilot scope with the customer\n\n| Topic | Owner |\n| --- | --- |\n| Pricing | Maya |\n| Migration guide | Alex |"
+  : "## Kararlar\n- Kurumsal tarafta üç seviye; fiyatlandırma **ekim sonuna** kadar netleşecek.\n- Özetler Pro'da kalıyor.\n- Mobil bir çeyrek kayıyor.\n\n## Yapılacaklar\n- [ ] Geçiş kılavuzu taslağı — cuma\n- [ ] Pilot kapsamını müşteriyle teyit et\n\n| Konu | Sorumlu |\n| --- | --- |\n| Fiyatlandırma | Ayşe |\n| Geçiş kılavuzu | Mehmet |";
+
+const meetingRecord = (id: number) => {
+  const row = meetings.find((m) => m.id === id);
+  if (!row) throw `Meeting ${id} not found`;
+  // Meeting 1 is the bare case: no summary, no audio, no segments.
+  const bare = id === 1;
+  return {
+    ...row,
+    transcript: bare
+      ? row.transcript_preview
+      : detailSegments.map((s) => s.text).join("\n"),
+    segments: bare ? [] : detailSegments,
+    summary: bare ? null : detailSummary,
+    created_at: row.started_at,
+    audio_path: bare ? null : "/tmp/meeting.mp3",
+    notes: bare
+      ? null
+      : en
+        ? "Follow up on pricing."
+        : "Fiyatlandırmayı takip et.",
+    usage: null,
+  };
+};
+
 const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
   get_app_settings: () => settings,
   get_default_settings: () => defaults,
@@ -226,7 +280,34 @@ const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
   is_laptop: () => true,
   get_clamshell_microphone: () => "Default",
   list_meetings: () => meetings,
-  list_interrupted_meetings: () => [],
+  list_interrupted_meetings: () =>
+    withInterrupted
+      ? [
+          {
+            id: 9,
+            started_at: now - 5 * 3600_000,
+            title: en ? "Weekly sync" : "Haftalık senkronizasyon toplantısı",
+            has_buffers: true,
+          },
+        ]
+      : [],
+  get_meeting: ({ id }) => meetingRecord(id as number),
+  get_meeting_audio_path: () => "/tmp/meeting.mp3",
+  get_meeting_ai_engines: () => [],
+  update_meeting_notes: () => null,
+  update_meeting_title: () => null,
+  ask_meeting: () =>
+    new Promise((resolve) =>
+      setTimeout(
+        () =>
+          resolve(
+            en
+              ? "Pricing is due by **end of October**, with three enterprise tiers."
+              : "Fiyatlandırma **ekim sonuna** kadar netleşecek; kurumsal tarafta üç seviye var.",
+          ),
+        900,
+      ),
+    ),
   get_meeting_session: () => session,
   get_meeting_status: () => session.state,
   get_meeting_started_at: () => session.started_at_ms,

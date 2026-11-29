@@ -774,6 +774,10 @@
     "pastMeetings": "Past meetings",
     "pastMeetingsEmpty": "No past meetings yet",
     "pastMeetingsError": "Failed to load past meetings",
+    "empty": {
+      "title": "لا توجد اجتماعات بعد",
+      "description": "ابدأ اجتماعًا لتحصل على النص المباشر وملاحظاتك والملخص في مكان واحد، أو استورد تسجيلًا موجودًا لديك. يمكنك أيضًا إفلات ملف صوتي في هذه النافذة."
+    },
     "hasSummary": "Has summary",
     "untitledMeeting": "Untitled meeting",
     "delete": "Delete",

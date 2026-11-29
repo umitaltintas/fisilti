@@ -774,6 +774,10 @@
     "pastMeetings": "Past meetings",
     "pastMeetingsEmpty": "No past meetings yet",
     "pastMeetingsError": "Failed to load past meetings",
+    "empty": {
+      "title": "Chưa có cuộc họp nào",
+      "description": "Bắt đầu một cuộc họp để có bản ghi trực tiếp, ghi chú của bạn và bản tóm tắt ở cùng một nơi, hoặc nhập một bản ghi âm có sẵn. Bạn cũng có thể thả tệp âm thanh vào cửa sổ này."
+    },
     "hasSummary": "Has summary",
     "untitledMeeting": "Untitled meeting",
     "delete": "Delete",

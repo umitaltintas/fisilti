@@ -35,12 +35,12 @@ const components: Components = {
     </p>
   ),
   ul: ({ children }) => (
-    <ul className="list-disc pl-5 my-1.5 space-y-1 font-serif text-[14.5px] text-text marker:text-faint">
+    <ul className="list-disc ps-5 my-1.5 space-y-1 font-serif text-[14.5px] text-text marker:text-faint">
       {children}
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className="list-decimal pl-5 my-1.5 space-y-1 font-serif text-[14.5px] text-text marker:text-faint">
+    <ol className="list-decimal ps-5 my-1.5 space-y-1 font-serif text-[14.5px] text-text marker:text-faint">
       {children}
     </ol>
   ),
@@ -51,7 +51,7 @@ const components: Components = {
         type="checkbox"
         checked={!!checked}
         readOnly
-        className="mr-1.5 align-middle accent-logo-primary"
+        className="me-1.5 align-middle accent-logo-primary"
       />
     ) : null,
   a: ({ children, href }) => (
@@ -69,7 +69,7 @@ const components: Components = {
   ),
   em: ({ children }) => <em className="italic">{children}</em>,
   blockquote: ({ children }) => (
-    <blockquote className="border-l-2 border-logo-primary/40 pl-3 my-2 text-sm text-sub italic">
+    <blockquote className="border-s-2 border-logo-primary/40 ps-3 my-2 text-sm text-sub italic">
       {children}
     </blockquote>
   ),
@@ -90,7 +90,7 @@ const components: Components = {
     </div>
   ),
   th: ({ children }) => (
-    <th className="border border-line bg-mid-gray/10 px-2 py-1 text-left font-medium text-text">
+    <th className="border border-line bg-mid-gray/10 px-2 py-1 text-start font-medium text-text">
       {children}
     </th>
   ),

@@ -774,6 +774,10 @@
     "pastMeetings": "Past meetings",
     "pastMeetingsEmpty": "No past meetings yet",
     "pastMeetingsError": "Failed to load past meetings",
+    "empty": {
+      "title": "Inga möten än",
+      "description": "Starta ett möte för att få liveutskrift, dina anteckningar och en sammanfattning på ett ställe, eller importera en inspelning du redan har. Du kan också släppa en ljudfil i det här fönstret."
+    },
     "hasSummary": "Has summary",
     "untitledMeeting": "Untitled meeting",
     "delete": "Delete",

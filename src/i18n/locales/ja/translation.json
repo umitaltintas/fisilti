@@ -774,6 +774,10 @@
     "pastMeetings": "Past meetings",
     "pastMeetingsEmpty": "No past meetings yet",
     "pastMeetingsError": "Failed to load past meetings",
+    "empty": {
+      "title": "まだ会議はありません",
+      "description": "会議を開始すると、リアルタイムの文字起こし、自分のメモ、要約が1か所にまとまります。手元の録音を読み込むこともできます。音声ファイルをこのウインドウにドロップしても読み込めます。"
+    },
     "hasSummary": "Has summary",
     "untitledMeeting": "Untitled meeting",
     "delete": "Delete",

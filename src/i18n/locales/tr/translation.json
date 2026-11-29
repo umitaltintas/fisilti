@@ -788,6 +788,10 @@
     "pastMeetings": "Geçmiş toplantılar",
     "pastMeetingsEmpty": "Henüz geçmiş toplantı yok",
     "pastMeetingsError": "Geçmiş toplantılar yüklenemedi",
+    "empty": {
+      "title": "Henüz toplantı yok",
+      "description": "Canlı transkript, notların ve özet tek yerde olsun diye bir toplantı başlat ya da elindeki bir kaydı içe aktar. Ses dosyasını bu pencereye sürükleyip bırakman da yeterli."
+    },
     "hasSummary": "Özeti var",
     "untitledMeeting": "Adsız toplantı",
     "delete": "Sil",

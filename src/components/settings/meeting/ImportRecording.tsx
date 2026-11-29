@@ -195,7 +195,7 @@ export const ImportRecording: React.FC<ImportRecordingProps> = ({
         {progress ? (
           <div
             role="status"
-            className="flex max-w-72 items-center gap-2 rounded-full bg-chip py-1 ps-3 pe-1 text-xs"
+            className="flex max-w-full min-w-0 items-center gap-2 rounded-full bg-chip py-1 ps-3 pe-1 text-xs @md:max-w-72"
             title={progress.file_name}
           >
             <Loader2
@@ -213,7 +213,7 @@ export const ImportRecording: React.FC<ImportRecordingProps> = ({
               onClick={() => void handleCancel()}
               disabled={cancelling}
               aria-label={t("meeting.cancel")}
-              className="grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-full text-sub hover:bg-mid-gray/20 hover:text-text disabled:opacity-50"
+              className="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-full text-sub hover:bg-mid-gray/20 hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/60 disabled:opacity-50"
             >
               <X width={12} height={12} aria-hidden />
             </button>
@@ -225,6 +225,7 @@ export const ImportRecording: React.FC<ImportRecordingProps> = ({
             size="md"
             disabled={disabled || extensions.length === 0}
             title={t("meeting.import.description")}
+            className="whitespace-nowrap"
           >
             <Upload width={13} height={13} aria-hidden />
             <span>{t("meeting.import.button")}</span>

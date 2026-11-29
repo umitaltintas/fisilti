@@ -788,6 +788,10 @@
     "pastMeetings": "Past meetings",
     "pastMeetingsEmpty": "No past meetings yet",
     "pastMeetingsError": "Failed to load past meetings",
+    "empty": {
+      "title": "No meetings yet",
+      "description": "Start a meeting to get a live transcript, your notes and a summary in one place, or import a recording you already have. You can also drop an audio file on this window."
+    },
     "hasSummary": "Has summary",
     "untitledMeeting": "Untitled meeting",
     "delete": "Delete",

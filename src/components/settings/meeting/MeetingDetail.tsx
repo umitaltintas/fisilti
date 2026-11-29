@@ -2,6 +2,7 @@ import React, {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -13,8 +14,8 @@ import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { toast } from "sonner";
 import {
-  ArrowLeft,
   AudioLines,
+  ChevronLeft,
   Download,
   Loader2,
   Pencil,
@@ -80,6 +81,32 @@ interface MeetingDetailProps {
   onBack: () => void;
 }
 
+/** Whether the element's query container (the nearest `@container`
+ * ancestor) is at least `minRem` wide. Mirrors the CSS container query
+ * `@[<minRem>rem]:` for the one case CSS cannot express: mounting a component
+ * in one of two places. */
+function useContainerWide(
+  ref: React.RefObject<HTMLElement | null>,
+  minRem: number,
+): boolean {
+  const [wide, setWide] = useState(false);
+  useLayoutEffect(() => {
+    const container = ref.current?.closest<HTMLElement>(".\\@container");
+    if (!container) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const update = () => setWide(container.clientWidth >= minRem * rem);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [ref, minRem]);
+  return wide;
+}
+
+/** Container width, in rem, from which the chat sits beside the reading
+ * column. Keep in step with the `@[64rem]:` classes below. */
+const WIDE_REM = 64;
+
 /** Sub-cent meetings are the common case for a short transcription, and
  * "$0.00" reads as "free" rather than "too small to show". */
 const formatCost = (usd: number): string =>
@@ -140,6 +167,38 @@ export const MeetingDetail: React.FC<MeetingDetailProps> = ({
 
   const [exporting, setExporting] = useState(false);
   const notesId = useId();
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  // The chat is one component with its own draft, so it is mounted in exactly
+  // one place: beside the reading column when there is room, inside it when
+  // there is not. Measured on the page's container, like the CSS around it.
+  const wide = useContainerWide(rootRef, WIDE_REM);
+
+  // Opening a meeting starts at its top with focus on the way back, and
+  // Escape goes back, unless a field or a dialog has a use for the key.
+  useEffect(() => {
+    rootRef.current
+      ?.closest(".overflow-y-auto")
+      ?.scrollTo({ top: 0, behavior: "instant" });
+    backRef.current?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest(
+          "input, textarea, select, [contenteditable], [role=dialog], [role=alertdialog], [role=listbox], [role=menu]",
+        ) ||
+        document.querySelector("[role=dialog], [role=alertdialog]")
+      )
+        return;
+      onBack();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onBack]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -412,24 +471,182 @@ export const MeetingDetail: React.FC<MeetingDetailProps> = ({
     label: tpl.name,
   }));
 
+  // The panel is for when there is something to say: the transcript looks
+  // failed, a run is under way, or the last one failed. Otherwise "Transcribe
+  // again" is one quiet button in the transcript's own header.
+  const canRetranscribe = !!detail && hasAudio && detail.status === "completed";
+  const retranscribePanel = canRetranscribe &&
+    (transcriptLooksFailed || retranscribing || !!retranscribeError) && (
+      <RetranscribePanel
+        looksFailed={transcriptLooksFailed}
+        running={retranscribing}
+        cancelling={cancellingRetranscribe}
+        progress={retranscribeProgress}
+        error={retranscribeError}
+        onRequest={() => void handleRetranscribe()}
+        onCancel={() => void handleCancelRetranscribe()}
+      />
+    );
+
   return (
-    <div className="space-y-2">
+    <div ref={rootRef} className="space-y-4">
       {dialog}
-      <div className="px-1 flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <button
+          ref={backRef}
           type="button"
           onClick={onBack}
-          className="flex items-center gap-1.5 rounded text-sm text-sub hover:text-logo-primary transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+          className="-ms-1.5 flex items-center gap-1 rounded-md px-1.5 py-1 text-[13px] text-sub hover:text-logo-primary transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/60"
         >
-          <ArrowLeft width={16} height={16} className="rtl:rotate-180" />
-          <span>{t("meeting.back")}</span>
+          <ChevronLeft width={16} height={16} className="rtl:rotate-180" />
+          <span>{t("sidebar.meeting")}</span>
         </button>
-        <div className="flex items-center gap-2 min-w-0">
-          {detail && (
-            <div className="flex items-center gap-2 text-xs text-sub min-w-0">
-              <span className="truncate">
-                {formatMeetingDate(detail.started_at, locale)}
-              </span>
+        {detail && (
+          <Button
+            onClick={() => void handleExport()}
+            variant="secondary"
+            size="sm"
+            disabled={exporting}
+            className="shrink-0 whitespace-nowrap"
+          >
+            {exporting ? (
+              <Loader2
+                width={14}
+                height={14}
+                className="animate-spin"
+                aria-hidden
+              />
+            ) : (
+              <Download width={14} height={14} aria-hidden />
+            )}
+            <span>
+              {exporting ? t("meeting.exporting") : t("meeting.export")}
+            </span>
+          </Button>
+        )}
+      </div>
+
+      {loading && !detail && (
+        <p className="flex items-center gap-2 text-sm text-sub" role="status">
+          <Loader2
+            width={14}
+            height={14}
+            className="animate-spin"
+            aria-hidden
+          />
+          {t("meeting.loading")}
+        </p>
+      )}
+
+      {loadError && (
+        <div className="flex flex-wrap items-center gap-3">
+          <InlineError>
+            {t("meeting.loadError")} ({loadError})
+          </InlineError>
+          <Button variant="secondary" size="sm" onClick={() => void load()}>
+            {t("common.retry")}
+          </Button>
+        </div>
+      )}
+
+      {detail && (
+        <>
+          {/* Title, then when and how long: one block, so the date never has
+              to fight the toolbar for room. */}
+          <header className="space-y-1.5">
+            {editingTitle ? (
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={titleInputRef}
+                    type="text"
+                    value={titleDraft}
+                    aria-label={t("meeting.renameTitle")}
+                    aria-invalid={titleError ? true : undefined}
+                    onChange={(e) => setTitleDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void handleSaveTitle();
+                      if (e.key === "Escape") {
+                        // Leave the field, not the meeting.
+                        e.stopPropagation();
+                        setEditingTitle(false);
+                      }
+                    }}
+                    className="min-w-0 flex-1 basis-48 rounded-md border border-line bg-surface px-2 py-1 text-xl font-semibold text-text focus:border-logo-primary focus:ring-2 focus:ring-logo-primary/30 focus:outline-none"
+                  />
+                  <div className="flex items-center gap-2">
+                    <Button
+                      onClick={() => void handleSaveTitle()}
+                      variant="primary-soft"
+                      size="sm"
+                    >
+                      {t("meeting.save")}
+                    </Button>
+                    <Button
+                      onClick={() => setEditingTitle(false)}
+                      variant="secondary"
+                      size="sm"
+                    >
+                      {t("meeting.cancel")}
+                    </Button>
+                  </div>
+                </div>
+                {titleError && (
+                  <InlineError className="text-xs">{titleError}</InlineError>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <div className="flex items-start gap-1.5">
+                  <h1 className="min-w-0 text-[22px] leading-tight font-bold tracking-tight break-words @md:text-[26px]">
+                    {title}
+                  </h1>
+                  <div className="mt-0.5 flex shrink-0 items-center @md:mt-1">
+                    <IconButton
+                      onClick={startEditingTitle}
+                      label={t("meeting.renameTitle")}
+                    >
+                      <Pencil width={14} height={14} />
+                    </IconButton>
+                    <IconButton
+                      onClick={() => void handleGenerateTitle()}
+                      label={t("meeting.generateTitle")}
+                      disabled={
+                        generatingTitle || detail.transcript.trim().length === 0
+                      }
+                    >
+                      {generatingTitle ? (
+                        <Loader2
+                          width={14}
+                          height={14}
+                          className="animate-spin"
+                        />
+                      ) : (
+                        <Sparkles width={14} height={14} />
+                      )}
+                    </IconButton>
+                  </div>
+                </div>
+                {generateTitleError && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <InlineError className="text-xs">
+                      {generateTitleError}
+                    </InlineError>
+                    {/* Almost every failure here is the AI provider/model
+                        setup, which lives on Settings → AI. */}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void emit("navigate-section", "ai")}
+                    >
+                      {t("meeting.chooseAiModel")}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-sub">
+              <span>{formatMeetingDate(detail.started_at, locale)}</span>
               <span aria-hidden>•</span>
               <span className="tabular-nums">
                 {formatDuration(detail.duration_ms, t)}
@@ -451,280 +668,224 @@ export const MeetingDetail: React.FC<MeetingDetailProps> = ({
                   </span>
                 </>
               )}
-            </div>
-          )}
-          {detail && (
-            <Button
-              onClick={() => void handleExport()}
-              variant="secondary"
-              size="sm"
-              disabled={exporting}
-              className="flex items-center gap-1.5 shrink-0"
-            >
-              {exporting ? (
-                <Loader2 width={14} height={14} className="animate-spin" />
-              ) : (
-                <Download width={14} height={14} />
-              )}
-              <span>
-                {exporting ? t("meeting.exporting") : t("meeting.export")}
-              </span>
-            </Button>
-          )}
-        </div>
-      </div>
+            </p>
+          </header>
 
-      <div className="space-y-6">
-        {loading && !detail && (
-          <p className="flex items-center gap-2 text-sm text-sub" role="status">
-            <Loader2 width={14} height={14} className="animate-spin" />
-            {t("meeting.loading")}
-          </p>
-        )}
+          {/* A transcript that looks failed is the first thing to deal with. */}
+          {transcriptLooksFailed && retranscribePanel}
 
-        {loadError && (
-          <div className="flex flex-wrap items-center gap-3">
-            <InlineError>
-              {t("meeting.loadError")} ({loadError})
-            </InlineError>
-            <Button variant="secondary" size="sm" onClick={() => void load()}>
-              {t("common.retry")}
-            </Button>
-          </div>
-        )}
-
-        {detail && hasAudio && detail.status === "completed" && (
-          <RetranscribePanel
-            looksFailed={transcriptLooksFailed}
-            running={retranscribing}
-            cancelling={cancellingRetranscribe}
-            progress={retranscribeProgress}
-            error={retranscribeError}
-            onRequest={() => void handleRetranscribe()}
-            onCancel={() => void handleCancelRetranscribe()}
-          />
-        )}
-
-        {detail && (
-          <>
-            {editingTitle ? (
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <input
-                    ref={titleInputRef}
-                    type="text"
-                    value={titleDraft}
-                    aria-label={t("meeting.renameTitle")}
-                    aria-invalid={titleError ? true : undefined}
-                    onChange={(e) => setTitleDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") void handleSaveTitle();
-                      if (e.key === "Escape") setEditingTitle(false);
-                    }}
-                    className="flex-1 rounded-md border border-line bg-surface px-2 py-1 font-serif text-xl text-text focus:border-logo-primary focus:ring-2 focus:ring-logo-primary/30 focus:outline-none"
-                  />
-                  <Button
-                    onClick={() => void handleSaveTitle()}
-                    variant="primary-soft"
-                    size="sm"
-                  >
-                    {t("meeting.save")}
-                  </Button>
-                  <Button
-                    onClick={() => setEditingTitle(false)}
-                    variant="secondary"
-                    size="sm"
-                  >
-                    {t("meeting.cancel")}
-                  </Button>
-                </div>
-                {titleError && (
-                  <InlineError className="text-xs">{titleError}</InlineError>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <h2 className="font-serif text-[26px] leading-tight font-semibold tracking-tight break-words">
-                    {title}
+          {/* One column of reading; on a wide window the chat moves beside it
+              and stays in view, so a question can be asked while reading. */}
+          <div className="grid grid-cols-1 gap-6 @[64rem]:grid-cols-[minmax(0,1fr)_22rem] @[64rem]:items-start @[64rem]:gap-8">
+            <div className="min-w-0 space-y-6">
+              {/* AI summary: the content first, its controls after. */}
+              <section className="card space-y-3 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="flex items-center gap-1.5 text-xs font-semibold text-brand-text">
+                    <Sparkles width={13} height={13} aria-hidden />
+                    {t("meeting.summary")}
                   </h2>
-                  <IconButton
-                    onClick={startEditingTitle}
-                    label={t("meeting.renameTitle")}
-                    size="sm"
-                  >
-                    <Pencil width={14} height={14} />
-                  </IconButton>
-                  <IconButton
-                    onClick={() => void handleGenerateTitle()}
-                    label={t("meeting.generateTitle")}
-                    size="sm"
-                    disabled={
-                      generatingTitle || detail.transcript.trim().length === 0
-                    }
-                  >
-                    {generatingTitle ? (
-                      <Loader2
-                        width={14}
-                        height={14}
-                        className="animate-spin"
+                  {summary.length > 0 && (
+                    <div className="flex items-center gap-1">
+                      <Button
+                        onClick={() => void handleRegenerate()}
+                        variant="ghost"
+                        size="sm"
+                        disabled={!hasTranscript || regenerating}
+                        className="whitespace-nowrap text-sub"
+                      >
+                        <RefreshCw
+                          width={13}
+                          height={13}
+                          className={
+                            regenerating
+                              ? "animate-spin motion-reduce:animate-none"
+                              : ""
+                          }
+                          aria-hidden
+                        />
+                        <span>
+                          {regenerating
+                            ? t("meeting.regenerating")
+                            : t("meeting.regenerate")}
+                        </span>
+                      </Button>
+                      <CopyButton
+                        text={summary}
+                        label={t("meeting.copySummary")}
                       />
-                    ) : (
-                      <Sparkles width={14} height={14} />
-                    )}
-                  </IconButton>
+                    </div>
+                  )}
                 </div>
-                {generateTitleError && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <InlineError className="text-xs">
-                      {generateTitleError}
-                    </InlineError>
-                    {/* Almost every failure here is the AI provider/model
-                        setup, which lives on Settings → AI. */}
+
+                {summary.length > 0 ? (
+                  <div
+                    aria-busy={regenerating || undefined}
+                    className={`transition-opacity ${regenerating ? "opacity-50" : ""}`}
+                  >
+                    <Markdown>{summary}</Markdown>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-start gap-3 py-1">
+                    <p className="text-[13px] text-sub">
+                      {hasTranscript
+                        ? t("meeting.noSummary")
+                        : t("meeting.chat.noTranscript")}
+                    </p>
                     <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => void emit("navigate-section", "ai")}
+                      onClick={() => void handleRegenerate()}
+                      variant="primary-soft"
+                      size="md"
+                      disabled={!hasTranscript || regenerating}
                     >
-                      {t("meeting.chooseAiModel")}
+                      {regenerating ? (
+                        <Loader2
+                          width={14}
+                          height={14}
+                          className="animate-spin"
+                          aria-hidden
+                        />
+                      ) : (
+                        <Sparkles width={14} height={14} aria-hidden />
+                      )}
+                      <span>
+                        {regenerating
+                          ? t("meeting.summarizing")
+                          : t("meeting.generateSummary")}
+                      </span>
                     </Button>
                   </div>
                 )}
-              </div>
-            )}
 
-            {/* AI summary + regenerate */}
-            <section className="card space-y-3 p-4">
-              <div className="flex items-center justify-between">
-                <h3 className="flex items-center gap-1.5 text-xs font-semibold text-brand-text">
-                  <Sparkles width={13} height={13} aria-hidden />
-                  {t("meeting.summary")}
-                </h3>
-                {summary.length > 0 && (
-                  <CopyButton text={summary} label={t("meeting.copySummary")} />
-                )}
-              </div>
+                {regenError && <InlineError>{regenError}</InlineError>}
 
-              <div className="flex flex-wrap items-center gap-3">
-                <Button
-                  onClick={() => void handleRegenerate()}
-                  variant="primary-soft"
-                  size="md"
-                  disabled={!hasTranscript || regenerating}
-                  className="flex items-center gap-2"
-                >
-                  <RefreshCw
-                    width={16}
-                    height={16}
-                    className={regenerating ? "animate-spin" : ""}
-                  />
-                  <span>
-                    {regenerating
-                      ? t("meeting.regenerating")
-                      : summary.length > 0
-                        ? t("meeting.regenerate")
-                        : t("meeting.generateSummary")}
-                  </span>
-                </Button>
-                <SummaryLocationNote info={providerInfo} />
-              </div>
-
-              <SummaryControls
-                templateOptions={templateOptions}
-                selectedTemplate={selectedTemplate}
-                onSelectTemplate={setSelectedTemplate}
-                customPrompt={customPrompt}
-                onCustomPromptChange={setCustomPrompt}
-                disabled={!hasTranscript || regenerating}
-              />
-
-              {regenError && <InlineError>{regenError}</InlineError>}
-
-              {summary.length > 0 ? (
-                <Markdown>{summary}</Markdown>
-              ) : (
-                <p className="text-sm text-faint">{t("meeting.noSummary")}</p>
-              )}
-            </section>
-
-            <MeetingChat meetingId={meetingId} hasTranscript={hasTranscript} />
-
-            {/* Editable user notes */}
-            <section className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <SectionHeading id={`${notesId}-heading`}>
-                  {t("meeting.myNotes")}
-                </SectionHeading>
-                <div className="flex items-center gap-2">
-                  <NotesSaveIndicator state={notesSave} error={notesError} />
-                  <CopyButton
-                    text={notes}
-                    disabled={notes.trim().length === 0}
-                    label={t("meeting.copyMyNotes")}
+                <div className="space-y-2 border-t border-line pt-3">
+                  <SummaryLocationNote info={providerInfo} />
+                  <SummaryControls
+                    templateOptions={templateOptions}
+                    selectedTemplate={selectedTemplate}
+                    onSelectTemplate={setSelectedTemplate}
+                    customPrompt={customPrompt}
+                    onCustomPromptChange={setCustomPrompt}
+                    disabled={!hasTranscript || regenerating}
                   />
                 </div>
-              </div>
-              <textarea
-                aria-labelledby={`${notesId}-heading`}
-                value={notes}
-                onChange={(e) => handleNotesChange(e.target.value)}
-                placeholder={t("meeting.myNotesPlaceholder")}
-                className="min-h-[6rem] w-full resize-y border-s-2 border-line bg-transparent ps-3.5 font-serif text-[14.5px] leading-relaxed text-text placeholder:text-faint focus:border-logo-primary focus:outline-none"
-              />
-              {notesSave === "error" && notesError && (
-                <InlineError className="text-xs">
-                  {t("meeting.errors.notesSaveFailed", { error: notesError })}
-                </InlineError>
-              )}
-            </section>
+              </section>
 
-            {/* Sticks to the top while the transcript below scrolls, so the
-                controls stay in reach after jumping to a line. */}
-            <section
-              className={`space-y-2 ${hasAudio ? "sticky top-0 z-10 bg-background py-2" : ""}`}
-            >
-              <SectionHeading>{t("meeting.audio")}</SectionHeading>
-              {hasAudio ? (
-                <AudioPlayer
-                  ref={playerRef}
-                  onLoadRequest={loadAudio}
-                  onTimeUpdate={handleTimeUpdate}
-                  className="w-full"
+              {/* Below the wide breakpoint the chat sits right under the
+                  summary, where the side column would otherwise put it. */}
+              {!wide && (
+                <MeetingChat
+                  meetingId={meetingId}
+                  hasTranscript={hasTranscript}
                 />
-              ) : (
-                <p className="text-sm text-faint">{t("meeting.noAudio")}</p>
               )}
-            </section>
 
-            <section className="space-y-2">
-              <div className="flex items-center justify-between">
-                <SectionHeading>{t("meeting.transcript")}</SectionHeading>
-                <CopyButton
-                  text={plainTranscriptText(labeledSegments, detail.transcript)}
-                  disabled={!hasTranscript}
-                  label={t("meeting.copyTranscript")}
+              {/* Editable user notes */}
+              <section className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <SectionHeading id={`${notesId}-heading`}>
+                    {t("meeting.myNotes")}
+                  </SectionHeading>
+                  <div className="flex items-center gap-2">
+                    <NotesSaveIndicator state={notesSave} error={notesError} />
+                    <CopyButton
+                      text={notes}
+                      disabled={notes.trim().length === 0}
+                      label={t("meeting.copyMyNotes")}
+                    />
+                  </div>
+                </div>
+                <textarea
+                  aria-labelledby={`${notesId}-heading`}
+                  value={notes}
+                  onChange={(e) => handleNotesChange(e.target.value)}
+                  placeholder={t("meeting.myNotesPlaceholder")}
+                  className="field-sizing-content min-h-[5rem] w-full resize-none border-s-2 border-line bg-transparent ps-3.5 text-[14px] leading-relaxed text-text placeholder:text-faint focus:border-logo-primary focus:outline-none"
                 />
-              </div>
-              {labeledSegments.length > 0 ? (
-                <PlainTranscript
-                  segments={labeledSegments}
-                  compact
-                  onSeek={hasAudio ? handleSeek : undefined}
-                  activeIndex={activeSegment}
+                {notesSave === "error" && notesError && (
+                  <InlineError className="text-xs">
+                    {t("meeting.errors.notesSaveFailed", { error: notesError })}
+                  </InlineError>
+                )}
+              </section>
+
+              {/* Transcript with its recording: the player belongs to the
+                  text it plays, and sticks to the top while the lines scroll
+                  so the controls stay in reach after jumping to one. */}
+              <section className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <SectionHeading>{t("meeting.transcript")}</SectionHeading>
+                  <div className="flex items-center gap-1">
+                    {canRetranscribe && !retranscribePanel && (
+                      <Button
+                        onClick={() => void handleRetranscribe()}
+                        variant="ghost"
+                        size="sm"
+                        title={t("meeting.retranscribe.hint")}
+                        className="whitespace-nowrap text-sub"
+                      >
+                        <AudioLines width={13} height={13} aria-hidden />
+                        <span>{t("meeting.retranscribe.button")}</span>
+                      </Button>
+                    )}
+                    <CopyButton
+                      text={plainTranscriptText(
+                        labeledSegments,
+                        detail.transcript,
+                      )}
+                      disabled={!hasTranscript}
+                      label={t("meeting.copyTranscript")}
+                    />
+                  </div>
+                </div>
+
+                {!transcriptLooksFailed && retranscribePanel}
+
+                {hasAudio ? (
+                  <div className="sticky top-0 z-10 -mx-1 bg-background px-1 py-2">
+                    <div className="card px-3 py-2">
+                      <AudioPlayer
+                        ref={playerRef}
+                        onLoadRequest={loadAudio}
+                        onTimeUpdate={handleTimeUpdate}
+                        className="w-full"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-sub">{t("meeting.noAudio")}</p>
+                )}
+
+                {labeledSegments.length > 0 ? (
+                  <PlainTranscript
+                    segments={labeledSegments}
+                    onSeek={hasAudio ? handleSeek : undefined}
+                    activeIndex={activeSegment}
+                  />
+                ) : hasTranscript ? (
+                  <p className="text-[13px] leading-relaxed text-text whitespace-pre-wrap break-words select-text">
+                    {detail.transcript}
+                  </p>
+                ) : (
+                  <p className="text-[13px] text-sub">
+                    {t("meeting.transcriptEmpty")}
+                  </p>
+                )}
+              </section>
+            </div>
+
+            {wide && (
+              <aside className="sticky top-4 min-w-0">
+                <MeetingChat
+                  meetingId={meetingId}
+                  hasTranscript={hasTranscript}
                 />
-              ) : hasTranscript ? (
-                <p className="text-sm text-text/90 whitespace-pre-wrap break-words select-text">
-                  {detail.transcript}
-                </p>
-              ) : (
-                <p className="text-sm text-faint">
-                  {t("meeting.transcriptEmpty")}
-                </p>
-              )}
-            </section>
-          </>
-        )}
-      </div>
+              </aside>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 };
@@ -757,13 +918,13 @@ const RetranscribePanel: React.FC<RetranscribePanelProps> = ({
 
   return (
     <div
-      className={`rounded-md px-3 py-2 space-y-1 ${
+      className={`rounded-xl px-3 py-2 space-y-1 ${
         looksFailed
           ? "border border-logo-primary/40 bg-logo-primary/10"
           : "border border-line bg-mid-gray/5"
       }`}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {running ? (
           <Loader2
             width={15}
@@ -780,7 +941,7 @@ const RetranscribePanel: React.FC<RetranscribePanelProps> = ({
           />
         )}
         <p
-          className="flex-1 min-w-0 text-xs text-sub"
+          className={`min-w-0 flex-1 basis-40 text-xs ${looksFailed && !running ? "text-text" : "text-sub"}`}
           role={running ? "status" : undefined}
         >
           {running

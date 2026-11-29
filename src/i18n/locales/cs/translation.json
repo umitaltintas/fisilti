@@ -774,6 +774,10 @@
     "pastMeetings": "Past meetings",
     "pastMeetingsEmpty": "No past meetings yet",
     "pastMeetingsError": "Failed to load past meetings",
+    "empty": {
+      "title": "Zatím žádné schůzky",
+      "description": "Spusťte schůzku a mějte živý přepis, své poznámky i shrnutí na jednom místě, nebo importujte nahrávku, kterou už máte. Zvukový soubor můžete také přetáhnout do tohoto okna."
+    },
     "hasSummary": "Has summary",
     "untitledMeeting": "Untitled meeting",
     "delete": "Delete",

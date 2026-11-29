@@ -604,7 +604,7 @@ fn poll_loop(app: AppHandle) {
         log::info!("meeting-detector: started (microphone usage detection available)");
     } else {
         log::info!(
-            "meeting-detector: microphone consent store unreadable; auto-detection will stay idle"
+            "meeting-detector: microphone users cannot be listed; auto-detection will stay idle"
         );
     }
     #[cfg(target_os = "linux")]

@@ -9,8 +9,8 @@
 //   * `detect_output_route` — speakers vs headphones, for the echo duck, from
 //     the endpoint's form factor.
 //   * `recording_apps` — which other apps are using the microphone right now,
-//     for meeting auto-detection, from the privacy "consent store" Windows
-//     keeps for the microphone indicator.
+//     for meeting auto-detection: the active WASAPI audio sessions on every
+//     microphone, with the privacy "consent store" as a fallback.
 //
 // Everything is best-effort: capture failures surface as an error the caller
 // already knows how to report; detection failures mean "nothing detected".
@@ -139,12 +139,106 @@ pub struct RecordingApp {
 const MIC_CONSENT_STORE: &str =
     r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone";
 
-/// Apps using the microphone right now, from the consent store that drives
-/// the taskbar microphone indicator: an entry whose `LastUsedTimeStop` is 0
-/// while `LastUsedTimeStart` is set is recording at this moment. Desktop apps
-/// live under `NonPackaged`, keyed by their path with `\` written as `#`.
-/// This process is excluded (its own meeting capture would always match).
+/// Apps using the microphone right now. This process is excluded (its own
+/// meeting capture would always match).
+///
+/// The audio sessions are the primary source. The consent store used to be
+/// the only one, but Windows 11 25H2 stopped updating it (usage moved to a
+/// database only the system can read), so on those machines no meeting was
+/// ever detected. It stays as the fallback when sessions cannot be listed.
 pub fn recording_apps() -> Result<Vec<RecordingApp>> {
+    match capture_session_apps() {
+        Ok(apps) => {
+            // Polled every few seconds: log only when the list changes.
+            static LAST: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+            let now = format!("{apps:?}");
+            if let Ok(mut last) = LAST.lock() {
+                if *last != now {
+                    debug!("meeting-detector: active microphone sessions: {now}");
+                    *last = now;
+                }
+            }
+            Ok(apps)
+        }
+        Err(e) => {
+            debug!("meeting-detector: audio sessions unavailable ({e}); using the consent store");
+            consent_store_apps()
+        }
+    }
+}
+
+/// Apps with an ACTIVE audio session on any microphone, from WASAPI's session
+/// manager (what Windows itself uses to tell which app is capturing). Works
+/// for desktop and Store apps alike and needs no special rights.
+fn capture_session_apps() -> Result<Vec<RecordingApp>> {
+    use windows::core::Interface;
+    use windows::Win32::Foundation::S_OK;
+    use windows::Win32::Media::Audio::{
+        eCapture, AudioSessionStateActive, IAudioSessionControl2, IAudioSessionManager2,
+        IMMDeviceEnumerator, MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
+    };
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED,
+    };
+
+    let own_pid = std::process::id();
+    let mut pids = std::collections::BTreeSet::new();
+    unsafe {
+        // Already initialised on this thread (by us or a library) is fine.
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+        let devices = enumerator.EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE)?;
+        for i in 0..devices.GetCount()? {
+            let Ok(manager) = devices
+                .Item(i)
+                .and_then(|d| d.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None))
+            else {
+                continue;
+            };
+            let Ok(sessions) = manager.GetSessionEnumerator() else {
+                continue;
+            };
+            for j in 0..sessions.GetCount().unwrap_or(0) {
+                let Ok(session) = sessions.GetSession(j) else {
+                    continue;
+                };
+                // Apps keep an inactive session per device once they have
+                // opened the mic (Teams has one on every microphone); only an
+                // active one is capturing right now.
+                if session.GetState().ok() != Some(AudioSessionStateActive) {
+                    continue;
+                }
+                let Ok(session) = session.cast::<IAudioSessionControl2>() else {
+                    continue;
+                };
+                // S_OK: this is the system-sounds session, not an app.
+                if session.IsSystemSoundsSession() == S_OK {
+                    continue;
+                }
+                if let Ok(pid) = session.GetProcessId() {
+                    if pid != 0 && pid != own_pid {
+                        pids.insert(pid);
+                    }
+                }
+            }
+        }
+    }
+    Ok(pids
+        .into_iter()
+        .filter_map(process_image_path)
+        .map(|path| RecordingApp {
+            exe: exe_stem(&path),
+            package: package_from_path(&path).map(str::to_string),
+        })
+        .collect())
+}
+
+/// Apps the microphone consent store (the taskbar indicator's data) lists as
+/// recording: an entry whose `LastUsedTimeStop` is 0 while `LastUsedTimeStart`
+/// is set. Desktop apps live under `NonPackaged`, keyed by their path with `\`
+/// written as `#`.
+fn consent_store_apps() -> Result<Vec<RecordingApp>> {
     use winreg::enums::HKEY_CURRENT_USER;
     use winreg::RegKey;
 
@@ -203,30 +297,35 @@ fn package_name(family: &str) -> &str {
     family.split('_').next().unwrap_or(family)
 }
 
-/// Whether the consent store can be read at all (one-time availability probe).
-pub fn mic_usage_detection_available() -> bool {
-    use winreg::enums::HKEY_CURRENT_USER;
-    winreg::RegKey::predef(HKEY_CURRENT_USER)
-        .open_subkey(MIC_CONSENT_STORE)
-        .is_ok()
+/// Package name of a Store / MSIX app from its executable path:
+/// "C:\Program Files\WindowsApps\MSTeams_26304.1207.5384.858_x64__8wekyb3d8bbwe\ms-teams.exe"
+/// → "MSTeams". `None` outside `WindowsApps`.
+fn package_from_path(path: &str) -> Option<&str> {
+    let mut parts = path.split(['\\', '/']);
+    parts.find(|part| part.eq_ignore_ascii_case("WindowsApps"))?;
+    let full_name = parts.next().filter(|p| !p.is_empty())?;
+    Some(package_name(full_name))
 }
 
-/// Executable file stem of the process owning a window, lowercased.
-fn window_process_stem(hwnd: windows::Win32::Foundation::HWND) -> Option<String> {
+/// Whether microphone users can be listed at all (one-time availability probe).
+pub fn mic_usage_detection_available() -> bool {
+    use winreg::enums::HKEY_CURRENT_USER;
+    capture_session_apps().is_ok()
+        || winreg::RegKey::predef(HKEY_CURRENT_USER)
+            .open_subkey(MIC_CONSENT_STORE)
+            .is_ok()
+}
+
+/// Full executable path of process `pid`.
+fn process_image_path(pid: u32) -> Option<String> {
     use windows::core::PWSTR;
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::Threading::{
         OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
         PROCESS_QUERY_LIMITED_INFORMATION,
     };
-    use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
 
     unsafe {
-        let mut pid = 0u32;
-        GetWindowThreadProcessId(hwnd, Some(&mut pid));
-        if pid == 0 {
-            return None;
-        }
         let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
         let mut buf = [0u16; 1024];
         let mut len = buf.len() as u32;
@@ -238,9 +337,21 @@ fn window_process_stem(hwnd: windows::Win32::Foundation::HWND) -> Option<String>
         );
         let _ = CloseHandle(process);
         ok.ok()?;
-        let path = String::from_utf16_lossy(&buf[..len as usize]);
-        exe_stem(&path).map(|s| s.to_lowercase())
+        Some(String::from_utf16_lossy(&buf[..len as usize]))
     }
+}
+
+/// Executable file stem of the process owning a window, lowercased.
+fn window_process_stem(hwnd: windows::Win32::Foundation::HWND) -> Option<String> {
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
+
+    let mut pid = 0u32;
+    unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+    if pid == 0 {
+        return None;
+    }
+    let path = process_image_path(pid)?;
+    exe_stem(&path).map(|s| s.to_lowercase())
 }
 
 /// Titles of visible top-level windows owned by a process whose executable
@@ -589,6 +700,27 @@ mod tests {
             OutputRoute::Speakers
         );
         assert_eq!(classify_route(None, None), OutputRoute::Unknown);
+    }
+
+    #[test]
+    fn package_names_from_store_app_paths() {
+        assert_eq!(
+            package_from_path(
+                r"C:\Program Files\WindowsApps\MSTeams_26304.1207.5384.858_x64__8wekyb3d8bbwe\ms-teams.exe"
+            ),
+            Some("MSTeams")
+        );
+        assert_eq!(
+            package_from_path(
+                r"C:\Program Files\windowsapps\5319275A.WhatsAppDesktop_2.2450.6.0_x64__cv1g1gvanyjgm\WhatsApp.exe"
+            ),
+            Some("5319275A.WhatsAppDesktop")
+        );
+        assert_eq!(
+            package_from_path(r"C:\Users\a\AppData\Local\Discord\app-1.0\Discord.exe"),
+            None
+        );
+        assert_eq!(package_from_path(r"C:\Program Files\WindowsApps\"), None);
     }
 
     #[test]

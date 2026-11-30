@@ -14,7 +14,7 @@ use std::sync::Mutex;
 use crate::audio_toolkit::constants::WHISPER_SAMPLE_RATE;
 
 use super::buffers::AudioSource;
-use super::manager::{MeetingManager, TranscriptSegment, TranscriptSource};
+use super::manager::{MeetingManager, TimedText, TranscriptSegment, TranscriptSource};
 use super::session::Session;
 
 /// Tally of transcription failures seen during a pass, used to tell "the
@@ -431,11 +431,13 @@ impl MeetingManager {
             return result;
         }
 
-        // Swap in the stronger FINAL model (default "turbo") for the duration of
-        // the pass, then restore the user's normal model. We never hold two
-        // models resident. If the final model isn't downloaded / fails to load,
-        // the currently-loaded model is used.
-        let restore_model = self.swap_in_final_model();
+        // The meeting model does the pass: it is the one the user picked, and
+        // the live pass already transcribed with it. (A separate, hidden
+        // "final model" used to be swapped in here; it was weaker than what
+        // most people picked, and its load raced the meeting model's.)
+        self.transcription_manager.initiate_model_load_for(
+            crate::settings::get_settings(&self.app_handle).meeting_model_id(),
+        );
 
         let vad_path = {
             use tauri::Manager;
@@ -444,6 +446,11 @@ impl MeetingManager {
                 tauri::path::BaseDirectory::Resource,
             )
         };
+
+        // A cloud model that takes long audio gets the VAD windows merged into
+        // long pieces: one request per 30 s window, sent one after another,
+        // made stopping an hour-long meeting take minutes.
+        let long_windows = self.meeting_model_takes_long_windows();
 
         // Window every source first so progress can count all of them.
         let mut plans: Vec<Vec<(usize, usize)>> = Vec::new();
@@ -463,7 +470,11 @@ impl MeetingManager {
                     chunk_fixed(input.audio.len())
                 }
             };
-            plans.push(windows);
+            plans.push(if long_windows {
+                merge_windows_for_cloud(&windows)
+            } else {
+                windows
+            });
         }
         let total: usize = plans.iter().map(Vec::len).sum();
         let mut done = 0;
@@ -485,7 +496,6 @@ impl MeetingManager {
             done += windows.len();
         }
 
-        self.restore_model(restore_model);
         result
     }
 
@@ -544,7 +554,7 @@ impl MeetingManager {
             } else {
                 TranscriptionMode::Verbatim
             },
-            diarize: settings.meeting_gemini_diarize,
+            diarize: settings.meeting_identify_speakers,
         })
     }
 
@@ -561,66 +571,21 @@ impl MeetingManager {
             .is_some_and(|m| m.engine_type.is_cloud())
     }
 
-    /// Load the configured `meeting_final_model` (default "turbo") for the
-    /// finalize pass, returning the model id that should be restored afterwards
-    /// (the model that was loaded before, or the configured meeting model).
-    /// Returns `None` if no swap happened (already on the final model, or the
-    /// final model couldn't be loaded — in which case the loaded model is kept).
-    fn swap_in_final_model(&self) -> Option<String> {
-        // Cloud selection: don't swap in the local final model. The finalize
-        // transcription routes to the cloud model (keyed off the selected
-        // model), so loading the local final model here would just load a model
-        // the cloud path ignores.
-        if self.meeting_model_is_cloud() {
-            return None;
-        }
-
+    /// Whether the meeting model is a cloud ASR model that takes long audio
+    /// and reports segment timestamps (Nemotron Transcribe): its finalize
+    /// windows are merged into long pieces, and the timestamps still give the
+    /// speaker labelling per-sentence pieces.
+    pub(super) fn meeting_model_takes_long_windows(&self) -> bool {
+        use crate::managers::model::EngineType;
+        use tauri::Manager;
         let settings = crate::settings::get_settings(&self.app_handle);
-        let final_model = settings.meeting_final_model.trim().to_string();
-        if final_model.is_empty() {
-            return None;
-        }
-
-        let current = self
-            .transcription_manager
-            .get_current_model()
-            .unwrap_or_else(|| settings.meeting_model_id().to_string());
-
-        if current == final_model {
-            return None;
-        }
-
-        match self.transcription_manager.load_model(&final_model) {
-            Ok(()) => {
-                log::info!(
-                    "meeting finalize: swapped model {} -> {} for final pass",
-                    current,
-                    final_model
-                );
-                Some(current)
-            }
-            Err(e) => {
-                log::warn!(
-                    "meeting finalize: could not load final model '{}' ({}); using loaded model",
-                    final_model,
-                    e
-                );
-                None
-            }
-        }
-    }
-
-    /// Restore the model recorded by `swap_in_final_model`. No-op when `None`.
-    fn restore_model(&self, restore: Option<String>) {
-        if let Some(model_id) = restore {
-            if let Err(e) = self.transcription_manager.load_model(&model_id) {
-                log::warn!(
-                    "meeting finalize: failed to restore model '{}': {}",
-                    model_id,
-                    e
-                );
-            }
-        }
+        self.app_handle
+            .try_state::<std::sync::Arc<crate::managers::model::ModelManager>>()
+            .and_then(|mm| mm.get_model_info(settings.meeting_model_id()))
+            .is_some_and(|m| {
+                matches!(m.engine_type, EngineType::OpenRouterAsr)
+                    && crate::managers::cloud_transcription::asr_reports_segments(&m.filename)
+            })
     }
 
     /// Transcribe each `[start, end)` window of `audio` into one timestamped,
@@ -653,28 +618,37 @@ impl MeetingManager {
                     continue;
                 }
             };
-            match self
-                .transcription_manager
-                .transcribe_meeting_finalize(slice)
-            {
-                Ok(text) => {
-                    let text = text.trim().to_string();
+            match self.transcription_manager.transcribe_meeting_timed(slice) {
+                Ok(transcribed) => {
+                    let text = transcribed.text.trim().to_string();
                     if !text.is_empty() {
                         let deduped = match &prev_tail {
                             Some(prev) => super::text::dedup_overlap(prev, &text),
                             None => text.clone(),
                         };
-                        prev_tail = Some(text);
                         let deduped = deduped.trim().to_string();
-                        if !deduped.is_empty() {
-                            let timestamp_ms =
-                                (start as u64).saturating_mul(1000) / WHISPER_SAMPLE_RATE as u64;
+                        // The pieces cover the whole window; once the overlap
+                        // with the previous window was cut from the text they
+                        // no longer match it, so they are dropped.
+                        let pieces = if deduped == text {
+                            super::diarize::timed_pieces(start, &transcribed.pieces)
+                        } else {
+                            Vec::new()
+                        };
+                        prev_tail = Some(text);
+                        // A long cloud window reads as ~25 s segments, like
+                        // Whisper windows, instead of one 10-minute block.
+                        if end - start > FINALIZE_MAX_SAMPLES && !pieces.is_empty() {
+                            out.extend(segments_from_pieces(pieces, source));
+                        } else if !deduped.is_empty() {
                             out.push(TranscriptSegment {
                                 text: deduped,
-                                timestamp_ms,
+                                timestamp_ms: samples_to_ms(start),
                                 source,
                                 translation: None,
                                 speaker: None,
+                                end_ms: Some(samples_to_ms(end)),
+                                pieces,
                             });
                         }
                     }
@@ -719,6 +693,8 @@ fn absorb_gemini_result(
             source,
             translation: None,
             speaker: segment.speaker.as_deref().map(|raw| speakers.label(raw)),
+            end_ms: None,
+            pieces: Vec::new(),
         });
     }
 }
@@ -751,6 +727,11 @@ pub(super) const GEMINI_PIECE_SECS: usize = 50 * 60;
 /// Split `len` samples into consecutive pieces of at most
 /// `GEMINI_PIECE_SECS`. Pieces are cut at fixed points: at one cut per
 /// 50 minutes, a clipped word is cheaper than another windowing heuristic.
+/// Sample index (16 kHz) → milliseconds.
+pub(super) fn samples_to_ms(samples: usize) -> u64 {
+    (samples as u64).saturating_mul(1000) / WHISPER_SAMPLE_RATE as u64
+}
+
 pub(super) fn gemini_pieces(len: usize) -> Vec<(usize, usize)> {
     let piece = GEMINI_PIECE_SECS * WHISPER_SAMPLE_RATE as usize;
     (0..len)
@@ -892,6 +873,76 @@ pub(super) fn windows_from_voice(n: usize, flags: &[bool]) -> Vec<(usize, usize)
 
 /// Fallback chunker: fixed `FINALIZE_MAX_SAMPLES`-sized windows with
 /// `FINALIZE_OVERLAP_SAMPLES` overlap, no VAD.
+/// Group a long window's timed pieces (meeting clock, in order) into
+/// segments of about [`FINALIZE_TARGET_SAMPLES`], each keeping its pieces so
+/// speaker labelling can still split it.
+pub(super) fn segments_from_pieces(
+    pieces: Vec<TimedText>,
+    source: TranscriptSource,
+) -> Vec<TranscriptSegment> {
+    let target_ms = samples_to_ms(FINALIZE_TARGET_SAMPLES);
+    let mut out = Vec::new();
+    let mut group: Vec<TimedText> = Vec::new();
+    let flush = |group: &mut Vec<TimedText>, out: &mut Vec<TranscriptSegment>| {
+        if let (Some(first), Some(last)) = (group.first(), group.last()) {
+            out.push(TranscriptSegment {
+                text: group
+                    .iter()
+                    .map(|p| p.text.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" "),
+                timestamp_ms: first.start_ms,
+                source,
+                translation: None,
+                speaker: None,
+                end_ms: Some(last.end_ms),
+                pieces: std::mem::take(group),
+            });
+        }
+    };
+    for piece in pieces {
+        if group
+            .first()
+            .is_some_and(|first| piece.end_ms.saturating_sub(first.start_ms) > target_ms)
+        {
+            flush(&mut group, &mut out);
+        }
+        group.push(piece);
+    }
+    flush(&mut group, &mut out);
+    out
+}
+
+/// Longest piece sent to a cloud ASR model that takes long audio
+/// ([`MeetingManager::meeting_model_takes_long_windows`]). The client splits
+/// it into ~60 s requests sent in parallel, so this bounds memory and progress
+/// granularity, not the provider's limit.
+const CLOUD_PIECE_SAMPLES: usize = WHISPER_SAMPLE_RATE as usize * 10 * 60;
+/// Silence between two VAD windows longer than this starts a new cloud piece,
+/// so a mostly silent source (a muted mic) is not uploaded whole.
+const CLOUD_MERGE_GAP_SAMPLES: usize = WHISPER_SAMPLE_RATE as usize * 20;
+
+/// Merge time-ordered VAD windows into pieces of at most
+/// [`CLOUD_PIECE_SAMPLES`]: consecutive windows join while the silence between
+/// them is at most [`CLOUD_MERGE_GAP_SAMPLES`]. Overlapping windows (a forced
+/// split) join too unless the piece would grow past the limit, in which case
+/// the overlap stays and `dedup_overlap` handles it as for Whisper windows.
+pub(super) fn merge_windows_for_cloud(windows: &[(usize, usize)]) -> Vec<(usize, usize)> {
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for &(start, end) in windows {
+        match out.last_mut() {
+            Some(last)
+                if start <= last.1 + CLOUD_MERGE_GAP_SAMPLES
+                    && end.max(last.1) - last.0 <= CLOUD_PIECE_SAMPLES =>
+            {
+                last.1 = last.1.max(end);
+            }
+            _ => out.push((start, end)),
+        }
+    }
+    out
+}
+
 pub(super) fn chunk_fixed(n: usize) -> Vec<(usize, usize)> {
     let mut windows = Vec::new();
     let mut start = 0usize;
@@ -923,6 +974,56 @@ mod tests {
             vec![(0, piece), (piece, piece * 2), (piece * 2, piece * 2 + 5)]
         );
         assert!(gemini_pieces(0).is_empty());
+    }
+
+    #[cfg(meeting_capture)]
+    #[test]
+    fn cloud_pieces_merge_short_gaps_but_split_on_long_silence_and_size() {
+        use super::{merge_windows_for_cloud, CLOUD_MERGE_GAP_SAMPLES, CLOUD_PIECE_SAMPLES};
+        let s = super::WHISPER_SAMPLE_RATE as usize;
+        // Two windows 5 s apart join; a 60 s silence starts a new piece.
+        let w = [(0, 25 * s), (30 * s, 55 * s), (115 * s, 140 * s)];
+        assert_eq!(
+            merge_windows_for_cloud(&w),
+            vec![(0, 55 * s), (115 * s, 140 * s)]
+        );
+        // Overlapping forced splits join into one piece.
+        assert_eq!(
+            merge_windows_for_cloud(&[(0, 30 * s), (26 * s, 56 * s)]),
+            vec![(0, 56 * s)]
+        );
+        // Back-to-back speech is cut once the piece would pass the limit.
+        let step = 25 * s;
+        let long: Vec<_> = (0..60).map(|i| (i * step, (i + 1) * step)).collect();
+        let pieces = merge_windows_for_cloud(&long);
+        assert!(pieces.len() >= 3);
+        assert!(pieces.iter().all(|p| p.1 - p.0 <= CLOUD_PIECE_SAMPLES));
+        assert_eq!(pieces.first().unwrap().0, 0);
+        assert_eq!(pieces.last().unwrap().1, 60 * step);
+        assert!(CLOUD_MERGE_GAP_SAMPLES < CLOUD_PIECE_SAMPLES);
+    }
+
+    #[test]
+    fn long_window_pieces_become_paragraph_segments() {
+        use super::{segments_from_pieces, TimedText, TranscriptSource};
+        let p = |s: u64, e: u64, t: &str| TimedText {
+            start_ms: s,
+            end_ms: e,
+            text: t.to_string(),
+        };
+        let pieces = vec![
+            p(0, 10_000, "Bir."),
+            p(11_000, 24_000, "İki."),
+            p(25_000, 40_000, "Üç."),
+            p(41_000, 45_000, "Dört."),
+        ];
+        let segs = segments_from_pieces(pieces, TranscriptSource::System);
+        assert_eq!(segs.len(), 2);
+        assert_eq!(segs[0].text, "Bir. İki.");
+        assert_eq!((segs[0].timestamp_ms, segs[0].end_ms), (0, Some(24_000)));
+        assert_eq!(segs[1].text, "Üç. Dört.");
+        assert_eq!(segs[1].pieces.len(), 2);
+        assert!(segments_from_pieces(Vec::new(), TranscriptSource::Mic).is_empty());
     }
 
     #[cfg(meeting_capture)]
@@ -1032,6 +1133,8 @@ mod tests {
             source: TranscriptSource::Mic,
             translation: None,
             speaker: None,
+            end_ms: None,
+            pieces: Vec::new(),
         });
         assert_eq!(result.total_failure(), None, "a partial transcript is kept");
     }

@@ -808,7 +808,7 @@
       "liveWaiting": "يمكنك طرح الأسئلة بمجرد تفريغ الكلمات الأولى."
     },
     "signal": "الإشارة",
-    "speakerYou": "You",
+    "speakerYou": "أنت",
     "speakerOthers": "Others",
     "finalizing": "Finalizing transcript…",
     "livePreview": "Live preview",
@@ -895,6 +895,7 @@
       "stage": {
         "decoding": "Reading audio",
         "transcribing": "Transcribing",
+        "speakers": "جارٍ تمييز المتحدثين",
         "summarizing": "Writing title and summary"
       },
       "failed": "تعذّر تفريغ التسجيل: {{error}}"
@@ -916,8 +917,18 @@
     },
     "transcriptionFailed": "فشل التفريغ النصي، لذا لا يحتوي هذا الاجتماع على نص. تم حفظ الصوت والاحتفاظ بالتسجيل. السبب: {{error}}",
     "liveTranslateTargetLabel": "الترجمة إلى",
-    "geminiDiarizeToggle": "تمييز المتحدثين",
-    "geminiDiarizeDescription": "وسم كل سطر باسم قائله. له الأولوية على خيار التنقيح أدناه، ويُتخطّى تلقائيًا في التسجيلات التي تزيد على 30 دقيقة لأن الـ API لا يستطيع نسبة الكلام فيها.",
+    "identifySpeakers": {
+      "title": "تمييز المتحدثين",
+      "description": "يوسم كلام المشاركين الآخرين باسم قائله (المتحدث 1، المتحدث 2…). يعمل على هذا الجهاز؛ وإذا كان Gemini نموذج الاجتماعات فإن Gemini يتولى ذلك.",
+      "downloading": "جارٍ تنزيل نموذج المتحدثين ({{percent}}%)…",
+      "failed": "تعذّر تنزيل نموذج المتحدثين: {{error}}"
+    },
+    "speakerLabel": "المتحدث {{n}}",
+    "speakerFilter": {
+      "all": "الجميع",
+      "label": "الاستماع إلى متحدث واحد",
+      "hint": "تشغيل مقاطع هذا المتحدث فقط"
+    },
     "geminiSmartToggle": "تنقيح النص المفرَّغ",
     "geminiSmartDescription": "حذف كلمات الحشو والبدايات المتعثرة وتطبيق التنسيق بدلًا من تفريغ كل صوت حرفيًا. يُتجاهل عند تفعيل تمييز المتحدثين — لا يستطيع Gemini القيام بالأمرين معًا.",
     "liveModeLabel": "أثناء الاجتماع",

@@ -204,6 +204,18 @@ impl MeetingManager {
             }
             if result.has_text() {
                 final_segments = result.segments;
+                if let Some(system) = buffers.system.as_deref() {
+                    if let Ok(mut audio) =
+                        super::buffers::AudioSource::open(std::path::Path::new(system))
+                    {
+                        (final_segments, _) = self.label_speakers(
+                            final_segments,
+                            super::manager::TranscriptSource::System,
+                            &mut audio,
+                            &mut |_| true,
+                        );
+                    }
+                }
                 final_transcript = join_segments(&final_segments);
             }
         }
@@ -507,6 +519,18 @@ impl MeetingManager {
         }
         let mut segments = result.segments;
         segments.sort_by_key(|s| s.timestamp_ms);
+        let (segments, _) = self.label_speakers(
+            segments,
+            TranscriptSource::System,
+            &mut AudioSource::Memory(audio),
+            &mut |p| {
+                self.report_import(file_name, MeetingImportStage::Speakers, Some(p));
+                !cancel.load(Ordering::SeqCst)
+            },
+        );
+        if cancel.load(Ordering::SeqCst) {
+            return Err(super::import::CANCELLED.to_string());
+        }
         Ok(segments)
     }
 

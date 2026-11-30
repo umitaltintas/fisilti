@@ -232,6 +232,13 @@ fn initialize_core_logic(app_handle: &AppHandle) -> bool {
         std::thread::spawn(move || manager.convert_wav_audio_to_mp3());
     }
 
+    // The on-device speaker model behind "Identify speakers" (on by default);
+    // fetched once, in the background, so the first meeting already has it.
+    #[cfg(meeting_capture)]
+    if settings::get_settings(app_handle).meeting_identify_speakers {
+        meeting::speaker_model::ensure_in_background(app_handle);
+    }
+
     // Apply accelerator preferences before any model loads
     managers::transcription::apply_accelerator_settings(app_handle);
 
@@ -454,7 +461,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             shortcut::change_meeting_auto_detect_setting,
             shortcut::change_meeting_live_mode_setting,
             shortcut::change_meeting_live_translate_target_setting,
-            shortcut::change_meeting_gemini_diarize_setting,
+            shortcut::change_meeting_identify_speakers_setting,
             shortcut::change_meeting_gemini_smart_setting,
             shortcut::change_meeting_subtitles_setting,
             shortcut::change_meeting_language_setting,
@@ -548,6 +555,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             commands::audio::is_recording,
             commands::audio::capture_system_audio_test,
             commands::audio::capture_mixed_audio_test,
+            meeting::speaker_model::get_speaker_model_status,
+            meeting::speaker_model::download_speaker_model,
             commands::meeting::start_meeting,
             commands::meeting::stop_meeting,
             commands::meeting::get_meeting_transcript,

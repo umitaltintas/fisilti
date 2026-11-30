@@ -6,8 +6,9 @@
 # logprob_thold) that the published `WhisperInferenceParams` does not expose (verified
 # up to and including the latest 0.3.11). The only local change vs. upstream 0.3.2 is in
 # `src/whisper_cpp/mod.rs`: five additional Option<> fields on `WhisperInferenceParams`
-# plumbed to the matching `whisper_rs::FullParams` setters. Everything else is byte-for-byte
-# upstream 0.3.2. whisper-rs is pinned to the SAME 0.16.0 version + features Handy already
+# plumbed to the matching `whisper_rs::FullParams` setters. Fisilti also adds `src/diarize/`
+# (speaker diarization over an ONNX speaker-embedding model, behind the `onnx` feature).
+# Everything else is byte-for-byte upstream 0.3.2. whisper-rs is pinned to the SAME 0.16.0 version + features Handy already
 # used, so there is no duplicate / incompatible whisper.cpp build.
 #
 # Examples/tests/samples from upstream are intentionally omitted (Handy never builds them);

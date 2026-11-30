@@ -808,7 +808,7 @@
       "liveWaiting": "Potrai fare domande appena le prime parole saranno trascritte."
     },
     "signal": "Segnale",
-    "speakerYou": "You",
+    "speakerYou": "Tu",
     "speakerOthers": "Others",
     "finalizing": "Finalizing transcript…",
     "livePreview": "Live preview",
@@ -895,6 +895,7 @@
       "stage": {
         "decoding": "Reading audio",
         "transcribing": "Transcribing",
+        "speakers": "Riconoscimento di chi parla",
         "summarizing": "Writing title and summary"
       },
       "failed": "Impossibile trascrivere la registrazione: {{error}}"
@@ -916,8 +917,18 @@
     },
     "transcriptionFailed": "La trascrizione non è riuscita, quindi questa riunione non contiene testo. L’audio è stato salvato e la registrazione conservata. Motivo: {{error}}",
     "liveTranslateTargetLabel": "Traduci in",
-    "geminiDiarizeToggle": "Identifica i singoli interlocutori",
-    "geminiDiarizeDescription": "Indica chi ha detto ogni riga. Ha la precedenza sull’opzione di pulizia qui sotto e viene saltata automaticamente per le registrazioni più lunghe di 30 minuti, che l’API non riesce ad attribuire.",
+    "identifySpeakers": {
+      "title": "Riconosci chi parla",
+      "description": "Indica chi ha detto cosa tra gli altri partecipanti (Persona 1, Persona 2…). Funziona su questo dispositivo; se il modello delle riunioni è Gemini, se ne occupa Gemini.",
+      "downloading": "Download del modello delle voci ({{percent}}%)…",
+      "failed": "Impossibile scaricare il modello delle voci: {{error}}"
+    },
+    "speakerLabel": "Persona {{n}}",
+    "speakerFilter": {
+      "all": "Tutti",
+      "label": "Ascolta una persona",
+      "hint": "Riproduci solo le parti di questa persona"
+    },
     "geminiSmartToggle": "Pulisci la trascrizione",
     "geminiSmartDescription": "Rimuove intercalari e false partenze e applica la formattazione, invece di trascrivere ogni suono parola per parola. Ignorata se l’identificazione degli interlocutori è attiva: Gemini non può fare entrambe le cose insieme.",
     "liveModeLabel": "Durante la riunione",

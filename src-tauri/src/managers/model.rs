@@ -117,7 +117,29 @@ pub struct DownloadProgress {
 /// working for anyone who has them) but are not listed: most of them are
 /// English-only or weak on Turkish, and a long list made the good options hard
 /// to find.
-const CURATED_MODEL_IDS: &[&str] = &["large", "turbo", GEMINI_MODEL_ID, GEMINI_LIVE_MODEL_ID];
+///
+/// The two OpenRouter ASR entries won a 29-model comparison on a 14-minute
+/// Turkish TEDx talk against its human subtitles (Nov 2026): Gemini 3.5
+/// Transcribe was the most accurate (4.3 % WER, ~$0.35/h), MAI-Transcribe 2
+/// nearly as good (5.1 %) at a third of the price (~$0.10/h) and among the
+/// fastest (14 min of audio in ~6 s). Hosted Whisper large-v3 scored 8.0 %,
+/// Nemotron 3.5 Transcribe 12–13.5 %.
+const CURATED_MODEL_IDS: &[&str] = &[
+    "large",
+    "turbo",
+    GEMINI_MODEL_ID,
+    GEMINI_LIVE_MODEL_ID,
+    MAI_TRANSCRIBE_MODEL_ID,
+    GEMINI_TRANSCRIBE_OPENROUTER_MODEL_ID,
+];
+
+/// Catalogue id of NVIDIA Nemotron 3.5 Transcribe (OpenRouter ASR).
+pub const NEMOTRON_TRANSCRIBE_MODEL_ID: &str = "openrouter-asr-nemotron-transcribe";
+/// Catalogue id of Microsoft MAI-Transcribe 2 (OpenRouter ASR).
+pub const MAI_TRANSCRIBE_MODEL_ID: &str = "openrouter-asr-mai-transcribe-2";
+/// Catalogue id of Google Gemini 3.5 Transcribe through OpenRouter's ASR
+/// endpoint (not the direct-to-Google Gemini engine).
+pub const GEMINI_TRANSCRIBE_OPENROUTER_MODEL_ID: &str = "openrouter-asr-gemini-3.5-transcribe";
 
 /// Drop every catalogue entry that is not curated, custom, in use (`in_use`
 /// ids) or already on disk (`on_disk`).
@@ -405,6 +427,95 @@ impl ModelManager {
                 engine_type: EngineType::OpenRouterAsr,
                 accuracy_score: 0.85,
                 speed_score: 0.6,
+                supports_translation: false,
+                is_recommended: false,
+                supported_languages: whisper_languages.clone(),
+                supports_language_selection: true,
+                is_custom: false,
+            },
+        );
+
+        // Microsoft MAI-Transcribe 2: 5.1 % WER on the Turkish TEDx test,
+        // ~$0.10 per audio hour, among the fastest. Word timestamps,
+        // keyterms and server-side diarization on OpenRouter.
+        available_models.insert(
+            MAI_TRANSCRIBE_MODEL_ID.to_string(),
+            ModelInfo {
+                id: MAI_TRANSCRIBE_MODEL_ID.to_string(),
+                name: "MAI-Transcribe 2 (Cloud)".to_string(),
+                description:
+                    "Microsoft's speech model via OpenRouter. Accurate on Turkish, very fast, cheap. Needs an API key."
+                        .to_string(),
+                filename: "microsoft/mai-transcribe-2".to_string(),
+                url: None,
+                sha256: None,
+                size_mb: 0,
+                is_downloaded: true,
+                is_downloading: false,
+                partial_size: 0,
+                is_directory: false,
+                engine_type: EngineType::OpenRouterAsr,
+                accuracy_score: 0.95,
+                speed_score: 0.9,
+                supports_translation: false,
+                is_recommended: false,
+                supported_languages: whisper_languages.clone(),
+                supports_language_selection: true,
+                is_custom: false,
+            },
+        );
+
+        // Google Gemini 3.5 Transcribe through OpenRouter: the most accurate
+        // on the Turkish TEDx test (4.3 % WER), ~$0.35 per audio hour.
+        available_models.insert(
+            GEMINI_TRANSCRIBE_OPENROUTER_MODEL_ID.to_string(),
+            ModelInfo {
+                id: GEMINI_TRANSCRIBE_OPENROUTER_MODEL_ID.to_string(),
+                name: "Gemini 3.5 Transcribe (Cloud)".to_string(),
+                description:
+                    "Google's speech model via OpenRouter. The most accurate on Turkish. Needs an API key."
+                        .to_string(),
+                filename: "google/gemini-3.5-transcribe".to_string(),
+                url: None,
+                sha256: None,
+                size_mb: 0,
+                is_downloaded: true,
+                is_downloading: false,
+                partial_size: 0,
+                is_directory: false,
+                engine_type: EngineType::OpenRouterAsr,
+                accuracy_score: 0.97,
+                speed_score: 0.75,
+                supports_translation: false,
+                is_recommended: false,
+                supported_languages: whisper_languages.clone(),
+                supports_language_selection: true,
+                is_custom: false,
+            },
+        );
+
+        // NVIDIA Nemotron 3.5 Transcribe (34B MoE, ~4B active), ~$0.06–0.12
+        // per audio hour. Weaker on Turkish than its FLEURS score (6.8 %)
+        // suggests: 12–13.5 % WER against the human subtitles of a 14-minute
+        // TEDx talk, behind hosted Whisper large-v3 (8 %).
+        available_models.insert(
+            NEMOTRON_TRANSCRIBE_MODEL_ID.to_string(),
+            ModelInfo {
+                id: NEMOTRON_TRANSCRIBE_MODEL_ID.to_string(),
+                name: "Nemotron 3.5 Transcribe (Cloud)".to_string(),
+                description: "NVIDIA's speech model via OpenRouter. Cheap. Needs an API key."
+                    .to_string(),
+                filename: "nvidia/nemotron-3.5-transcribe".to_string(),
+                url: None,
+                sha256: None,
+                size_mb: 0,
+                is_downloaded: true,
+                is_downloading: false,
+                partial_size: 0,
+                is_directory: false,
+                engine_type: EngineType::OpenRouterAsr,
+                accuracy_score: 0.95,
+                speed_score: 0.8,
                 supports_translation: false,
                 is_recommended: false,
                 supported_languages: whisper_languages.clone(),
@@ -1014,7 +1125,6 @@ impl ModelManager {
             let in_use = [
                 settings.selected_model.as_str(),
                 settings.meeting_selected_model.as_str(),
-                settings.meeting_final_model.as_str(),
             ];
             prune_catalog(&mut available_models, &in_use, |m| {
                 !m.engine_type.is_cloud() && models_dir.join(&m.filename).exists()

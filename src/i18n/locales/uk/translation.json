@@ -808,7 +808,7 @@
       "liveWaiting": "Ставити запитання можна, щойно буде розшифровано перші слова."
     },
     "signal": "Сигнал",
-    "speakerYou": "You",
+    "speakerYou": "Ви",
     "speakerOthers": "Others",
     "finalizing": "Finalizing transcript…",
     "livePreview": "Live preview",
@@ -895,6 +895,7 @@
       "stage": {
         "decoding": "Reading audio",
         "transcribing": "Transcribing",
+        "speakers": "Визначення мовців",
         "summarizing": "Writing title and summary"
       },
       "failed": "Не вдалося транскрибувати запис: {{error}}"
@@ -916,8 +917,18 @@
     },
     "transcriptionFailed": "Транскрипція не вдалася, тому ця зустріч не має тексту. Аудіо збережено, запис не видалено. Причина: {{error}}",
     "liveTranslateTargetLabel": "Перекладати на",
-    "geminiDiarizeToggle": "Розрізняти окремих мовців",
-    "geminiDiarizeDescription": "Позначати кожен рядок тим, хто його сказав. Має пріоритет над параметром очищення нижче й автоматично пропускається для записів, довших за 30 хвилин, для яких API не може визначити мовців.",
+    "identifySpeakers": {
+      "title": "Розрізняти мовців",
+      "description": "Позначає, хто з інших учасників що сказав (Мовець 1, Мовець 2…). Працює на цьому пристрої; якщо модель зустрічей — Gemini, це робить Gemini.",
+      "downloading": "Завантаження моделі мовців ({{percent}}%)…",
+      "failed": "Не вдалося завантажити модель мовців: {{error}}"
+    },
+    "speakerLabel": "Мовець {{n}}",
+    "speakerFilter": {
+      "all": "Усі",
+      "label": "Слухати одного мовця",
+      "hint": "Відтворювати лише фрагменти цього мовця"
+    },
     "geminiSmartToggle": "Очищати транскрипт",
     "geminiSmartDescription": "Прибирати слова-паразити й обірвані фрази та застосовувати форматування замість дослівного запису кожного звуку. Ігнорується, коли ввімкнено розрізнення мовців — Gemini не може робити обидва одночасно.",
     "liveModeLabel": "Під час зустрічі",

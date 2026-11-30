@@ -808,7 +808,7 @@
       "liveWaiting": "Vous pourrez poser des questions dès que les premiers mots seront transcrits."
     },
     "signal": "Signal",
-    "speakerYou": "You",
+    "speakerYou": "Vous",
     "speakerOthers": "Others",
     "finalizing": "Finalizing transcript…",
     "livePreview": "Live preview",
@@ -895,6 +895,7 @@
       "stage": {
         "decoding": "Reading audio",
         "transcribing": "Transcribing",
+        "speakers": "Identification des intervenants",
         "summarizing": "Writing title and summary"
       },
       "failed": "Impossible de transcrire l’enregistrement : {{error}}"
@@ -916,8 +917,18 @@
     },
     "transcriptionFailed": "La transcription a échoué, cette réunion ne contient donc aucun texte. L’audio a été enregistré et l’enregistrement conservé. Raison : {{error}}",
     "liveTranslateTargetLabel": "Traduire en",
-    "geminiDiarizeToggle": "Identifier chaque intervenant",
-    "geminiDiarizeDescription": "Indique qui a dit chaque ligne. Prioritaire sur l’option de nettoyage ci-dessous, et ignoré automatiquement pour les enregistrements de plus de 30 minutes, que l’API ne peut pas attribuer.",
+    "identifySpeakers": {
+      "title": "Identifier les intervenants",
+      "description": "Indique qui a dit quoi parmi les autres participants (Intervenant 1, Intervenant 2…). Fonctionne sur cet appareil ; si Gemini est le modèle des réunions, c’est Gemini qui s’en charge.",
+      "downloading": "Téléchargement du modèle d’intervenants ({{percent}} %)…",
+      "failed": "Impossible de télécharger le modèle d’intervenants : {{error}}"
+    },
+    "speakerLabel": "Intervenant {{n}}",
+    "speakerFilter": {
+      "all": "Tout le monde",
+      "label": "Écouter un intervenant",
+      "hint": "Lire uniquement les passages de cet intervenant"
+    },
     "geminiSmartToggle": "Nettoyer la transcription",
     "geminiSmartDescription": "Supprime les mots de remplissage et les faux départs et applique une mise en forme, au lieu de transcrire chaque son mot pour mot. Ignoré si l’identification des intervenants est activée — Gemini ne peut pas faire les deux à la fois.",
     "liveModeLabel": "Pendant la réunion",

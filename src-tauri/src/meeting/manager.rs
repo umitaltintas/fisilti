@@ -69,6 +69,25 @@ pub struct TranscriptSegment {
     /// attribution the local paths can offer.
     #[serde(default)]
     pub speaker: Option<String>,
+    /// Milliseconds since the session started at which this segment's audio
+    /// ends, when the path that produced it knows (`None` for older records
+    /// and paths without timing).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_ms: Option<u64>,
+    /// The engine's timed pieces of this segment (meeting clock), kept in
+    /// memory only: speaker labelling splits a segment at a speaker change
+    /// along them before the transcript is saved.
+    #[serde(skip)]
+    #[specta(skip)]
+    pub pieces: Vec<TimedText>,
+}
+
+/// One timed piece of a segment, on the meeting clock (ms since start).
+#[derive(Clone, Debug, PartialEq)]
+pub struct TimedText {
+    pub start_ms: u64,
+    pub end_ms: u64,
+    pub text: String,
 }
 
 /// Default source for segments deserialized from older records that predate the
@@ -127,6 +146,8 @@ pub struct MeetingAudioLevel {
 pub enum MeetingImportStage {
     Decoding,
     Transcribing,
+    /// Telling the speakers apart (on-device speaker labels).
+    Speakers,
     Summarizing,
 }
 
@@ -558,6 +579,11 @@ impl MeetingManager {
         #[cfg(meeting_capture)]
         self.finalize_session(&session);
 
+        // Speaker labels for the other participants, while the system
+        // buffer still exists (save_session_audio removes it).
+        #[cfg(meeting_capture)]
+        self.label_session_speakers(&session);
+
         // Persist. Failures are logged, never propagated, so a stop always
         // succeeds and returns the transcript.
         self.persist_session(&session);
@@ -734,6 +760,44 @@ impl MeetingManager {
         }
         #[cfg(not(meeting_capture))]
         let _ = id;
+    }
+
+    /// Label the session's "others" segments by speaker from its system
+    /// buffer (see [`Self::label_speakers`]), reporting it as finalizing.
+    #[cfg(meeting_capture)]
+    fn label_session_speakers(&self, session: &Session) {
+        let Some(buffers) = session.buffers() else {
+            return;
+        };
+        let segments = session.transcript().segments().to_vec();
+        if !segments
+            .iter()
+            .any(|s| s.source == TranscriptSource::System)
+        {
+            return;
+        }
+        let mut audio = match super::buffers::AudioSource::open(&buffers.system) {
+            Ok(a) => a,
+            Err(e) => {
+                log::warn!("meeting diarize: cannot read the system buffer: {e}");
+                return;
+            }
+        };
+        self.emit_finalizing(true);
+        let before = segments.len();
+        let (mut labelled, identified) =
+            self.label_speakers(segments, TranscriptSource::System, &mut audio, &mut |_| {
+                true
+            });
+        self.emit_finalizing(false);
+        // On headphones the mic carries only the user, so "you" can be named
+        // too (on speakers it also hears the remote side).
+        if identified && session.headphones.load(Ordering::SeqCst) {
+            labelled = super::diarize::label_you_and_other(labelled);
+        }
+        if labelled.iter().any(|s| s.speaker.is_some()) || labelled.len() != before {
+            self.replace_transcript(session, labelled);
+        }
     }
 
     /// Save the playback audio of the meeting `persist_session` saved, then
@@ -1031,16 +1095,26 @@ impl MeetingManager {
         timestamp_ms: u64,
         source: TranscriptSource,
     ) {
-        if text.trim().is_empty() {
+        self.push_segment(
+            session,
+            TranscriptSegment {
+                text,
+                timestamp_ms,
+                source,
+                translation,
+                speaker,
+                end_ms: None,
+                pieces: Vec::new(),
+            },
+        );
+    }
+
+    /// Append `segment` to `session` and emit `"meeting-transcript-update"`
+    /// (see [`Self::push_segment_with`]). Empty text is ignored.
+    pub(super) fn push_segment(&self, session: &Session, segment: TranscriptSegment) {
+        if segment.text.trim().is_empty() {
             return;
         }
-        let segment = TranscriptSegment {
-            text,
-            timestamp_ms,
-            source,
-            translation,
-            speaker,
-        };
         let full = {
             let mut transcript = session.transcript();
             transcript.push(segment.clone());

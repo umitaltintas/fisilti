@@ -808,7 +808,7 @@
       "liveWaiting": "Você poderá perguntar assim que as primeiras palavras forem transcritas."
     },
     "signal": "Sinal",
-    "speakerYou": "You",
+    "speakerYou": "Você",
     "speakerOthers": "Others",
     "finalizing": "Finalizing transcript…",
     "livePreview": "Live preview",
@@ -895,6 +895,7 @@
       "stage": {
         "decoding": "Reading audio",
         "transcribing": "Transcribing",
+        "speakers": "A identificar quem fala",
         "summarizing": "Writing title and summary"
       },
       "failed": "Não foi possível transcrever a gravação: {{error}}"
@@ -916,8 +917,18 @@
     },
     "transcriptionFailed": "A transcrição falhou, então esta reunião não tem texto. O áudio foi salvo e a gravação foi mantida. Motivo: {{error}}",
     "liveTranslateTargetLabel": "Traduzir para",
-    "geminiDiarizeToggle": "Identificar cada participante",
-    "geminiDiarizeDescription": "Indica quem disse cada linha. Tem prioridade sobre a opção de limpeza abaixo e é ignorado automaticamente em gravações com mais de 30 minutos, que a API não consegue atribuir.",
+    "identifySpeakers": {
+      "title": "Identificar quem fala",
+      "description": "Indica quem disse o quê entre os outros participantes (Pessoa 1, Pessoa 2…). Funciona neste dispositivo; se o Gemini for o modelo das reuniões, é o Gemini que faz isso.",
+      "downloading": "A transferir o modelo de vozes ({{percent}}%)…",
+      "failed": "Não foi possível transferir o modelo de vozes: {{error}}"
+    },
+    "speakerLabel": "Pessoa {{n}}",
+    "speakerFilter": {
+      "all": "Todos",
+      "label": "Ouvir uma pessoa",
+      "hint": "Reproduzir só as partes desta pessoa"
+    },
     "geminiSmartToggle": "Limpar a transcrição",
     "geminiSmartDescription": "Remove palavras de preenchimento e falsos começos e aplica formatação, em vez de transcrever cada som literalmente. Ignorado quando a identificação de participantes está ativada — o Gemini não consegue fazer as duas coisas ao mesmo tempo.",
     "liveModeLabel": "Durante a reunião",

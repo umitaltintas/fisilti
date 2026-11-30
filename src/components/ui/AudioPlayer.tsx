@@ -25,6 +25,11 @@ interface AudioPlayerProps {
 export interface AudioPlayerHandle {
   /** Jump to `seconds` and play, loading the audio first if needed. */
   playFrom: (seconds: number) => Promise<void>;
+  /** Current playback position (seconds); 0 before anything is loaded. */
+  currentTime: () => number;
+  /** Whether audio is playing right now. */
+  isPlaying: () => boolean;
+  pause: () => void;
 }
 
 function AudioPlayerImpl(
@@ -249,6 +254,12 @@ function AudioPlayerImpl(
         console.error("Playback failed:", error);
       }
     },
+    currentTime: () => audioRef.current?.currentTime ?? 0,
+    isPlaying: () => {
+      const audio = audioRef.current;
+      return !!audio && !audio.paused && !audio.ended;
+    },
+    pause: () => audioRef.current?.pause(),
   }));
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {

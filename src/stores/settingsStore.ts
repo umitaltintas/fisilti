@@ -235,8 +235,8 @@ const settingUpdaters: {
     commands.changeMeetingLiveModeSetting(value as string),
   meeting_live_translate_target: (value) =>
     commands.changeMeetingLiveTranslateTargetSetting(value as string),
-  meeting_gemini_diarize: (value) =>
-    commands.changeMeetingGeminiDiarizeSetting(value as boolean),
+  meeting_identify_speakers: (value) =>
+    commands.changeMeetingIdentifySpeakersSetting(value as boolean),
   meeting_gemini_smart: (value) =>
     commands.changeMeetingGeminiSmartSetting(value as boolean),
   meeting_subtitles: (value) =>

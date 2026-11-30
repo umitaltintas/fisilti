@@ -124,6 +124,25 @@ struct MeetingTranscribeOpts {
     audio_ctx: Option<i32>,
     /// Greedy decoding instead of beam search.
     greedy: bool,
+    /// Also return the engine's timed pieces ([`Transcribed::pieces`]).
+    want_pieces: bool,
+}
+
+/// A transcription, with the engine's timed pieces when they were asked for
+/// and the engine reports them (Whisper and Parakeet segments). Piece texts
+/// went through the same cleanup as `text`.
+#[derive(Clone, Debug, Default)]
+pub struct Transcribed {
+    pub text: String,
+    pub pieces: Vec<TimedPiece>,
+}
+
+/// One engine segment, timed in seconds from the start of the audio.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TimedPiece {
+    pub start_secs: f32,
+    pub end_secs: f32,
+    pub text: String,
 }
 
 /// Encoder context for `samples` of 16 kHz audio: whisper uses 50 positions
@@ -163,6 +182,7 @@ impl MeetingTranscribeOpts {
             model_override: Some(settings.meeting_model_id().to_string()),
             audio_ctx: None,
             greedy: false,
+            want_pieces: false,
         }
     }
 
@@ -815,7 +835,7 @@ impl TranscriptionManager {
                 }
             }
         }
-        self.transcribe_with_opts(audio, opts)
+        self.transcribe_with_opts(audio, opts).map(|t| t.text)
     }
 
     /// Meeting-mode transcription, used for live segments and finalize windows
@@ -825,10 +845,16 @@ impl TranscriptionManager {
     /// (`no_context`) because every call is an independent slice and carried
     /// context could propagate a hallucination forward. Only the Whisper
     /// engine honours these knobs. ADDITIVE; dictation unaffected.
+    ///
+    /// Also returns the engine's timed pieces (Whisper / Parakeet segments):
+    /// speaker labelling splits a segment along them where the speaker
+    /// changes.
     #[cfg(meeting_capture)]
-    pub fn transcribe_meeting_finalize(&self, audio: Vec<f32>) -> Result<String> {
+    pub fn transcribe_meeting_timed(&self, audio: Vec<f32>) -> Result<Transcribed> {
         let settings = get_settings(&self.app_handle);
-        self.transcribe_with_opts(audio, MeetingTranscribeOpts::meeting(&settings))
+        let mut opts = MeetingTranscribeOpts::meeting(&settings);
+        opts.want_pieces = true;
+        self.transcribe_with_opts(audio, opts)
     }
 
     /// Fast, rough meeting transcription of an utterance still in progress,
@@ -838,7 +864,7 @@ impl TranscriptionManager {
     pub fn transcribe_meeting_partial(&self, audio: Vec<f32>) -> Result<String> {
         let settings = get_settings(&self.app_handle);
         let opts = MeetingTranscribeOpts::meeting_partial(&settings, audio.len());
-        self.transcribe_with_opts(audio, opts)
+        self.transcribe_with_opts(audio, opts).map(|t| t.text)
     }
 
     /// Cloud (OpenRouter) transcription path. Encodes the audio and sends it to
@@ -846,6 +872,8 @@ impl TranscriptionManager {
     /// post-processing provider settings (one key for cloud transcription and
     /// post-processing). Returns the raw transcript; custom-word correction and
     /// filler filtering are applied by the caller, same as the local path.
+    /// `want_segments` also asks for timed segments (meeting windows, for
+    /// speaker labelling) from models that report them.
     fn transcribe_via_cloud(
         &self,
         audio: &[f32],
@@ -853,7 +881,8 @@ impl TranscriptionManager {
         settings: &crate::settings::AppSettings,
         slug: &str,
         asr_mode: bool,
-    ) -> Result<String> {
+        want_segments: bool,
+    ) -> Result<crate::managers::cloud_transcription::CloudTranscript> {
         if slug.trim().is_empty() {
             return Err(anyhow::anyhow!(
                 "No OpenRouter model selected. Enter a model name in Settings → Models."
@@ -892,6 +921,7 @@ impl TranscriptionManager {
             settings.translate_to_english,
             &settings.custom_words,
             mode,
+            want_segments,
         )
     }
 
@@ -959,7 +989,11 @@ impl TranscriptionManager {
             .to_string())
     }
 
-    fn transcribe_with_opts(&self, audio: Vec<f32>, opts: MeetingTranscribeOpts) -> Result<String> {
+    fn transcribe_with_opts(
+        &self,
+        audio: Vec<f32>,
+        opts: MeetingTranscribeOpts,
+    ) -> Result<Transcribed> {
         #[cfg(debug_assertions)]
         if std::env::var("FISILTI_FORCE_TRANSCRIPTION_FAILURE").is_ok() {
             return Err(anyhow::anyhow!(
@@ -977,7 +1011,7 @@ impl TranscriptionManager {
         if audio.is_empty() {
             debug!("Empty audio vector");
             self.maybe_unload_immediately("empty audio");
-            return Ok(String::new());
+            return Ok(Transcribed::default());
         }
 
         // Get current settings for configuration
@@ -1065,6 +1099,9 @@ impl TranscriptionManager {
         // prevent engine panics from poisoning the mutex (which would make the
         // app hang indefinitely on subsequent operations).
         let mut ran_whisper = false;
+        // Engine-reported timed pieces (seconds into `audio`). Among cloud
+        // paths only OpenRouter ASR models with segment timestamps report them.
+        let mut raw_pieces: Vec<(f32, f32, String)> = Vec::new();
         let result_text: String = if is_cloud {
             // Preset cloud models carry their OpenRouter slug in `filename`. The
             // "Custom OpenRouter model" entry has an empty filename, so its slug
@@ -1101,7 +1138,16 @@ impl TranscriptionManager {
                 let asr_mode = selected_model_info.as_ref().map_or(false, |m| {
                     matches!(m.engine_type, EngineType::OpenRouterAsr)
                 });
-                self.transcribe_via_cloud(&audio, &validated_language, &settings, &slug, asr_mode)?
+                let out = self.transcribe_via_cloud(
+                    &audio,
+                    &validated_language,
+                    &settings,
+                    &slug,
+                    asr_mode,
+                    opts.want_pieces,
+                )?;
+                raw_pieces = out.segments;
+                out.text
             }
         } else {
             let result = {
@@ -1296,6 +1342,12 @@ impl TranscriptionManager {
                     }
                 }
             };
+            raw_pieces = result
+                .segments
+                .unwrap_or_default()
+                .into_iter()
+                .map(|seg| (seg.start, seg.end, seg.text))
+                .collect();
             result.text
         };
 
@@ -1303,22 +1355,40 @@ impl TranscriptionManager {
         // engine that actually ran was Whisper, since custom words were already
         // passed as its initial_prompt. (Reading `selected_model` here was
         // wrong for meetings and for dictation during a meeting.)
-        let corrected_result = if !settings.custom_words.is_empty() && !ran_whisper {
-            apply_custom_words(
-                &result_text,
-                &settings.custom_words,
-                settings.word_correction_threshold,
+        let clean = |text: &str| -> String {
+            let corrected = if !settings.custom_words.is_empty() && !ran_whisper {
+                apply_custom_words(
+                    text,
+                    &settings.custom_words,
+                    settings.word_correction_threshold,
+                )
+            } else {
+                text.to_string()
+            };
+            // Filter out filler words and hallucinations
+            filter_transcription_output(
+                &corrected,
+                &settings.app_language,
+                &settings.custom_filler_words,
             )
-        } else {
-            result_text
         };
-
-        // Filter out filler words and hallucinations
-        let filtered_result = filter_transcription_output(
-            &corrected_result,
-            &settings.app_language,
-            &settings.custom_filler_words,
-        );
+        let filtered_result = clean(&result_text);
+        // The same cleanup per piece, so piece texts read like the whole.
+        let pieces: Vec<TimedPiece> = if opts.want_pieces {
+            raw_pieces
+                .iter()
+                .filter_map(|(start, end, text)| {
+                    let text = clean(text);
+                    (!text.trim().is_empty()).then(|| TimedPiece {
+                        start_secs: *start,
+                        end_secs: *end,
+                        text: text.trim().to_string(),
+                    })
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
 
         let et = std::time::Instant::now();
         let translation_note = if settings.translate_to_english {
@@ -1342,7 +1412,10 @@ impl TranscriptionManager {
 
         self.maybe_unload_immediately("transcription");
 
-        Ok(final_result)
+        Ok(Transcribed {
+            text: final_result,
+            pieces,
+        })
     }
 }
 

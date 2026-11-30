@@ -96,6 +96,8 @@ pub use error::TranscribeError;
 
 #[cfg(feature = "audio-features")]
 pub mod decode;
+#[cfg(feature = "onnx")]
+pub mod diarize;
 #[cfg(feature = "audio-features")]
 pub mod features;
 #[cfg(feature = "onnx")]

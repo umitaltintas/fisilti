@@ -917,13 +917,20 @@ pub fn change_meeting_live_mode_setting(app: AppHandle, mode: String) -> Result<
 /// Meeting mode: run the on-stop finalize pass through Gemini batch
 /// transcription (speaker attribution) instead of local Whisper windows.
 
-/// Meeting mode: turn speaker attribution on or off for the Gemini finalize pass.
+/// Meeting mode: tell speakers apart. Turning it on fetches the on-device
+/// speaker model in the background when it is missing.
 #[tauri::command]
 #[specta::specta]
-pub fn change_meeting_gemini_diarize_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+pub fn change_meeting_identify_speakers_setting(
+    app: AppHandle,
+    enabled: bool,
+) -> Result<(), String> {
     settings::update_settings(&app, |settings| {
-        settings.meeting_gemini_diarize = enabled;
+        settings.meeting_identify_speakers = enabled;
     });
+    if enabled {
+        crate::meeting::speaker_model::ensure_in_background(&app);
+    }
     Ok(())
 }
 

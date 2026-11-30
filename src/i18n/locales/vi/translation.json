@@ -808,7 +808,7 @@
       "liveWaiting": "Bạn có thể đặt câu hỏi ngay khi những từ đầu tiên được chép lại."
     },
     "signal": "Tín hiệu",
-    "speakerYou": "You",
+    "speakerYou": "Bạn",
     "speakerOthers": "Others",
     "finalizing": "Finalizing transcript…",
     "livePreview": "Live preview",
@@ -895,6 +895,7 @@
       "stage": {
         "decoding": "Reading audio",
         "transcribing": "Transcribing",
+        "speakers": "Đang nhận diện người nói",
         "summarizing": "Writing title and summary"
       },
       "failed": "Không thể chép lời bản ghi âm: {{error}}"
@@ -916,8 +917,18 @@
     },
     "transcriptionFailed": "Chép lời thất bại nên cuộc họp này không có văn bản. Âm thanh đã được lưu và bản ghi âm vẫn được giữ lại. Lý do: {{error}}",
     "liveTranslateTargetLabel": "Dịch sang",
-    "geminiDiarizeToggle": "Nhận diện từng người nói",
-    "geminiDiarizeDescription": "Gắn nhãn người nói cho mỗi dòng. Được ưu tiên hơn tùy chọn làm gọn bên dưới, và tự động bỏ qua với bản ghi dài hơn 30 phút vì API không thể phân biệt người nói.",
+    "identifySpeakers": {
+      "title": "Nhận diện người nói",
+      "description": "Gắn nhãn ai đã nói gì trong số những người tham gia khác (Người nói 1, Người nói 2…). Chạy trên thiết bị này; khi mô hình cuộc họp là Gemini thì Gemini sẽ làm việc này.",
+      "downloading": "Đang tải mô hình người nói ({{percent}}%)…",
+      "failed": "Không thể tải mô hình người nói: {{error}}"
+    },
+    "speakerLabel": "Người nói {{n}}",
+    "speakerFilter": {
+      "all": "Tất cả",
+      "label": "Nghe riêng một người",
+      "hint": "Chỉ phát phần của người này"
+    },
     "geminiSmartToggle": "Làm gọn bản chép lời",
     "geminiSmartDescription": "Bỏ các từ đệm, câu nói vấp và áp dụng định dạng thay vì chép nguyên văn mọi âm thanh. Bị bỏ qua khi bật nhận diện người nói — Gemini không thể làm cả hai cùng lúc.",
     "liveModeLabel": "Trong khi họp",

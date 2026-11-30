@@ -748,6 +748,8 @@ Ayşe: Test ortamı perşembeye hazır olmalı, ben hallederim.";
             },
             translation: None,
             speaker: None,
+            end_ms: None,
+            pieces: Vec::new(),
         }
     }
 

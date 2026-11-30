@@ -44,7 +44,10 @@ import {
   formatMeetingDate,
   plainTranscriptText,
   segmentIndexAt,
+  speakerRanges,
+  speakersOf,
 } from "./shared";
+import { SpeakerFilter } from "./SpeakerFilter";
 import {
   MEETING_EVENTS,
   MEETING_IMPORT_CANCELLED,
@@ -308,9 +311,58 @@ export const MeetingDetail: React.FC<MeetingDetailProps> = ({
       setActiveSegment(segmentIndexAt(labeledSegments, seconds * 1000)),
     [labeledSegments],
   );
-  const handleSeek = useCallback((timestampMs: number) => {
-    void playerRef.current?.playFrom(timestampMs / 1000);
-  }, []);
+  // Listening to one speaker: the player plays only their parts of the
+  // recording, skipping everyone else's, and stops after their last line.
+  const speakers = useMemo(
+    () => speakersOf(labeledSegments),
+    [labeledSegments],
+  );
+  const [focusSpeaker, setFocusSpeaker] = useState<string | null>(null);
+  const focusRanges = useMemo(
+    () => (focusSpeaker ? speakerRanges(labeledSegments, focusSpeaker) : []),
+    [labeledSegments, focusSpeaker],
+  );
+  useEffect(() => {
+    // Another meeting, or a transcript without that speaker any more.
+    if (focusSpeaker && !speakers.some((s) => s.speaker === focusSpeaker)) {
+      setFocusSpeaker(null);
+    }
+  }, [speakers, focusSpeaker]);
+  useEffect(() => {
+    if (focusRanges.length === 0) return;
+    const timer = window.setInterval(() => {
+      const player = playerRef.current;
+      if (!player?.isPlaying()) return;
+      const ms = player.currentTime() * 1000;
+      if (focusRanges.some((r) => ms >= r.start - 150 && ms < r.end)) return;
+      const next = focusRanges.find((r) => r.start > ms);
+      if (next) void player.playFrom(next.start / 1000);
+      else player.pause();
+    }, 80);
+    return () => window.clearInterval(timer);
+  }, [focusRanges]);
+  const handleFocusSpeaker = useCallback(
+    (speaker: string | null) => {
+      setFocusSpeaker(speaker);
+      if (speaker) {
+        const first = speakerRanges(labeledSegments, speaker)[0];
+        if (first) void playerRef.current?.playFrom(first.start / 1000);
+      }
+    },
+    [labeledSegments],
+  );
+
+  const handleSeek = useCallback(
+    (timestampMs: number) => {
+      // Jumping to someone else's line means listening to everyone again.
+      const seg = labeledSegments.find((s) => s.timestamp_ms === timestampMs);
+      if (focusSpeaker && seg?.speaker?.trim() !== focusSpeaker) {
+        setFocusSpeaker(null);
+      }
+      void playerRef.current?.playFrom(timestampMs / 1000);
+    },
+    [labeledSegments, focusSpeaker],
+  );
 
   const loadAudio = useCallback(async () => {
     try {
@@ -851,6 +903,15 @@ export const MeetingDetail: React.FC<MeetingDetailProps> = ({
                         onTimeUpdate={handleTimeUpdate}
                         className="w-full"
                       />
+                      {speakers.length >= 2 && (
+                        <div className="mt-2 border-t border-line pt-2">
+                          <SpeakerFilter
+                            speakers={speakers}
+                            value={focusSpeaker}
+                            onChange={handleFocusSpeaker}
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -862,6 +923,7 @@ export const MeetingDetail: React.FC<MeetingDetailProps> = ({
                     segments={labeledSegments}
                     onSeek={hasAudio ? handleSeek : undefined}
                     activeIndex={activeSegment}
+                    focusSpeaker={focusSpeaker}
                   />
                 ) : hasTranscript ? (
                   <p className="text-[13px] leading-relaxed text-text whitespace-pre-wrap break-words select-text">

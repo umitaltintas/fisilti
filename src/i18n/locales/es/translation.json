@@ -808,7 +808,7 @@
       "liveWaiting": "Podrás preguntar en cuanto se transcriban las primeras palabras."
     },
     "signal": "Señal",
-    "speakerYou": "You",
+    "speakerYou": "Tú",
     "speakerOthers": "Others",
     "finalizing": "Finalizing transcript…",
     "livePreview": "Live preview",
@@ -895,6 +895,7 @@
       "stage": {
         "decoding": "Reading audio",
         "transcribing": "Transcribing",
+        "speakers": "Identificando a los hablantes",
         "summarizing": "Writing title and summary"
       },
       "failed": "No se pudo transcribir la grabación: {{error}}"
@@ -916,8 +917,18 @@
     },
     "transcriptionFailed": "La transcripción falló, así que esta reunión no tiene texto. El audio se guardó y se conservó la grabación. Motivo: {{error}}",
     "liveTranslateTargetLabel": "Traducir a",
-    "geminiDiarizeToggle": "Identificar a cada hablante",
-    "geminiDiarizeDescription": "Etiqueta cada línea con quién la dijo. Tiene prioridad sobre la opción de limpieza de abajo y se omite automáticamente en grabaciones de más de 30 minutos, que la API no puede atribuir.",
+    "identifySpeakers": {
+      "title": "Identificar a los hablantes",
+      "description": "Indica quién dijo cada cosa entre los demás participantes (Hablante 1, Hablante 2…). Funciona en este dispositivo; si Gemini es el modelo de reuniones, lo hace Gemini.",
+      "downloading": "Descargando el modelo de hablantes ({{percent}} %)…",
+      "failed": "No se pudo descargar el modelo de hablantes: {{error}}"
+    },
+    "speakerLabel": "Hablante {{n}}",
+    "speakerFilter": {
+      "all": "Todos",
+      "label": "Escuchar a una persona",
+      "hint": "Reproducir solo lo que dice esta persona"
+    },
     "geminiSmartToggle": "Limpiar la transcripción",
     "geminiSmartDescription": "Elimina muletillas y frases a medias y aplica formato, en lugar de transcribir cada sonido literalmente. Se ignora si la identificación de hablantes está activada: Gemini no puede hacer ambas cosas a la vez.",
     "liveModeLabel": "Durante la reunión",

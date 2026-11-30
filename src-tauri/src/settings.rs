@@ -494,12 +494,6 @@ pub struct AppSettings {
     /// Read through [`Self::meeting_model_id`], never directly.
     #[serde(default)]
     pub meeting_selected_model: String,
-    /// Meeting mode: the model used for the high-quality FINAL (on-stop)
-    /// re-transcription pass. Swapped in for finalize only, then the meeting
-    /// model is restored. Defaults to "turbo" (large-v3-turbo). The LIVE
-    /// preview path uses [`Self::meeting_model_id`].
-    #[serde(default = "default_meeting_final_model")]
-    pub meeting_final_model: String,
     /// Meeting mode: language for meeting transcription, or "auto" (the
     /// default) to detect it per segment. Live segments are cut at natural
     /// pauses, so each is usually one speaker in one language and per-segment
@@ -574,11 +568,13 @@ pub struct AppSettings {
     /// Batch transcription model id for the Gemini finalize pass.
     #[serde(default = "default_meeting_gemini_finalize_model")]
     pub meeting_gemini_finalize_model: String,
-    /// Ask the batch finalize pass to attribute speech to distinct speakers.
-    /// Automatically skipped for audio past the API's 30-minute diarization
-    /// limit.
-    #[serde(default = "default_true")]
-    pub meeting_gemini_diarize: bool,
+    /// Tell the other participants apart ("Speaker 1", "Speaker 2", …). With
+    /// Gemini as the meeting model the batch pass diarizes (up to the API's
+    /// 30-minute limit); otherwise, and past that limit, an on-device speaker
+    /// model labels the transcript (`meeting::diarize`). Stored as
+    /// `meeting_gemini_diarize` by builds that only had the Gemini path.
+    #[serde(default = "default_true", alias = "meeting_gemini_diarize")]
+    pub meeting_identify_speakers: bool,
     /// Ask Gemini to clean disfluencies and format the transcript ("smart"
     /// mode) rather than transcribe verbatim. Applies to both the batch
     /// finalize pass and live transcription.
@@ -660,10 +656,6 @@ pub struct MeetingSummaryTemplate {
 
 fn default_model() -> String {
     "".to_string()
-}
-
-fn default_meeting_final_model() -> String {
-    "turbo".to_string()
 }
 
 fn default_meeting_language() -> String {
@@ -1239,7 +1231,6 @@ pub fn get_default_settings() -> AppSettings {
         meeting_ai_engine: MeetingAiEngine::default(),
         meeting_ai_models: HashMap::new(),
         meeting_selected_model: String::new(),
-        meeting_final_model: default_meeting_final_model(),
         meeting_language: default_meeting_language(),
         meeting_summary_templates: default_meeting_summary_templates(),
         meeting_auto_detect: false,
@@ -1254,7 +1245,7 @@ pub fn get_default_settings() -> AppSettings {
         meeting_live_transcribe_model: default_meeting_live_transcribe_model(),
         meeting_gemini_finalize: false,
         meeting_gemini_finalize_model: default_meeting_gemini_finalize_model(),
-        meeting_gemini_diarize: true,
+        meeting_identify_speakers: true,
         meeting_gemini_smart: true,
         meeting_subtitles: true,
         meeting_custom_vocabulary: String::new(),
@@ -1855,6 +1846,18 @@ mod tests {
         raw["meeting_chat_engine"] = serde_json::json!("claude_code");
         let (settings, reset) = parse_settings_lenient(&raw);
         assert_eq!(settings.meeting_ai_engine, MeetingAiEngine::ClaudeCode);
+        assert!(reset.is_empty(), "{reset:?}");
+    }
+
+    #[test]
+    fn the_old_gemini_diarize_switch_still_decides_speaker_labels() {
+        let mut raw = serde_json::to_value(get_default_settings()).unwrap();
+        raw.as_object_mut()
+            .unwrap()
+            .remove("meeting_identify_speakers");
+        raw["meeting_gemini_diarize"] = serde_json::json!(false);
+        let (settings, reset) = parse_settings_lenient(&raw);
+        assert!(!settings.meeting_identify_speakers);
         assert!(reset.is_empty(), "{reset:?}");
     }
 

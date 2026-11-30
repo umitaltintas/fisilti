@@ -808,7 +808,7 @@
       "liveWaiting": "Du kan ställa frågor så snart de första orden har transkriberats."
     },
     "signal": "Signal",
-    "speakerYou": "You",
+    "speakerYou": "Du",
     "speakerOthers": "Others",
     "finalizing": "Finalizing transcript…",
     "livePreview": "Live preview",
@@ -895,6 +895,7 @@
       "stage": {
         "decoding": "Reading audio",
         "transcribing": "Transcribing",
+        "speakers": "Känner igen talare",
         "summarizing": "Writing title and summary"
       },
       "failed": "Det gick inte att transkribera inspelningen: {{error}}"
@@ -916,8 +917,18 @@
     },
     "transcriptionFailed": "Transkriptionen misslyckades, så mötet har ingen text. Ljudet sparades och inspelningen behölls. Orsak: {{error}}",
     "liveTranslateTargetLabel": "Översätt till",
-    "geminiDiarizeToggle": "Identifiera enskilda talare",
-    "geminiDiarizeDescription": "Märk varje rad med vem som sa den. Har företräde framför rensningsalternativet nedan och hoppas automatiskt över för inspelningar längre än 30 minuter, som API:et inte kan tillskriva.",
+    "identifySpeakers": {
+      "title": "Känn igen talare",
+      "description": "Märker ut vem av de andra deltagarna som sa vad (Talare 1, Talare 2 …). Körs på den här enheten; när Gemini är mötesmodellen gör Gemini det.",
+      "downloading": "Laddar ned talarmodellen ({{percent}} %)…",
+      "failed": "Det gick inte att ladda ned talarmodellen: {{error}}"
+    },
+    "speakerLabel": "Talare {{n}}",
+    "speakerFilter": {
+      "all": "Alla",
+      "label": "Lyssna på en talare",
+      "hint": "Spela bara den här talarens delar"
+    },
     "geminiSmartToggle": "Rensa transkriptionen",
     "geminiSmartDescription": "Ta bort utfyllnadsord och felstarter och tillämpa formatering i stället för att transkribera varje ljud ordagrant. Ignoreras när talaridentifiering är på — Gemini kan inte göra båda samtidigt.",
     "liveModeLabel": "Medan mötet pågår",

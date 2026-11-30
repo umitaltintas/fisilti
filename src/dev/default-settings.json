@@ -199,7 +199,6 @@
   "meeting_ai_engine": "llm",
   "meeting_ai_models": {},
   "meeting_selected_model": "",
-  "meeting_final_model": "turbo",
   "meeting_language": "auto",
   "meeting_summary_templates": [
     {
@@ -240,7 +239,7 @@
   "meeting_live_transcribe_model": "gemini-3.5-transcribe-live",
   "meeting_gemini_finalize": false,
   "meeting_gemini_finalize_model": "gemini-3.5-transcribe",
-  "meeting_gemini_diarize": true,
+  "meeting_identify_speakers": true,
   "meeting_gemini_smart": true,
   "meeting_subtitles": true,
   "meeting_custom_vocabulary": "",

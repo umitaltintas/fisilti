@@ -896,8 +896,18 @@
     "geminiSection": "Canlı transkripsiyon (Gemini)",
     "geminiNeedsKey": "Canlı transkripsiyon ve konuşmacı tanıma için Gemini API anahtarı gerekiyor.",
     "geminiOpenModels": "Modelleri aç",
-    "geminiDiarizeToggle": "Konuşmacıları ayrı ayrı tanı",
-    "geminiDiarizeDescription": "Her satırı kimin söylediğiyle etiketler. Aşağıdaki temizleme seçeneğine göre önceliklidir ve API'nin konuşmacı atayamadığı 30 dakikadan uzun kayıtlarda otomatik olarak atlanır.",
+    "identifySpeakers": {
+      "title": "Konuşmacıları ayır",
+      "description": "Diğer katılımcıların söylediklerini kimin söylediğiyle etiketler (Konuşmacı 1, Konuşmacı 2…). Bu cihazda çalışır; toplantı modeli Gemini ise bunu Gemini yapar.",
+      "downloading": "Konuşmacı modeli indiriliyor (%{{percent}})…",
+      "failed": "Konuşmacı modeli indirilemedi: {{error}}"
+    },
+    "speakerLabel": "Konuşmacı {{n}}",
+    "speakerFilter": {
+      "all": "Herkes",
+      "label": "Tek bir konuşmacıyı dinle",
+      "hint": "Yalnızca bu konuşmacının kısımlarını çal"
+    },
     "geminiSmartToggle": "Metni temizle",
     "geminiSmartDescription": "Her sesi olduğu gibi yazmak yerine dolgu sözcüklerini ve yarım kalan başlangıçları atar, biçimlendirme uygular. Konuşmacı tanıma açıkken yok sayılır — Gemini ikisini aynı anda yapamaz.",
     "liveModeLabel": "Toplantı sürerken",
@@ -927,6 +937,7 @@
       "stage": {
         "decoding": "Ses okunuyor",
         "transcribing": "Yazıya dökülüyor",
+        "speakers": "Konuşmacılar ayrılıyor",
         "summarizing": "Başlık ve özet yazılıyor"
       },
       "failed": "Kayıt yazıya dökülemedi: {{error}}",

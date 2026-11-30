@@ -808,7 +808,7 @@
       "liveWaiting": "Du kannst Fragen stellen, sobald die ersten Worte transkribiert sind."
     },
     "signal": "Signal",
-    "speakerYou": "You",
+    "speakerYou": "Du",
     "speakerOthers": "Others",
     "finalizing": "Finalizing transcript…",
     "livePreview": "Live preview",
@@ -895,6 +895,7 @@
       "stage": {
         "decoding": "Reading audio",
         "transcribing": "Transcribing",
+        "speakers": "Sprecher werden erkannt",
         "summarizing": "Writing title and summary"
       },
       "failed": "Aufnahme konnte nicht transkribiert werden: {{error}}"
@@ -916,8 +917,18 @@
     },
     "transcriptionFailed": "Die Transkription ist fehlgeschlagen, daher enthält dieses Meeting keinen Text. Der Ton wurde gesichert und die Aufnahme behalten. Grund: {{error}}",
     "liveTranslateTargetLabel": "Übersetzen in",
-    "geminiDiarizeToggle": "Einzelne Sprecher erkennen",
-    "geminiDiarizeDescription": "Jede Zeile mit der sprechenden Person kennzeichnen. Hat Vorrang vor der Bereinigungsoption unten und wird bei Aufnahmen über 30 Minuten automatisch übersprungen, da die API sie nicht zuordnen kann.",
+    "identifySpeakers": {
+      "title": "Sprecher erkennen",
+      "description": "Kennzeichnet, wer von den anderen Teilnehmenden was gesagt hat (Sprecher 1, Sprecher 2 …). Läuft auf diesem Gerät; ist Gemini das Besprechungsmodell, übernimmt Gemini das.",
+      "downloading": "Sprechermodell wird geladen ({{percent}} %)…",
+      "failed": "Das Sprechermodell konnte nicht geladen werden: {{error}}"
+    },
+    "speakerLabel": "Sprecher {{n}}",
+    "speakerFilter": {
+      "all": "Alle",
+      "label": "Einer Person zuhören",
+      "hint": "Nur die Teile dieser Person abspielen"
+    },
     "geminiSmartToggle": "Transkript bereinigen",
     "geminiSmartDescription": "Füllwörter und Satzabbrüche entfernen und Formatierung anwenden, statt jeden Laut wörtlich zu transkribieren. Wird ignoriert, wenn die Sprechererkennung aktiv ist – Gemini kann nicht beides gleichzeitig.",
     "liveModeLabel": "Während des Meetings",

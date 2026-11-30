@@ -14,6 +14,7 @@ import { Alert } from "../../ui/Alert";
 import { Button } from "../../ui/Button";
 import { MoreOptions } from "../../ui/MoreOptions";
 import { InlineError } from "./shared";
+import { IdentifySpeakersRow } from "./IdentifySpeakersRow";
 import { useModelStore } from "@/stores/modelStore";
 import { useSettingsStore, type Settings } from "@/stores/settingsStore";
 import { cloudProviderOf, meetingModelId } from "@/lib/utils/model";
@@ -115,7 +116,6 @@ export const MeetingPreferences: React.FC<MeetingPreferencesProps> = ({
   const autoEndGraceSecs = settings.meeting_auto_end_grace_secs ?? 60;
   const liveMode = toLiveMode(settings.meeting_live_mode);
   const liveTarget = settings.meeting_live_translate_target || "en";
-  const geminiDiarize = settings.meeting_gemini_diarize ?? true;
   const geminiSmart = settings.meeting_gemini_smart ?? true;
   const subtitles = settings.meeting_subtitles ?? true;
   const hasGeminiKey = (settings.gemini_api_key ?? "").trim().length > 0;
@@ -208,8 +208,7 @@ export const MeetingPreferences: React.FC<MeetingPreferencesProps> = ({
     { value: "translate", label: t("meeting.liveModeTranslate") },
   ];
 
-  // Whether THIS meeting's model is Gemini. It decides whether the on-stop pass
-  // can attribute speakers, so the diarize toggle only makes sense then.
+  // Whether THIS meeting's model is Gemini.
   const meetingModel = models.find((m) => m.id === meetingModelId(settings));
   const meetingModelIsGemini =
     cloudProviderOf(meetingModel?.engine_type) === "gemini";
@@ -236,20 +235,6 @@ export const MeetingPreferences: React.FC<MeetingPreferencesProps> = ({
               <span>{t("meeting.geminiNeedsKey")}</span>
             </Alert>
           </div>
-        )}
-
-        {/* Speaker attribution only exists on the Gemini on-stop pass. */}
-        {meetingModelIsGemini && (
-          <ToggleSwitch
-            checked={geminiDiarize}
-            isUpdating={busy("meeting_gemini_diarize")}
-            onChange={(value) =>
-              void updateSetting("meeting_gemini_diarize", value)
-            }
-            label={t("meeting.geminiDiarizeToggle")}
-            description={t("meeting.geminiDiarizeDescription")}
-            grouped
-          />
         )}
 
         {/* Live streaming: off, translate, or transcribe. */}
@@ -362,6 +347,10 @@ export const MeetingPreferences: React.FC<MeetingPreferencesProps> = ({
           }}
         />
       )}
+
+      {/* Speaker labels: Gemini's own when it is the meeting model, else
+          the on-device speaker model. */}
+      <IdentifySpeakersRow />
 
       {/* Fed by Gemini Live when a live mode is on, else by the local
           meeting model, so it belongs here rather than with Gemini. */}

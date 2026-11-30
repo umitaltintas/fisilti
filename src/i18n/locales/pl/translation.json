@@ -808,7 +808,7 @@
       "liveWaiting": "Możesz zadawać pytania, gdy tylko pierwsze słowa zostaną przepisane."
     },
     "signal": "Sygnał",
-    "speakerYou": "You",
+    "speakerYou": "Ty",
     "speakerOthers": "Others",
     "finalizing": "Finalizing transcript…",
     "livePreview": "Live preview",
@@ -895,6 +895,7 @@
       "stage": {
         "decoding": "Reading audio",
         "transcribing": "Transcribing",
+        "speakers": "Rozpoznawanie mówców",
         "summarizing": "Writing title and summary"
       },
       "failed": "Nie udało się przetranskrybować nagrania: {{error}}"
@@ -916,8 +917,18 @@
     },
     "transcriptionFailed": "Transkrypcja nie powiodła się, więc to spotkanie nie ma tekstu. Dźwięk został zapisany, a nagranie zachowane. Przyczyna: {{error}}",
     "liveTranslateTargetLabel": "Tłumacz na",
-    "geminiDiarizeToggle": "Rozpoznawaj poszczególnych mówców",
-    "geminiDiarizeDescription": "Oznacza każdą linię informacją, kto ją wypowiedział. Ma pierwszeństwo przed opcją porządkowania poniżej i jest automatycznie pomijane dla nagrań dłuższych niż 30 minut, których API nie potrafi przypisać.",
+    "identifySpeakers": {
+      "title": "Rozpoznawaj mówców",
+      "description": "Oznacza, kto z pozostałych uczestników co powiedział (Mówca 1, Mówca 2…). Działa na tym urządzeniu; gdy modelem spotkań jest Gemini, robi to Gemini.",
+      "downloading": "Pobieranie modelu mówców ({{percent}}%)…",
+      "failed": "Nie udało się pobrać modelu mówców: {{error}}"
+    },
+    "speakerLabel": "Mówca {{n}}",
+    "speakerFilter": {
+      "all": "Wszyscy",
+      "label": "Słuchaj jednego mówcy",
+      "hint": "Odtwarzaj tylko fragmenty tego mówcy"
+    },
     "geminiSmartToggle": "Uporządkuj transkrypcję",
     "geminiSmartDescription": "Usuwa wtrącenia i urwane zdania oraz stosuje formatowanie zamiast dosłownego zapisu każdego dźwięku. Ignorowane, gdy rozpoznawanie mówców jest włączone — Gemini nie potrafi robić obu rzeczy naraz.",
     "liveModeLabel": "W trakcie spotkania",

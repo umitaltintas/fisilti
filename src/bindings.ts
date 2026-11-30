@@ -190,11 +190,12 @@ async changeMeetingLiveTranslateTargetSetting(language: string) : Promise<Result
 /**
  * Meeting mode: run the on-stop finalize pass through Gemini batch
  * transcription (speaker attribution) instead of local Whisper windows.
- * Meeting mode: turn speaker attribution on or off for the Gemini finalize pass.
+ * Meeting mode: tell speakers apart. Turning it on fetches the on-device
+ * speaker model in the background when it is missing.
  */
-async changeMeetingGeminiDiarizeSetting(enabled: boolean) : Promise<Result<null, string>> {
+async changeMeetingIdentifySpeakersSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("change_meeting_gemini_diarize_setting", { enabled }) };
+    return { status: "ok", data: await TAURI_INVOKE("change_meeting_identify_speakers_setting", { enabled }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -999,6 +1000,17 @@ async captureMixedAudioTest(seconds: number) : Promise<Result<string, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+async getSpeakerModelStatus() : Promise<SpeakerModelStatus> {
+    return await TAURI_INVOKE("get_speaker_model_status");
+},
+async downloadSpeakerModel() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("download_speaker_model") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 /**
  * Start a continuous meeting session: ensure the transcription model is
  * loaded, then begin capturing mixed mic + system audio, segmenting it with
@@ -1613,13 +1625,6 @@ meeting_ai_models?: Partial<{ [key in string]: string }>;
  */
 meeting_selected_model?: string; 
 /**
- * Meeting mode: the model used for the high-quality FINAL (on-stop)
- * re-transcription pass. Swapped in for finalize only, then the meeting
- * model is restored. Defaults to "turbo" (large-v3-turbo). The LIVE
- * preview path uses [`Self::meeting_model_id`].
- */
-meeting_final_model?: string; 
-/**
  * Meeting mode: language for meeting transcription, or "auto" (the
  * default) to detect it per segment. Live segments are cut at natural
  * pauses, so each is usually one speaker in one language and per-segment
@@ -1708,11 +1713,13 @@ meeting_gemini_finalize?: boolean;
  */
 meeting_gemini_finalize_model?: string; 
 /**
- * Ask the batch finalize pass to attribute speech to distinct speakers.
- * Automatically skipped for audio past the API's 30-minute diarization
- * limit.
+ * Tell the other participants apart ("Speaker 1", "Speaker 2", …). With
+ * Gemini as the meeting model the batch pass diarizes (up to the API's
+ * 30-minute limit); otherwise, and past that limit, an on-device speaker
+ * model labels the transcript (`meeting::diarize`). Stored as
+ * `meeting_gemini_diarize` by builds that only had the Gemini path.
  */
-meeting_gemini_diarize?: boolean; 
+meeting_identify_speakers?: boolean; 
 /**
  * Ask Gemini to clean disfluencies and format the transcript ("smart"
  * mode) rather than transcribe verbatim. Applies to both the batch
@@ -1889,7 +1896,11 @@ export type MeetingImportProgress = { file_name: string; stage: MeetingImportSta
 /**
  * Which step of an import is running, for `"meeting-import-progress"`.
  */
-export type MeetingImportStage = "decoding" | "transcribing" | "summarizing"
+export type MeetingImportStage = "decoding" | "transcribing" | 
+/**
+ * Telling the speakers apart (on-device speaker labels).
+ */
+"speakers" | "summarizing"
 /**
  * Lightweight row for the meetings list view (newest-first).
  */
@@ -2023,6 +2034,7 @@ export type PostProcessProvider = { id: string; label: string; base_url: string;
 export type RecordingRetentionPeriod = "never" | "preserve_limit" | "days3" | "weeks2" | "months3"
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
 export type SoundTheme = "marimba" | "pop" | "custom"
+export type SpeakerModelStatus = { state: "missing" } | { state: "downloading"; progress: number } | { state: "ready" } | { state: "failed"; message: string }
 /**
  * What `stop_meeting` returns.
  */
@@ -2066,7 +2078,13 @@ translation?: string | null;
  * API's raw `spk_1`. `None` everywhere else — `source` remains the only
  * attribution the local paths can offer.
  */
-speaker?: string | null }
+speaker?: string | null; 
+/**
+ * Milliseconds since the session started at which this segment's audio
+ * ends, when the path that produced it knows (`None` for older records
+ * and paths without timing).
+ */
+end_ms?: number | null }
 /**
  * Which captured source a transcript segment came from.
  * 

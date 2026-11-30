@@ -304,6 +304,8 @@ mod tests {
             source,
             translation: None,
             speaker: None,
+            end_ms: None,
+            pieces: Vec::new(),
         }
     }
 

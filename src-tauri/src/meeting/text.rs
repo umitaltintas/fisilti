@@ -287,6 +287,8 @@ mod tests {
                 source: TranscriptSource::System,
                 translation: None,
                 speaker: None,
+                end_ms: None,
+                pieces: Vec::new(),
             },
             // Mic picked up the same remote speech (slight ASR drift) ~2 s later.
             TranscriptSegment {
@@ -295,6 +297,8 @@ mod tests {
                 source: TranscriptSource::Mic,
                 translation: None,
                 speaker: None,
+                end_ms: None,
+                pieces: Vec::new(),
             },
         ];
         let out = drop_cross_channel_echo(segs);
@@ -313,6 +317,8 @@ mod tests {
                 source: TranscriptSource::System,
                 translation: None,
                 speaker: None,
+                end_ms: None,
+                pieces: Vec::new(),
             },
             // Distinct local reply — not an echo, must be kept.
             TranscriptSegment {
@@ -321,6 +327,8 @@ mod tests {
                 source: TranscriptSource::Mic,
                 translation: None,
                 speaker: None,
+                end_ms: None,
+                pieces: Vec::new(),
             },
         ];
         let out = drop_cross_channel_echo(segs);
@@ -338,6 +346,8 @@ mod tests {
                 source: TranscriptSource::System,
                 translation: None,
                 speaker: None,
+                end_ms: None,
+                pieces: Vec::new(),
             },
             // Short agreement on both sides is below the token floor → kept.
             TranscriptSegment {
@@ -346,6 +356,8 @@ mod tests {
                 source: TranscriptSource::Mic,
                 translation: None,
                 speaker: None,
+                end_ms: None,
+                pieces: Vec::new(),
             },
         ];
         let out = drop_cross_channel_echo(segs);
@@ -365,6 +377,8 @@ mod tests {
                 source: TranscriptSource::System,
                 translation: None,
                 speaker: None,
+                end_ms: None,
+                pieces: Vec::new(),
             },
             // Same words but far apart in time (>35 s) → treated as a real repeat,
             // not acoustic echo, so kept.
@@ -374,6 +388,8 @@ mod tests {
                 source: TranscriptSource::Mic,
                 translation: None,
                 speaker: None,
+                end_ms: None,
+                pieces: Vec::new(),
             },
         ];
         let out = drop_cross_channel_echo(segs);

@@ -269,6 +269,10 @@ pub struct Session {
     pub live_gemini_active: AtomicBool,
     /// Gemini Live was translating (the transcript is final).
     pub live_translate_active: AtomicBool,
+    /// The output went to headphones when capture started, so the mic heard
+    /// only the user (no echo of the remote side): mic segments can be
+    /// labelled "You".
+    pub headphones: AtomicBool,
     /// Tokens spent by every Gemini path during this meeting.
     pub usage: Mutex<crate::ai_usage::MeetingUsage>,
     /// Reason every finalize request failed, if they all did.
@@ -321,6 +325,7 @@ impl Session {
             buffers: Mutex::new(None),
             live_gemini_active: AtomicBool::new(false),
             live_translate_active: AtomicBool::new(false),
+            headphones: AtomicBool::new(false),
             usage: Mutex::new(crate::ai_usage::MeetingUsage::default()),
             finalize_error: Mutex::new(None),
             title: Mutex::new(None),
@@ -434,6 +439,8 @@ mod tests {
             source: TranscriptSource::Mic,
             translation: None,
             speaker: None,
+            end_ms: None,
+            pieces: Vec::new(),
         }
     }
 

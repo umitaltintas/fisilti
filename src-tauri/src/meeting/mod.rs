@@ -12,6 +12,8 @@ mod buffers;
 #[cfg(meeting_capture)]
 mod capture;
 #[cfg(meeting_capture)]
+mod diarize;
+#[cfg(meeting_capture)]
 mod dsp;
 mod exclusive;
 pub mod export;
@@ -22,6 +24,7 @@ pub mod import;
 mod live;
 pub mod manager;
 pub mod session;
+pub mod speaker_model;
 pub mod store;
 pub mod summarize;
 #[cfg(meeting_capture)]

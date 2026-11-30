@@ -189,7 +189,8 @@ the worker falls behind, segments go to the session's `LiveBacklog` instead
 of being dropped; the worker drains it whenever it idles, failed segments are
 kept for one retry, and `finalize_session` only finishes the backlog — stop
 takes seconds, not a full re-read. Only an overflowing backlog (> 30 min of
-audio) falls back to the old full pass with `meeting_final_model`. Gemini
+audio) falls back to a full pass over the buffers, also with the meeting
+model (there is no separate "final model" any more). Gemini
 (batch or Live) and other cloud meeting models are unchanged.
 
 **Session lifecycle:** each meeting is one `meeting/session.rs` `Session`
@@ -289,6 +290,53 @@ calendar source.
   group of Settings → General (`MeetingPreferences.tsx`) and requests calendar access
   before persisting the setting
 
+## Speaker Identification (on-device diarization)
+
+One switch, `meeting_identify_speakers` (row "Identify speakers" in the
+Meetings group, `meeting/IdentifySpeakersRow.tsx`; read from the old
+`meeting_gemini_diarize` key via a serde alias). With Gemini as the meeting
+model the batch pass diarizes; otherwise — and when Gemini returned no labels
+(> 30 min) — an on-device speaker model labels the "others" segments as
+`Speaker N` (the UI shows them in the UI language, `speakerName` in
+`meeting/shared.tsx`, and only where the speaker changes). A meeting held on
+headphones (`Session::headphones`, from the capture's output route) also
+labels the mic segments `You` and, when the remote side is one voice, its
+segments `Other` (`diarize::label_you_and_other`); on speakers the mic also
+hears the remote side, so it stays unlabelled.
+
+- `vendor/transcribe-rs/src/diarize/`: Kaldi fbank (`fbank.rs`, matches
+  `torchaudio.compliance.kaldi.fbank` to 1e-5), ONNX speaker embedder
+  (`embedder.rs`, sherpa-onnx layout), NN-chain average-linkage clustering +
+  centroid merge (`cluster.rs`, `label_windows`), 10 ms voting → turns.
+  Defaults (`DiarizeOptions`: AHC cut 0.4, centroid merge 0.6) were tuned
+  jointly on AMI EN2002a-c (clean + Opus 20 kbps) and synthetic Turkish
+  meetings built from Common Voice 17 tr (2–6 speakers, Opus): ~2.4 % of
+  non-overlapped utterances ≥ 1 s get a wrong label. Merge 0.5 looked best
+  on AMI alone but merged distinct Turkish speakers. Known limit: one person
+  whose audio path changes (CV clips from several sessions) can be split into
+  two labels. Harness: `diarize::eval::real_eval` (ignored test, needs wav +
+  rttm + `.vad.u8`).
+- `src-tauri/src/meeting/diarize.rs`: Silero speech regions, then
+  `apply_turns` attributes each segment; a segment spanning a speaker change
+  is split along the engine's timed pieces (`TranscriptSegment::pieces`, from
+  `transcribe_meeting_timed`; memory only, never persisted), otherwise it gets
+  the speaker with ≥ 70 % of it, or no label. One speaker → no labels; a
+  "speaker" with < 15 s and < 5 % of the labelled speech → no label (noise
+  clusters). `real_pipeline` (ignored) runs Whisper + diarization + labelling
+  end to end against an RTTM (CV Turkish, 2–6 speakers: 99 %+ of the text on
+  the right speaker); `real_meeting` on a saved meeting's mixed MP3 (not a
+  fair test: the mix ducks the mic and carries echo).
+- Runs at stop between finalize and persist (`label_session_speakers`,
+  before `save_session_audio` deletes the system buffer), in recovery, and at
+  the end of `transcribe_import` (imports and re-transcription, whose single
+  source is the whole mix, so "you" becomes a speaker too).
+- Model: WeSpeaker ResNet34-LM (`meeting/speaker_model.rs`, 26.5 MB,
+  SHA-pinned, `{app_data}/models/speaker/`), downloaded in the background at
+  startup / when the switch is turned on. Missing model = no labels, never a
+  failed stop. CAM++ (3D-Speaker and WeSpeaker) scored worse on the harness.
+  Commands: `get_speaker_model_status`, `download_speaker_model`; event
+  `speaker-model-status`.
+
 ## Recording Import & Markdown Export (macOS)
 
 **Import** turns a recording made elsewhere (phone voice memo, conference
@@ -375,7 +423,8 @@ just finished opens by itself after finalize.
   page.
 
 The catalogue is curated: `CURATED_MODEL_IDS` in `managers/model.rs` (Whisper
-Large v3, Whisper Turbo, Gemini batch + Live). Every other built-in entry stays
+Large v3, Whisper Turbo, Gemini batch + Live, and the OpenRouter ASR models
+MAI-Transcribe 2 and Gemini 3.5 Transcribe). Every other built-in entry stays
 defined but is listed only when it is custom, already on disk, or selected
 (`prune_catalog`), so nobody loses a model they use. Add a model to the list
 only if it is genuinely good for this user's languages (Turkish first).
@@ -421,6 +470,28 @@ Cloud engines are `EngineType::is_cloud()`: OpenRouter (chat + ASR, keyed by
 one predicate drives download status, deletion, local paths, idle-unload
 exemption and tray grouping. On the frontend use `lib/utils/model.ts`
 (`isCloudModel` / `cloudProviderOf`), never an inline `engine_type ===` check.
+
+**Cloud ASR choice (OpenRouter).** All 29 OpenRouter STT models were scored on
+a 14-minute Turkish TEDx talk against its human subtitles (Nov 2026; harness
+not in the repo): Gemini 3.5 Transcribe 4.3 % WER (~$0.35/h), MAI-Transcribe
+2 5.1 % (~$0.10/h, 14 min in ~6 s), Scribe v2 / GPT Transcribe ~5 %, hosted
+Whisper large-v3 8.0 %, Nemotron 3.5 Transcribe 12–13.5 % (defined, not
+curated). gpt-4o-transcribe truncates long single requests and Chirp 3 takes
+≤ 60 s, which the client's 60 s chunking already handles.
+
+Per-model capabilities live in `cloud_transcription.rs` as slug-prefix lists,
+checked against the live API: `SEGMENT_MODELS` (`asr_reports_segments`) get
+`verbose_json` with word timestamps; segments longer than 20 s (most
+providers return one per request) are rebuilt from the words into
+sentence-sized pieces, which become the meeting `pieces` for on-device
+speaker labelling. `KEYTERM_MODELS` get the custom words as `keyterms`,
+except Gemini 3.5 Transcribe when timestamps are wanted
+(`KEYTERMS_WITHOUT_TIMESTAMPS`: it rejects the combination). A segment model
+as the meeting model gets its finalize windows merged into ≤ 10 min pieces
+(`merge_windows_for_cloud`; a 20 s silence still splits) that the client
+cuts into parallel 60 s requests, and each piece is regrouped into ~25 s
+segments (`segments_from_pieces`). Real check: `CLOUD_ASR_MODEL=… CLOUD_ASR_WAV=…
+OPENROUTER_API_KEY=… cargo test --lib real_cloud_asr -- --ignored --nocapture`.
 
 **Choosing Gemini as the meeting model is the only switch for Gemini
 transcription.** There is deliberately no "finalize with Gemini" toggle: it

@@ -896,8 +896,18 @@
     "geminiSection": "Live transcription (Gemini)",
     "geminiNeedsKey": "Live transcription and speaker attribution need a Gemini API key.",
     "geminiOpenModels": "Open Models",
-    "geminiDiarizeToggle": "Identify individual speakers",
-    "geminiDiarizeDescription": "Label each line with who said it. Takes priority over the cleanup option below, and is skipped automatically for recordings longer than 30 minutes, which the API cannot attribute.",
+    "identifySpeakers": {
+      "title": "Identify speakers",
+      "description": "Label what the other participants say with who said it (Speaker 1, Speaker 2…). Runs on this device; when Gemini is the meeting model, Gemini does it.",
+      "downloading": "Downloading the speaker model ({{percent}}%)…",
+      "failed": "The speaker model could not be downloaded: {{error}}"
+    },
+    "speakerLabel": "Speaker {{n}}",
+    "speakerFilter": {
+      "all": "Everyone",
+      "label": "Listen to one speaker",
+      "hint": "Play only this speaker's parts"
+    },
     "geminiSmartToggle": "Clean up the transcript",
     "geminiSmartDescription": "Drop filler words and false starts and apply formatting, instead of transcribing every sound verbatim. Ignored when speaker identification is on — Gemini cannot do both at once.",
     "liveModeLabel": "While the meeting runs",
@@ -927,6 +937,7 @@
       "stage": {
         "decoding": "Reading audio",
         "transcribing": "Transcribing",
+        "speakers": "Identifying speakers",
         "summarizing": "Writing title and summary"
       },
       "failed": "Couldn't transcribe the recording: {{error}}",

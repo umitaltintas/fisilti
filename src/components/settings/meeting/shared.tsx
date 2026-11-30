@@ -110,7 +110,15 @@ export const PlainTranscript: React.FC<{
   onSeek?: (timestampMs: number) => void;
   /** Index of the segment under the playhead, if any. */
   activeIndex?: number | null;
-}> = ({ segments, compact = false, onSeek, activeIndex = null }) => {
+  /** While listening to one speaker: their lines stay, the rest fade. */
+  focusSpeaker?: string | null;
+}> = ({
+  segments,
+  compact = false,
+  onSeek,
+  activeIndex = null,
+  focusSpeaker = null,
+}) => {
   const { t } = useTranslation();
   return (
     <div
@@ -123,13 +131,16 @@ export const PlainTranscript: React.FC<{
       {segments.map((seg, i) => {
         const body = (
           <>
-            {/* Only the Gemini finalize pass can attribute speech, so most
-                transcripts have no label here at all. */}
-            {seg.speaker && seg.speaker.trim().length > 0 && (
-              <p className="text-[11px] font-semibold text-sub select-text">
-                {seg.speaker}
-              </p>
-            )}
+            {/* Speaker labels come from speaker identification (Gemini or
+                on-device); shown where the speaker changes, not on every
+                line of the same turn. */}
+            {seg.speaker &&
+              seg.speaker.trim().length > 0 &&
+              seg.speaker !== segments[i - 1]?.speaker && (
+                <p className="text-[11px] font-semibold text-sub select-text">
+                  {speakerName(seg.speaker, t)}
+                </p>
+              )}
             <p className="whitespace-pre-wrap break-words select-text text-text">
               {seg.text}
             </p>
@@ -151,12 +162,13 @@ export const PlainTranscript: React.FC<{
           );
         }
         const active = i === activeIndex;
+        const faded = focusSpeaker !== null && seg.speaker !== focusSpeaker;
         const time = formatElapsed(seg.timestamp_ms / 1000);
         return (
           <div
             key={i}
             aria-current={active ? "true" : undefined}
-            className={`-mx-1.5 flex scroll-mt-24 gap-2 rounded-md px-1.5 py-0.5 transition-colors ${active ? "bg-logo-primary/10" : ""}`}
+            className={`-mx-1.5 flex scroll-mt-24 gap-2 rounded-md px-1.5 py-0.5 transition-[background-color,opacity] ${active ? "bg-logo-primary/10" : ""} ${faded ? "opacity-35" : ""}`}
           >
             <button
               type="button"
@@ -173,6 +185,73 @@ export const PlainTranscript: React.FC<{
     </div>
   );
 };
+
+/** A stretch of the recording, in milliseconds. */
+export interface TimeRange {
+  start: number;
+  end: number;
+}
+
+/** Longest a segment without an end time is assumed to last. */
+const MAX_SEGMENT_MS = 30_000;
+/** Gaps shorter than this between one speaker's lines are played through. */
+const JOIN_GAP_MS = 400;
+
+/** The labelled speakers of a transcript in order of first appearance, with
+ * how long each talks (milliseconds). */
+export function speakersOf(
+  segments: TranscriptSegment[],
+): { speaker: string; ms: number }[] {
+  const out: { speaker: string; ms: number }[] = [];
+  segments.forEach((seg, i) => {
+    const speaker = seg.speaker?.trim();
+    if (!speaker) return;
+    const range = segmentRange(segments, i);
+    const entry = out.find((e) => e.speaker === speaker);
+    if (entry) entry.ms += range.end - range.start;
+    else out.push({ speaker, ms: range.end - range.start });
+  });
+  return out;
+}
+
+/** Where segment `i` sits in the recording: its own end when known, else up
+ * to the next segment (capped). */
+function segmentRange(segments: TranscriptSegment[], i: number): TimeRange {
+  const seg = segments[i];
+  const start = seg.timestamp_ms;
+  const cap = start + MAX_SEGMENT_MS;
+  if (seg.end_ms != null && seg.end_ms > start) {
+    return { start, end: Math.min(seg.end_ms, cap) };
+  }
+  const next = segments.slice(i + 1).find((s) => s.timestamp_ms > start);
+  return {
+    start,
+    end: Math.min(next ? next.timestamp_ms : start + 5_000, cap),
+  };
+}
+
+/** The parts of the recording where `speaker` talks, sorted and merged. */
+export function speakerRanges(
+  segments: TranscriptSegment[],
+  speaker: string,
+): TimeRange[] {
+  const ranges = segments
+    .map((seg, i) =>
+      seg.speaker?.trim() === speaker ? segmentRange(segments, i) : null,
+    )
+    .filter((r): r is TimeRange => r !== null)
+    .sort((a, b) => a.start - b.start);
+  const merged: TimeRange[] = [];
+  for (const r of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && r.start - last.end < JOIN_GAP_MS) {
+      last.end = Math.max(last.end, r.end);
+    } else {
+      merged.push({ ...r });
+    }
+  }
+  return merged;
+}
 
 /** Index of the last segment starting at or before `ms`, or null before the
  * first one. Segments are sorted by start time. */
@@ -194,6 +273,20 @@ export function segmentIndexAt(
   }
   return found;
 }
+
+// The backend stores speaker labels as "Speaker N" (the Gemini path and the
+// on-device one alike), plus "You" / "Other" for a meeting held on
+// headphones; show them in the UI language.
+export const speakerName = (
+  raw: string,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string => {
+  const label = raw.trim();
+  if (label === "You") return t("meeting.speakerYou");
+  if (label === "Other") return t("meeting.speakerOthers");
+  const match = /^Speaker (\d+)$/.exec(label);
+  return match ? t("meeting.speakerLabel", { n: Number(match[1]) }) : label;
+};
 
 // Build a copy-friendly transcript: one line per segment.
 // Falls back to the plain joined transcript when no segments are available.

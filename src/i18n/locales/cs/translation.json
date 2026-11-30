@@ -808,7 +808,7 @@
       "liveWaiting": "Ptát se můžete, jakmile budou přepsána první slova."
     },
     "signal": "Signál",
-    "speakerYou": "You",
+    "speakerYou": "Vy",
     "speakerOthers": "Others",
     "finalizing": "Finalizing transcript…",
     "livePreview": "Live preview",
@@ -895,6 +895,7 @@
       "stage": {
         "decoding": "Reading audio",
         "transcribing": "Transcribing",
+        "speakers": "Rozlišování mluvčích",
         "summarizing": "Writing title and summary"
       },
       "failed": "Nahrávku se nepodařilo přepsat: {{error}}"
@@ -916,8 +917,18 @@
     },
     "transcriptionFailed": "Přepis se nezdařil, proto tato schůzka nemá text. Zvuk byl uložen a nahrávka zachována. Důvod: {{error}}",
     "liveTranslateTargetLabel": "Překládat do",
-    "geminiDiarizeToggle": "Rozlišovat jednotlivé mluvčí",
-    "geminiDiarizeDescription": "U každého řádku uvede, kdo ho řekl. Má přednost před možností úpravy níže a u nahrávek delších než 30 minut, které API nedokáže přiřadit, se automaticky vynechá.",
+    "identifySpeakers": {
+      "title": "Rozlišovat mluvčí",
+      "description": "U ostatních účastníků označí, kdo co řekl (Mluvčí 1, Mluvčí 2…). Běží v tomto zařízení; když je modelem schůzek Gemini, dělá to Gemini.",
+      "downloading": "Stahuje se model mluvčích ({{percent}} %)…",
+      "failed": "Model mluvčích se nepodařilo stáhnout: {{error}}"
+    },
+    "speakerLabel": "Mluvčí {{n}}",
+    "speakerFilter": {
+      "all": "Všichni",
+      "label": "Poslouchat jednoho mluvčího",
+      "hint": "Přehrát jen části tohoto mluvčího"
+    },
     "geminiSmartToggle": "Upravit přepis",
     "geminiSmartDescription": "Odstraní výplňová slova a nedokončené začátky vět a použije formátování místo doslovného přepisu každého zvuku. Ignoruje se, když je zapnuté rozlišování mluvčích — Gemini nezvládne obojí najednou.",
     "liveModeLabel": "Během schůzky",

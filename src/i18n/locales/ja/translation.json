@@ -808,7 +808,7 @@
       "liveWaiting": "最初の言葉が文字起こしされると、すぐに質問できます。"
     },
     "signal": "信号",
-    "speakerYou": "You",
+    "speakerYou": "あなた",
     "speakerOthers": "Others",
     "finalizing": "Finalizing transcript…",
     "livePreview": "Live preview",
@@ -895,6 +895,7 @@
       "stage": {
         "decoding": "Reading audio",
         "transcribing": "Transcribing",
+        "speakers": "話者を識別中",
         "summarizing": "Writing title and summary"
       },
       "failed": "録音を文字起こしできませんでした: {{error}}"
@@ -916,8 +917,18 @@
     },
     "transcriptionFailed": "文字起こしに失敗したため、この会議にはテキストがありません。音声は保存され、録音も残っています。理由: {{error}}",
     "liveTranslateTargetLabel": "翻訳先",
-    "geminiDiarizeToggle": "話者を個別に識別",
-    "geminiDiarizeDescription": "各行に発言者を表示します。下のクリーンアップより優先され、API が話者を特定できない 30 分を超える録音では自動的にスキップされます。",
+    "identifySpeakers": {
+      "title": "話者を識別",
+      "description": "ほかの参加者の発言に話者を表示します（話者 1、話者 2…）。このデバイス上で動作します。会議モデルが Gemini の場合は Gemini が行います。",
+      "downloading": "話者モデルをダウンロード中（{{percent}}%）…",
+      "failed": "話者モデルをダウンロードできませんでした: {{error}}"
+    },
+    "speakerLabel": "話者 {{n}}",
+    "speakerFilter": {
+      "all": "全員",
+      "label": "話者ごとに聞く",
+      "hint": "この話者の部分だけを再生"
+    },
     "geminiSmartToggle": "文字起こしを整える",
     "geminiSmartDescription": "すべての音をそのまま書き起こすのではなく、つなぎ言葉や言い直しを除いて書式を整えます。話者識別がオンの場合は無視されます — Gemini は両方を同時に行えません。",
     "liveModeLabel": "会議中",

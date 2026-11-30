@@ -808,7 +808,7 @@
       "liveWaiting": "一旦转录出最初的内容，就可以提问。"
     },
     "signal": "信号",
-    "speakerYou": "You",
+    "speakerYou": "你",
     "speakerOthers": "Others",
     "finalizing": "Finalizing transcript…",
     "livePreview": "Live preview",
@@ -895,6 +895,7 @@
       "stage": {
         "decoding": "Reading audio",
         "transcribing": "Transcribing",
+        "speakers": "正在识别说话人",
         "summarizing": "Writing title and summary"
       },
       "failed": "无法转录该录音：{{error}}"
@@ -916,8 +917,18 @@
     },
     "transcriptionFailed": "转录失败，因此此会议没有文本。音频已保存，录音也已保留。原因：{{error}}",
     "liveTranslateTargetLabel": "翻译为",
-    "geminiDiarizeToggle": "识别各个说话人",
-    "geminiDiarizeDescription": "为每一行标注说话人。优先于下方的整理选项；对于超过 30 分钟的录音，API 无法区分说话人，将自动跳过。",
+    "identifySpeakers": {
+      "title": "识别说话人",
+      "description": "为其他参会者的发言标注说话人（说话人 1、说话人 2…）。在本设备上运行；会议模型为 Gemini 时由 Gemini 完成。",
+      "downloading": "正在下载说话人模型（{{percent}}%）…",
+      "failed": "无法下载说话人模型：{{error}}"
+    },
+    "speakerLabel": "说话人 {{n}}",
+    "speakerFilter": {
+      "all": "全部",
+      "label": "只听一位说话人",
+      "hint": "只播放此说话人的部分"
+    },
     "geminiSmartToggle": "整理转录文本",
     "geminiSmartDescription": "去除口头禅和重复开头并应用格式，而不是逐字转录每个声音。开启说话人识别时此项将被忽略 — Gemini 无法同时完成两者。",
     "liveModeLabel": "会议进行时",

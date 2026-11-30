@@ -20,7 +20,7 @@ use std::time::{Duration, Instant};
 use crate::audio_toolkit::constants::WHISPER_SAMPLE_RATE;
 
 use super::buffers::RawF32Writer;
-use super::manager::{MeetingManager, TranscriptSource};
+use super::manager::{MeetingManager, TranscriptSegment, TranscriptSource};
 use super::session::{Session, SessionBuffers};
 
 /// Segmentation tuning shared by both per-source processors.
@@ -728,8 +728,12 @@ impl MeetingManager {
         // --- Mic conditioning + echo mitigation, mic frames only ---
         // The output route is detected once at start; a mid-meeting headphone
         // plug/unplug isn't re-detected.
-        let mut echo_duck =
-            super::dsp::EchoDuck::new(crate::audio_toolkit::audio::detect_output_route());
+        let route = crate::audio_toolkit::audio::detect_output_route();
+        session.headphones.store(
+            matches!(route, crate::audio_toolkit::audio::OutputRoute::Headphones),
+            Ordering::SeqCst,
+        );
+        let mut echo_duck = super::dsp::EchoDuck::new(route);
         let mut mic_highpass =
             super::dsp::HighPass::new(super::dsp::MIC_HIGHPASS_HZ, WHISPER_SAMPLE_RATE as f32);
         let mut mic_norm = super::dsp::MicLoudnessNorm::new(WHISPER_SAMPLE_RATE);
@@ -1134,9 +1138,10 @@ impl MeetingManager {
         let timestamp_ms = job.start_samples.saturating_mul(1000) / WHISPER_SAMPLE_RATE as u64;
         match self
             .transcription_manager
-            .transcribe_meeting_finalize(job.audio.clone())
+            .transcribe_meeting_timed(job.audio.clone())
         {
-            Ok(text) => {
+            Ok(transcribed) => {
+                let text = transcribed.text;
                 if !text.trim().is_empty() {
                     log::info!(
                         "meeting segment [{:?}] @ {}ms: {}",
@@ -1144,13 +1149,18 @@ impl MeetingManager {
                         timestamp_ms,
                         text
                     );
-                    self.push_segment_with(
+                    let start = job.start_samples as usize;
+                    self.push_segment(
                         session,
-                        text.clone(),
-                        None,
-                        None,
-                        timestamp_ms,
-                        job.source,
+                        TranscriptSegment {
+                            text: text.clone(),
+                            timestamp_ms,
+                            source: job.source,
+                            translation: None,
+                            speaker: None,
+                            end_ms: Some(super::finalize::samples_to_ms(start + job.audio.len())),
+                            pieces: super::diarize::timed_pieces(start, &transcribed.pieces),
+                        },
                     );
                     return Some(text);
                 }

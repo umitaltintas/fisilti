@@ -37,7 +37,12 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         /** A character; ([x], [y]) in key widths and rows when a letter was
          * aimed at, not picked from a long press. */
         fun onCharacter(c: Char, x: Float, y: Float, placed: Boolean)
-        fun onSpace()
+        /** ([x], [y]) as for a letter: it may turn out to have been one. */
+        fun onSpace(x: Float, y: Float)
+
+        /** A word is being typed and may be corrected. */
+        fun isInWord(): Boolean
+        fun isAfterSpace(): Boolean
         fun onBackspace(repeated: Int)
         fun onEnter()
         fun onSuggestion(index: Int)
@@ -201,13 +206,60 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     }
 
     private fun columnOf(x: Float) = (x - side) / unit
-    private fun rowOf(y: Float) = (y - stripHeight) / rowHeight
+    /** 0 in the middle of the first row. */
+    private fun rowOf(y: Float) = (y - stripHeight) / rowHeight - 0.5f
 
     /** The key nearest to a point under the strip. */
     private fun keyAt(x: Float, y: Float): Key {
         val row = rows[((y - stripHeight) / rowHeight).toInt().coerceIn(0, rows.lastIndex)]
-        return row.minBy { max(max(it.left - x, x - it.right), 0f) }
+        return row.nearest(x)
     }
+
+    private fun List<Key>.nearest(x: Float) = minBy { max(max(it.left - x, x - it.right), 0f) }
+
+    /** Where letters meet the keys around them, the word decides which it was. */
+    private fun keyMeant(x: Float, y: Float): Key {
+        val key = keyAt(x, y)
+        spaceGuessed = false
+        if (page != Page.LETTERS) return key
+        val row = rowOf(y)
+        val space = rows.last().first { it.kind == Kind.SPACE }
+        if (!listener.isInWord()) {
+            // After a space comes a word, not another space.
+            val high = key.kind == Kind.SPACE && row < 2.8f && listener.isAfterSpace()
+            return if (high) rows[2].filter { it.isLetter }.nearest(x) else key
+        }
+        if (row in 2.05f..3f && x in space.left..space.right) {
+            val isSpace = Typing.meansSpace(columnOf(x), row)
+            spaceGuessed = isSpace
+            return if (isSpace) space else rows[2].filter { it.isLetter }.nearest(x)
+        }
+        if (key.kind != Kind.SHIFT && key.kind != Kind.BACKSPACE) return key
+        val letters = rows.take(3).flatten().filter { it.isLetter }
+        val letter = letters.minBy { gap(it, x, y) }
+        val gap = gap(letter, x, y)
+        // Nobody wants capitals in the middle of a word, but backspace often.
+        val isLetter = if (key.kind == Kind.SHIFT) {
+            shift == Shift.OFF && gap < 0.6f
+        } else {
+            gap < 0.25f && Typing.meansLetter(columnOf(x), row)
+        }
+        return if (isLetter) letter else key
+    }
+
+    /** How far a point is from a key, in key widths and rows. */
+    private fun gap(key: Key, x: Float, y: Float): Float {
+        val across = max(max(key.left - x, x - key.right), 0f) / unit
+        val down = max(max(key.top - y, y - key.bottom), 0f) / rowHeight
+        return max(across, down)
+    }
+
+    fun columnOfLetter(letter: Char): Float? =
+        rows.flatten().find { it.text == letter.toString() }?.let { columnOf((it.left + it.right) / 2) }
+
+    /** The last space was a hit that could have been a letter. */
+    var spaceGuessed = false
+        private set
 
     // ----------------------------------------------------------- fingers
 
@@ -275,7 +327,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         }
         // Typing fast, the next key goes down before the last one is up.
         fingers.toList().forEach { if (it.key.kind == Kind.TEXT && it.choices == null) up(it) }
-        val key = keyAt(x, y)
+        val key = keyMeant(x, y)
         val finger = Finger(id, key, x, y)
         fingers += finger
         feel(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -374,7 +426,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             Kind.SPACE -> when {
                 finger.talks -> endTalk()
                 !finger.movesCursor -> {
-                    listener.onSpace()
+                    listener.onSpace(columnOf(finger.x), rowOf(finger.y))
                     if (page != Page.LETTERS) open(Page.LETTERS)
                 }
             }

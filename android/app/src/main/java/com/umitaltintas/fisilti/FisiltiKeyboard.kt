@@ -9,6 +9,7 @@ import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import androidx.core.view.WindowCompat
 
 /**
@@ -27,6 +28,16 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
 
     /** The word being typed, as the engine reads it. */
     private var word: Typing.Reply? = null
+
+    /** The hits of that word, and of the one before it. */
+    private class Hit(val c: Char, val x: Float, val y: Float, val placed: Boolean)
+    private var hits = ArrayList<Hit>()
+    private var lastHits = ArrayList<Hit>()
+
+    /** A space that may have been a letter: what was written up to it, and
+     * where it was hit. */
+    private class Guess(val written: String, val x: Float, val y: Float)
+    private var guess: Guess? = null
 
     /** The user took a correction back: leave this word alone. */
     private var asTyped = false
@@ -147,6 +158,7 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
             return
         }
         corrected = null
+        guess = null
         ownSpace = false
         if (word == null) begin(field.getTextBeforeCursor(CONTEXT, 0)?.toString() ?: "")
         val reply = Typing.hit(c, x, y, placed)
@@ -156,6 +168,7 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
             forgetWord()
             return
         }
+        hits += Hit(c, x, y, placed)
         show(reply)
     }
 
@@ -170,7 +183,10 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
         if (open.isEmpty() || open.length > 30) return
         val end = cursor
         if (end < open.length || currentInputConnection?.setComposingRegion(end - open.length, end) != true) return
-        for (letter in open) word = Typing.hit(letter, 0f, 0f, false)
+        for (letter in open) {
+            word = Typing.hit(letter, 0f, 0f, false)
+            hits += Hit(letter, 0f, 0f, false)
+        }
         // It was written this way on purpose.
         asTyped = true
     }
@@ -223,6 +239,10 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
     }
 
     private fun forgetWord() {
+        if (word != null) {
+            lastHits = hits
+            hits = ArrayList()
+        }
         word = null
         asTyped = false
     }
@@ -245,9 +265,38 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
         board?.suggest(shown)
     }
 
-    override fun onSpace() {
+    override fun isInWord() = word != null && suggests && settings.correct
+
+    override fun isAfterSpace() = suggests && settings.correct && word == null &&
+        currentInputConnection?.getTextBeforeCursor(1, 0)?.lastOrNull() == ' '
+
+    /** A second space right after a guessed one: the first was a letter. */
+    private fun undoGuess(field: InputConnection): Boolean {
+        val guess = guess ?: return false
+        this.guess = null
+        val taps = lastHits
+        if (word != null || field.getTextBeforeCursor(guess.written.length, 0)?.toString() != guess.written) return false
+        val letter = "cvbnm".minBy { kotlin.math.abs(board?.columnOfLetter(it)?.minus(guess.x) ?: 9f) }
+        field.beginBatchEdit()
+        field.deleteSurroundingText(guess.written.length, 0)
+        begin(field.getTextBeforeCursor(CONTEXT, 0)?.toString() ?: "")
+        for (hit in taps + Hit(letter, guess.x, guess.y, true)) {
+            word = Typing.hit(hit.c, hit.x, hit.y, hit.placed)
+            hits += hit
+        }
+        finish(" ")
+        field.endBatchEdit()
+        return true
+    }
+
+    override fun onSpace(x: Float, y: Float) {
         val field = currentInputConnection ?: return
         inserted = null
+        if (undoGuess(field)) {
+            lastSpace = 0
+            offerNext()
+            return
+        }
         val now = android.os.SystemClock.uptimeMillis()
         val before = field.getTextBeforeCursor(2, 0) ?: ""
         val twice = word == null && composes && now - lastSpace < 700 &&
@@ -258,7 +307,10 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
             corrected = null
             lastSpace = 0
         } else {
+            val open = word
+            val written = open?.let { (correction(it) ?: it.typed) + " " }
             finish(" ")
+            guess = if (written != null && board?.spaceGuessed == true) Guess(written, x, y) else null
             lastSpace = now
         }
         ownSpace = false
@@ -272,6 +324,7 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
         ownSpace = false
         val undo = corrected
         corrected = null
+        guess = null
         val open = word
         if (open != null) {
             val rest = if (repeated > 20) null else Typing.takeBack()
@@ -281,6 +334,7 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
                 updateShift()
                 offerNext()
             } else {
+                hits.removeLastOrNull()
                 show(rest)
             }
             return

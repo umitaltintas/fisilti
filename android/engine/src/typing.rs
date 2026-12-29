@@ -50,7 +50,7 @@ pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_load(
         return throw(&mut env, "typing.bin cannot be read");
     };
     let mut keyboard = Keyboard::new(data);
-    keyboard.user.load(&string(&mut env, &learned));
+    keyboard.load(&string(&mut env, &learned));
     *lock(&KEYBOARD) = Some(keyboard);
 }
 
@@ -116,6 +116,28 @@ pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_tap(
     reply.map_or(std::ptr::null_mut(), |reply| text(&mut env, &reply))
 }
 
+/// Whether a hit between the letters and the space bar is a space.
+#[no_mangle]
+pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_meansSpace(
+    _: JNIEnv,
+    _: JClass,
+    x: jfloat,
+    y: jfloat,
+) -> jboolean {
+    with(|keyboard| keyboard.means_space(x, y)).unwrap_or(y > 2.5) as jboolean
+}
+
+/// Whether a hit at the edge of shift or backspace was a letter.
+#[no_mangle]
+pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_meansLetter(
+    _: JNIEnv,
+    _: JClass,
+    x: jfloat,
+    y: jfloat,
+) -> jboolean {
+    with(|keyboard| keyboard.means_letter(x, y)).unwrap_or(false) as jboolean
+}
+
 /// Take the last tap back.
 #[no_mangle]
 pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_untap(
@@ -157,7 +179,7 @@ pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_save(
     mut env: JNIEnv,
     _: JClass,
 ) -> jstring {
-    let saved = with(|keyboard| keyboard.user.take_changed().then(|| keyboard.user.save()));
+    let saved = with(|keyboard| keyboard.user.take_changed().then(|| keyboard.save()));
     match saved.flatten() {
         Some(saved) => text(&mut env, &saved),
         None => std::ptr::null_mut(),

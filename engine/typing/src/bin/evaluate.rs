@@ -43,6 +43,77 @@ fn nearest(x: f32, y: f32) -> char {
         .unwrap()
 }
 
+fn t_joined(keyboard: &mut Keyboard, number: &dyn Fn(&str, f32) -> f32) {
+    let t = &mut keyboard.tuning;
+    t.joined = number("JOINED", t.joined);
+    t.space = number("SPACE", t.space);
+}
+
+/// Spaces: hits between the space bar and the letters, and spaces left out.
+fn spaces(keyboard: &mut Keyboard, text: &str, limit: usize, noise: f32) {
+    let mut random = Random(88172645463325252);
+    let (mut letters, mut row_wrong, mut engine_wrong) = (0, 0, 0);
+    let (mut spaces, mut space_row, mut space_engine) = (0, 0, 0);
+    let (mut pairs, mut found) = (0, 0);
+    for line in text.lines().take(limit) {
+        let words: Vec<&str> = line
+            .split_whitespace()
+            .filter(|w| w.chars().all(|c| plain(c).is_some()))
+            .collect();
+        let mut before = String::new();
+        for (i, word) in words.iter().enumerate() {
+            keyboard.set_context(&before);
+            keyboard.clear();
+            for c in word.chars() {
+                let (x, y) = middle((b'a' + plain(c).unwrap()) as char);
+                let at = (x + noise * random.normal(), y + noise * random.normal());
+                if (2.05..3.0).contains(&at.1) && (2.0..7.0).contains(&at.0) {
+                    letters += 1;
+                    row_wrong += (at.1 > 2.5) as u32;
+                    engine_wrong += keyboard.means_space(at.0, at.1) as u32;
+                }
+                let key = nearest(at.0, at.1);
+                keyboard.tap(Tap {
+                    letter: key,
+                    at: Some(at),
+                });
+            }
+            let at = (4.5 + random.normal(), 3.0 + noise * random.normal());
+            spaces += 1;
+            let zone = (2.05..3.0).contains(&at.1);
+            space_row += (at.1 < 2.5) as u32;
+            space_engine += if zone {
+                !keyboard.means_space(at.0, at.1)
+            } else {
+                at.1 < 2.5
+            } as u32;
+            if let Some(next) = words.get(i + 1).filter(|_| word.chars().count() > 1) {
+                keyboard.clear();
+                for c in word.chars().chain(next.chars()) {
+                    let key = (b'a' + plain(c).unwrap()) as char;
+                    keyboard.tap(Tap {
+                        letter: key,
+                        at: Some(middle(key)),
+                    });
+                }
+                pairs += 1;
+                let reply = keyboard.reply();
+                found +=
+                    (reply.correction.unwrap_or(reply.typed) == format!("{word} {next}")) as u32;
+            }
+            before += word;
+            before.push(' ');
+        }
+    }
+    let share = |a: u32, b: u32| 100.0 * a as f32 / b.max(1) as f32;
+    eprintln!(
+        "near the space bar: {letters} letters taken for spaces {:.1} % by the row, {:.1} % by the engine; \
+         {spaces} spaces taken for letters {:.1} % / {:.1} %; spaces left out: {:.0} % found",
+        share(row_wrong, letters), share(engine_wrong, letters),
+        share(space_row, spaces), share(space_engine, spaces), share(found, pairs)
+    );
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let bytes = std::fs::read(&args[1]).expect("typing.bin");
@@ -61,14 +132,19 @@ fn main() {
             .and_then(|v| v.parse().ok())
             .unwrap_or(default)
     };
+    t_joined(&mut keyboard, &number);
     let noise = number("NOISE", 0.27);
+    // Always this much to one side, as thumbs do.
+    let lean = number("LEAN", 0.0);
+    let adapt = std::env::var("FIXED").is_err();
     let show = std::env::var("SHOW").is_ok();
     let t = &mut keyboard.tuning;
     t.margin = number("MARGIN", t.margin);
     t.margin_known = number("KNOWN", t.margin_known);
     t.unknown.0 = number("UNKNOWN", t.unknown.0);
+    t.beam = number("BEAM", t.beam as f32) as usize;
+    t.unknown.2 = number("LONG", t.unknown.2);
     t.unknown.1 = number("LETTER", t.unknown.1);
-    t.spread = (number("SPREAD", t.spread.0), number("SPREAD", t.spread.1));
     t.extra = number("EXTRA", t.extra);
     t.missed = number("MISSED", t.missed);
     t.swapped = number("SWAPPED", t.swapped);
@@ -79,11 +155,15 @@ fn main() {
 
     let text = std::fs::read_to_string(&args[2]).expect("sentences");
     let limit = number("LIMIT", 1500.0) as usize;
+    if std::env::var("SPACES").is_ok() {
+        return spaces(&mut keyboard, &text, limit, noise);
+    }
     for (name, plain_letters, sloppy) in [
         ("without Turkish letters", true, false),
         ("... and a sloppy finger ", true, true),
         ("with Turkish letters   ", false, false),
     ] {
+        keyboard.forget_touch();
         let mut random = Random(88172645463325252);
         let (mut words, mut wrong_keys, mut right, mut seen, mut broken) = (0, 0, 0, 0, 0);
         let (mut keys, mut slowest, mut busy) = (0u32, 0f32, 0f32);
@@ -122,7 +202,10 @@ fn main() {
                         }
                         Some(letter) => {
                             let (x, y) = middle((b'a' + letter) as char);
-                            let at = (x + noise * random.normal(), y + noise * random.normal());
+                            let at = (
+                                x + lean + noise * random.normal(),
+                                y + lean + noise * random.normal(),
+                            );
                             let key = nearest(at.0, at.1);
                             let shown = if c.is_uppercase() {
                                 key.to_ascii_uppercase()
@@ -154,6 +237,9 @@ fn main() {
                 wrong_keys += (typed != core) as u32;
                 let ok = written == core;
                 right += ok as u32;
+                if adapt {
+                    keyboard.watch(&written);
+                }
                 if typed == core && !ok {
                     broken += 1;
                 }

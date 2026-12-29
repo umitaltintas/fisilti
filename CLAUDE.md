@@ -725,6 +725,15 @@ the engines are Rust. No emoji panel (the user does not want one).
   keys around it. A stem may be followed by any Turkish ending that fits its
   vowels, English stems and the user's terms too ("commitlediğim",
   "GitHub'a"); an unknown word is left as typed. Costs are -ln p.
+- **Wild fingers.** `Touch` learns from every written word how far this user
+  lands from the keys and to which side, and is saved with the learned words;
+  the decoder trusts the keys accordingly. With 21 / 35 / 46 % of the letters on
+  the wrong key 94 / 91 / 86 % of everyday words are right (92 / 84 / 68 % with a
+  fixed spread; `NOISE=0.35 / 0.45 / 0.55 evaluate`). Around the letters the word
+  decides too (`KeyboardView.keyMeant`): `means_space` between the last row and
+  the space bar, `means_letter` at the edge of backspace, shift inside a word is a
+  letter. A space left out is found ("birsey" → "bir şey"), and one that was
+  guessed is taken back when a real one follows. `SPACES=1 evaluate` measures it.
 - **`engine/typing/data/typing.bin`** comes from `data/build.py` (AOSP word
   lists, Apache 2.0; Tatoeba sentences, CC BY 2.0). Android's Turkish list lacks
   everyday forms ("üç", "söylemedin"), which is why Tatoeba is in it. After a

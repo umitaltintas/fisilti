@@ -82,6 +82,16 @@ object Typing {
     @JvmStatic
     private external fun tap(letter: Int, x: Float, y: Float, placed: Boolean): String?
 
+    /** A hit between the last row of letters (2) and the space bar (3): does the
+     * word sooner end here or go on? */
+    @JvmStatic
+    external fun meansSpace(x: Float, y: Float): Boolean
+
+    /** A hit at the edge of shift or backspace: does the word go on with a
+     * letter there? */
+    @JvmStatic
+    external fun meansLetter(x: Float, y: Float): Boolean
+
     @JvmStatic
     private external fun untap(): String?
 

@@ -21,6 +21,7 @@ TATOEBA = "https://downloads.tatoeba.org/exports/per_language/%s/%s_sentences.ts
 LEAST = tuple(map(int, os.environ.get("LEAST", "3,6").split(",")))
 CAST = set("tom mary sami leyla layla fadıl fadil john boston ziri yanni skura mennad dan bill jim ken jack emily tom'un mike bob linda alice jane".split())
 WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
+APART = re.compile("(bir|her|hiçbir|çok|başka|hiç|bazı|aynı|öyle|böyle|şöyle)şey|yada$|yinede$|yanısıra$")
 FOLD = str.maketrans("ıçğöşüâîûéèêëáàäåãíìïóòôõúùñ", "icgosuaiueeeeaaaaaiiioooouun")
 VOWELS = "aıeiouöüâîû"
 
@@ -125,6 +126,9 @@ class Language:
                 continue
             if not fold(word):
                 continue
+            # Two words often written as one: the keyboard puts the space back.
+            if lang == "tr" and APART.match(word):
+                continue
             p = 0.55 * p_listed.get(word, 0) + 0.45 * count[word] / total
             name = spelling.get(word, word)
             if name[0] != word[0]:
@@ -160,6 +164,8 @@ def endings(turkish):
     found = [collections.Counter() for _ in range(12)]
     words = set(turkish.p) | {lower(w, "tr") for w in turkish.listed}
     for word in words:
+        if APART.match(word):
+            continue
         weight = 1 + math.log1p(turkish.count[word])
         # The longest stem is nearly always the right one; shorter ones too
         # when the rest is itself an ending with parts ("ev" + "lerimizden").

@@ -19,8 +19,9 @@ pub use user::User;
 /// How a word's letters may differ from the keys that were hit.
 #[derive(Clone, Debug)]
 pub struct Tuning {
-    /// Spread of the finger around a key's middle, in key widths and heights.
-    pub spread: (f32, f32),
+    /// How far fingers land from a key's middle, in key widths, before
+    /// anything is known about this user's (see [`Touch`]).
+    pub spread: f32,
     /// A hit that belongs to no letter.
     pub extra: f32,
     /// A letter that was not hit, and the second of a double letter.
@@ -28,6 +29,16 @@ pub struct Tuning {
     pub missed_double: f32,
     /// Two letters the wrong way round.
     pub swapped: f32,
+    /// A space that was not hit: "birsey".
+    pub joined: f32,
+    /// How much likelier a word has to end than to go on for a hit between the
+    /// space bar and the letters to be a space.
+    pub space: f32,
+    /// How much a letter may add to the cost to be believed at the edge of
+    /// another key.
+    pub goes_on: f32,
+    /// How many ways to read the hits are kept.
+    pub beam: usize,
     /// A stem with an ending, over a word of the list.
     pub tail: f32,
     /// ... when the stem is English or the user's own.
@@ -39,8 +50,9 @@ pub struct Tuning {
     /// a letter that was typed with a mark the word does not have.
     pub unmarked: f32,
     pub wrong_mark: f32,
-    /// A word nobody knows: to begin with, and for every letter.
-    pub unknown: (f32, f32),
+    /// A word nobody knows: to begin with, for every letter, and for every
+    /// letter after the eighth.
+    pub unknown: (f32, f32, f32),
     /// How much likelier than the typed letters other letters have to be:
     /// when nobody knows the typed word, and when it is one.
     pub margin: f32,
@@ -50,21 +62,52 @@ pub struct Tuning {
 impl Default for Tuning {
     fn default() -> Self {
         Self {
-            spread: (0.42, 0.42),
+            spread: 0.27,
             extra: 6.0,
             missed: 7.0,
             missed_double: 3.0,
             swapped: 4.5,
+            joined: 4.0,
+            space: 3.0,
+            goes_on: 4.0,
+            beam: 80,
             tail: 1.5,
             foreign_tail: 4.5,
             rarest_stem: 17.0,
             rarest_foreign: 17.0,
             unmarked: 0.7,
             wrong_mark: 5.0,
-            unknown: (10.0, 1.3),
-            margin: 1.2,
+            unknown: (10.0, 1.3, 2.0),
+            margin: 0.0,
             margin_known: 4.5,
         }
+    }
+}
+
+/// How this user hits the keys, learned from the words that were written: how
+/// far from the middle, and whether always to one side.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Touch {
+    pub spread: f32,
+    pub drift: (f32, f32),
+}
+
+impl Touch {
+    /// Tidy and wild fingers, beyond which the numbers mean something else.
+    const RANGE: (f32, f32) = (0.2, 0.75);
+
+    /// A tap meant for the key whose middle is (`x`, `y`) away.
+    fn learn(&mut self, x: f32, y: f32) {
+        if x.abs() > 2.5 || y.abs() > 1.7 {
+            return;
+        }
+        self.drift.0 += 0.015 * (x - self.drift.0);
+        self.drift.1 += 0.015 * (y - self.drift.1);
+        let square = ((x - self.drift.0).powi(2) + (y - self.drift.1).powi(2)) / 2.0;
+        let old = self.spread * self.spread;
+        self.spread = (old + 0.04 * (square - old))
+            .sqrt()
+            .clamp(Self::RANGE.0, Self::RANGE.1);
     }
 }
 
@@ -103,7 +146,6 @@ pub struct Reply {
 type Hits = [f32; 26];
 
 const NONE: u32 = u32::MAX;
-const BEAM: usize = 140;
 /// Hits further away than this are not that letter.
 const FAR: f32 = 9.0;
 
@@ -121,6 +163,8 @@ struct State {
     place: In,
     node: u32,
     stem: u32,
+    /// The word before a space that was not hit.
+    first: u32,
     kind: u8,
     /// The hits; in an ending also the stem.
     cost: f32,
@@ -139,6 +183,7 @@ pub struct Keyboard {
     data: Data,
     pub user: User,
     pub tuning: Tuning,
+    touch: Touch,
     /// Letter, middle of its key, in key widths and heights.
     keys: Vec<(char, f32, f32)>,
     /// Whether the Turkish letters have keys of their own.
@@ -156,6 +201,10 @@ impl Keyboard {
         let mut keyboard = Self {
             data,
             user: User::default(),
+            touch: Touch {
+                spread: Tuning::default().spread,
+                drift: (0.0, 0.0),
+            },
             tuning: Tuning::default(),
             keys: Vec::new(),
             marked_keys: false,
@@ -194,6 +243,7 @@ impl Keyboard {
                     place: In::Words,
                     node: 0,
                     stem: NONE,
+                    first: NONE,
                     kind: 0,
                     cost: 0.0,
                 },
@@ -201,6 +251,7 @@ impl Keyboard {
                     place: In::User,
                     node: 0,
                     stem: NONE,
+                    first: NONE,
                     kind: 0,
                     cost: 0.0,
                 },
@@ -224,21 +275,32 @@ impl Keyboard {
 
     /// `None` for an apostrophe, which only marks where an ending begins.
     fn hits(&self, tap: &Tap) -> Option<Hits> {
+        // The key that lit up is what the user saw.
+        self.hits_at(tap, 1.5)
+    }
+
+    /// `own_limit`: the most the tapped letter itself may cost, if not 0.
+    fn hits_at(&self, tap: &Tap, own_limit: f32) -> Option<Hits> {
         let mut hits = [FAR + 1.0; 26];
         match (tap.at, plain(tap.letter)) {
             (_, None) => return None,
             (None, Some(letter)) => hits[letter as usize] = 0.0,
             (Some((x, y)), Some(letter)) => {
-                let (sx, sy) = self.tuning.spread;
+                // Wider than the finger really is: neither the words nor the
+                // hits are as independent as the sum of their costs says.
+                let spread = 0.24 + 0.7 * self.touch.spread;
+                let (x, y) = (x - self.touch.drift.0, y - self.touch.drift.1);
                 for &(c, kx, ky) in &self.keys {
                     let Some(key) = plain(c) else { continue };
-                    let cost = ((x - kx) / sx).powi(2) / 2.0 + ((y - ky) / sy).powi(2) / 2.0;
+                    let far = (x - kx).powi(2) + (y - ky).powi(2);
+                    let cost = far / (2.0 * spread * spread);
                     let hit = &mut hits[key as usize];
                     *hit = hit.min(cost);
                 }
-                // The key that lit up is what the user saw.
-                let own = &mut hits[letter as usize];
-                *own = own.min(1.5);
+                if own_limit > 0.0 {
+                    let own = &mut hits[letter as usize];
+                    *own = own.min(own_limit);
+                }
             }
         }
         Some(hits)
@@ -315,6 +377,14 @@ impl Keyboard {
         self.closed(self.pruned(all))
     }
 
+    /// What a word of the list costs in this state.
+    fn cost_in(&self, state: &State, entry: u32) -> f32 {
+        match state.first {
+            NONE => self.word_cost(entry),
+            first => self.word_cost_after(entry, Some(first)),
+        }
+    }
+
     /// Adds the way into the endings to every state at the end of a stem.
     fn closed(&self, mut beam: Vec<State>) -> Vec<State> {
         for i in 0..beam.len() {
@@ -322,6 +392,20 @@ impl Keyboard {
             let stem = matches!(state.place, In::Words | In::User) && state.node != 0;
             if !stem || !self.trie(state.place).ends(state.node) {
                 continue;
+            }
+            // Two words with nothing between them.
+            if state.place == In::Words && state.first == NONE {
+                self.each_entry(state.place, state.node, |entry| {
+                    let cost = self.word_cost(entry);
+                    if cost < 13.0 && self.data.word(entry).chars().count() > 1 {
+                        beam.push(State {
+                            node: 0,
+                            first: entry,
+                            cost: state.cost + cost + self.tuning.joined,
+                            ..state
+                        });
+                    }
+                });
             }
             self.each_entry(state.place, state.node, |entry| {
                 let (stem, turkish, cost) = match state.place {
@@ -335,9 +419,9 @@ impl Keyboard {
                         // endings, so there it is no less likely.
                         let turkish = tr <= en;
                         let cost = if turkish {
-                            self.word_cost(entry)
+                            self.cost_in(&state, entry)
                         } else {
-                            self.word_cost(entry).min(en + 1.5)
+                            self.cost_in(&state, entry).min(en + 1.5)
                         };
                         (word, turkish, cost)
                     }
@@ -376,6 +460,7 @@ impl Keyboard {
                         },
                         node: 0,
                         stem: entry,
+                        first: state.first,
                         kind,
                         cost: state.cost + cost + extra + if kind == own { 0.0 } else { 2.0 },
                     });
@@ -386,7 +471,7 @@ impl Keyboard {
     }
 
     fn pruned(&self, states: Vec<State>) -> Vec<State> {
-        let mut seen: HashMap<(u8, u32, u32), usize> = HashMap::with_capacity(states.len());
+        let mut seen: HashMap<(u8, u32, u32, u32), usize> = HashMap::with_capacity(states.len());
         let mut kept: Vec<(f32, State)> = Vec::with_capacity(states.len());
         for state in states {
             let hope = state.cost + self.trie(state.place).low(state.node);
@@ -394,6 +479,7 @@ impl Keyboard {
                 (state.place as u8) << 4 | state.kind,
                 state.node,
                 state.stem,
+                state.first,
             );
             match seen.entry(key) {
                 std::collections::hash_map::Entry::Occupied(at) => {
@@ -408,9 +494,9 @@ impl Keyboard {
                 }
             }
         }
-        if kept.len() > BEAM {
-            kept.select_nth_unstable_by(BEAM, |a, b| a.0.total_cmp(&b.0));
-            kept.truncate(BEAM);
+        if kept.len() > self.tuning.beam {
+            kept.select_nth_unstable_by(self.tuning.beam, |a, b| a.0.total_cmp(&b.0));
+            kept.truncate(self.tuning.beam);
         }
         kept.into_iter().map(|(_, state)| state).collect()
     }
@@ -445,6 +531,10 @@ impl Keyboard {
     /// English, whether it follows the word before, and which of the two the
     /// text is in.
     fn word_cost(&self, entry: u32) -> f32 {
+        self.word_cost_after(entry, self.previous)
+    }
+
+    fn word_cost_after(&self, entry: u32, previous: Option<u32>) -> f32 {
         let costs = self.data.costs(entry);
         let share = [self.turkish, 1.0 - self.turkish];
         let mut p = 0.0;
@@ -454,7 +544,7 @@ impl Keyboard {
             } else {
                 0.0
             };
-            if let Some(previous) = self.previous {
+            if let Some(previous) = previous {
                 let pair = self.data.pair_cost(language, previous, entry);
                 here = 0.45 * here + pair.map_or(0.0, |c| 0.55 * (-c).exp());
             }
@@ -506,7 +596,7 @@ impl Keyboard {
                 text: text.clone(),
                 cost: f32::MAX,
                 completes,
-                same: fold(text) == typed,
+                same: fold(text) == typed && !text.contains(' '),
             });
             if cost < reading.cost {
                 (reading.cost, reading.completes) = (cost, completes);
@@ -558,7 +648,7 @@ impl Keyboard {
     /// The word an entry makes of a state, and what it adds to the cost.
     fn ending_here(&self, state: &State, entry: u32, whole: bool) -> Option<(String, f32)> {
         let (text, cost) = match state.place {
-            In::Words => (self.data.word(entry).to_owned(), self.word_cost(entry)),
+            In::Words => (self.data.word(entry).to_owned(), self.cost_in(state, entry)),
             In::User => (self.user.word(entry).to_owned(), self.user.cost(entry)),
             In::TailOfWord | In::TailOfUser => {
                 let tail = self.data.tail(entry);
@@ -586,6 +676,10 @@ impl Keyboard {
         if rude && (!whole || state.cost > 1.0 * self.word.taps.len() as f32) {
             return None;
         }
+        let text = match state.first {
+            NONE => text,
+            first => format!("{} {text}", self.data.word(first)),
+        };
         let marks = if whole { self.mark_cost(&text) } else { 0.0 };
         // The apostrophe belongs where it was typed.
         let split = match self.apostrophe() {
@@ -679,6 +773,10 @@ impl Keyboard {
             (_, true) => 5.0,
             (_, false) => 20.0,
         };
+        // The wilder the fingers, the less the typed letters say.
+        let wild = self.touch.spread - t.spread;
+        let margin = t.margin - 11.0 * wild.max(0.0);
+        let margin_known = t.margin_known - 8.0 * wild.max(0.0);
         let typed = letters_only(typed);
         let other = whole().find(|r| !r.same);
         let Some(best) = whole().find(|r| r.same) else {
@@ -688,8 +786,8 @@ impl Keyboard {
             let aim: f32 = letters
                 .filter_map(|(tap, hits)| Some((*hits)?[plain(tap.letter)? as usize]))
                 .sum();
-            let unknown = t.unknown.0 + t.unknown.1 * self.word.taps.len() as f32 + aim;
-            return other.filter(|r| r.cost + t.margin + on_purpose < unknown);
+            let unknown = self.unknown_cost() + aim;
+            return other.filter(|r| r.cost + margin + on_purpose < unknown);
         };
         // The same letters: with the marks that were typed, or without any on
         // the small keyboard, where that says nothing.
@@ -700,10 +798,54 @@ impl Keyboard {
             _ => best,
         };
         match other {
-            Some(other) if other.cost + t.margin_known + on_purpose < known.cost => Some(other),
+            Some(other) if other.cost + margin_known + on_purpose < known.cost => Some(other),
             _ if on_purpose > 10.0 => None,
             _ => Some(known),
         }
+    }
+
+    /// Whether a hit between the last row of letters and the space bar below it
+    /// (row 3) is a space: does the word sooner end here or go on?
+    pub fn means_space(&self, x: f32, y: f32) -> bool {
+        if self.word.taps.is_empty() {
+            return y > 2.7;
+        }
+        let spread = 0.24 + 0.7 * self.touch.spread;
+        let space = ((3.0 - y).max(0.0) / spread).powi(2) / 2.0;
+        let whole = self.readings().into_iter().find(|r| !r.completes);
+        let unknown = self.unknown_cost();
+        let ends = whole.map_or(unknown, |r| r.cost.min(unknown)) + space;
+        ends + self.tuning.space < self.hope_after(x, y)
+    }
+
+    /// Whether a hit at the edge of a key beside the letters (shift,
+    /// backspace) was a letter: the word goes on well with it.
+    pub fn means_letter(&self, x: f32, y: f32) -> bool {
+        let Some(beam) = self.word.beams.last().filter(|b| !b.is_empty()) else {
+            return false;
+        };
+        self.hope_after(x, y) < self.hope(beam) + self.tuning.goes_on
+    }
+
+    /// The best any word can still cost after a letter hit at this place.
+    fn hope_after(&self, x: f32, y: f32) -> f32 {
+        let letter = Tap {
+            letter: 'b',
+            at: Some((x, y)),
+        };
+        self.hope(&self.step(self.hits_at(&letter, 0.0).as_ref()))
+    }
+
+    fn hope(&self, beam: &[State]) -> f32 {
+        beam.iter()
+            .map(|s| s.cost + self.trie(s.place).low(s.node))
+            .fold(f32::MAX, f32::min)
+    }
+
+    fn unknown_cost(&self) -> f32 {
+        let (word, letter, long) = self.tuning.unknown;
+        let letters = self.word.taps.len() as f32;
+        word + letter * letters + (long - letter) * (letters - 8.0).max(0.0)
     }
 
     /// The word with the capitals the user asked for.
@@ -826,9 +968,69 @@ impl Keyboard {
             return;
         }
         let known = self.entry_of(word).is_some();
+        if !chosen {
+            self.learn_touch(word);
+        }
         let previous = std::mem::take(&mut self.previous_text);
         self.user.learn(&previous, word, known, chosen);
         self.previous_text = previous;
+    }
+
+    /// For [`evaluate`](../evaluate): learn how the keys are hit, nothing else.
+    pub fn watch(&mut self, word: &str) {
+        self.learn_touch(word);
+    }
+
+    pub fn forget_touch(&mut self) {
+        self.touch = Touch {
+            spread: self.tuning.spread,
+            drift: (0.0, 0.0),
+        };
+    }
+
+    /// `word` is what the last taps were meant to be.
+    fn learn_touch(&mut self, word: &str) {
+        let letters = fold(word);
+        let taps: Vec<&Tap> = self.word.taps.iter().collect();
+        if letters.len() != taps.len() || letters.len() < 3 {
+            return;
+        }
+        for (tap, letter) in taps.iter().zip(letters) {
+            let Some((x, y)) = tap.at else { continue };
+            // Of the keys that write this letter, the one the finger was at.
+            let far = |k: &&(char, f32, f32)| (x - k.1).powi(2) + (y - k.2).powi(2);
+            let keys = self.keys.iter().filter(|k| plain(k.0) == Some(letter));
+            if let Some(key) = keys.min_by(|a, b| far(a).total_cmp(&far(b))) {
+                self.touch.learn(x - key.1, y - key.2);
+            }
+        }
+    }
+
+    /// Everything learned, for [`Keyboard::load`].
+    pub fn save(&self) -> String {
+        let Touch { spread, drift } = self.touch;
+        format!(
+            "t\t{spread}\t{}\t{}\n{}",
+            drift.0,
+            drift.1,
+            self.user.save()
+        )
+    }
+
+    pub fn load(&mut self, saved: &str) {
+        self.user.load(saved);
+        let touch = saved.lines().find_map(|line| line.strip_prefix("t\t"));
+        let numbers: Vec<f32> = touch
+            .unwrap_or("")
+            .split('\t')
+            .filter_map(|n| n.parse().ok())
+            .collect();
+        if let [spread, x, y] = numbers[..] {
+            self.touch = Touch {
+                spread: spread.clamp(Touch::RANGE.0, Touch::RANGE.1),
+                drift: (x.clamp(-0.5, 0.5), y.clamp(-0.5, 0.5)),
+            };
+        }
     }
 
     /// Whether it is in the list, one of the user's or a stem with endings.
@@ -988,6 +1190,50 @@ mod tests {
         let before = "Bugün commitlediğim şeyi ";
         assert_eq!(written(k, before, "deployladim"), "deployladım");
         assert_eq!(written(k, "", "server'i"), "server'ı");
+    }
+
+    #[test]
+    fn a_space_that_was_not_hit_is_found() {
+        let k = &mut keyboard();
+        assert_eq!(written(k, "bana ", "birsey"), "bir şey");
+        assert_eq!(written(k, "", "tesekkurler"), "teşekkürler");
+    }
+
+    #[test]
+    fn it_learns_how_the_keys_are_hit() {
+        let k = &mut keyboard();
+        // Always most of a key too far right.
+        for _ in 0..40 {
+            k.set_context("");
+            k.clear();
+            for letter in "merhaba".chars() {
+                let key = *k.keys.iter().find(|key| key.0 == letter).unwrap();
+                let at = Some((key.1 + 0.45, key.2));
+                k.tap(Tap { letter, at });
+            }
+            k.learn("merhaba", false);
+        }
+        assert!(k.touch.drift.0 > 0.3, "{:?}", k.touch);
+        assert!(k.touch.spread < 0.27, "{:?}", k.touch);
+        let other = &mut keyboard();
+        other.load(&k.save());
+        assert!((other.touch.drift.0 - k.touch.drift.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn between_letters_and_space_the_word_decides() {
+        let k = &mut keyboard();
+        let mut hit = |word: &str| {
+            k.set_context("");
+            k.clear();
+            for letter in word.chars() {
+                k.tap(Tap { letter, at: None });
+            }
+            k.means_space(4.0, 2.55)
+        };
+        assert!(hit("merhaba"));
+        // Nothing ends in "istan", and "istanb" goes on.
+        assert!(!hit("istan"));
     }
 
     #[test]

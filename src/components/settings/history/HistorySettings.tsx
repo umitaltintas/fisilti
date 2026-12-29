@@ -321,7 +321,17 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   const { copied, copy } = useCopyToClipboard();
   const [retrying, setRetrying] = useState(false);
 
-  const hasTranscription = entry.transcription_text.trim().length > 0;
+  const [showOriginal, setShowOriginal] = useState(false);
+
+  // What was actually typed: the AI-corrected text when there is one.
+  const corrected = entry.post_processed_text?.trim()
+    ? entry.post_processed_text
+    : null;
+  const wasCorrected =
+    corrected !== null && corrected.trim() !== entry.transcription_text.trim();
+  const text =
+    wasCorrected && !showOriginal ? corrected : entry.transcription_text;
+  const hasTranscription = text.trim().length > 0;
 
   const handleLoadAudio = useCallback(
     () => getAudioUrl(entry.file_name),
@@ -361,7 +371,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
         <p className="text-sm font-medium">{formattedDate}</p>
         <div className="flex items-center">
           <IconButton
-            onClick={() => void copy(entry.transcription_text)}
+            onClick={() => void copy(text)}
             disabled={!hasTranscription || retrying}
             label={
               copied
@@ -443,9 +453,21 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
         {retrying
           ? t("settings.history.transcribing")
           : hasTranscription
-            ? entry.transcription_text
+            ? text
             : t("settings.history.transcriptionFailed")}
       </p>
+
+      {wasCorrected && !retrying && (
+        <button
+          type="button"
+          onClick={() => setShowOriginal((shown) => !shown)}
+          className="-mt-3 self-start cursor-pointer text-xs text-sub hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/50 rounded"
+        >
+          {showOriginal
+            ? t("settings.history.showCorrected")
+            : t("settings.history.showOriginal")}
+        </button>
+      )}
 
       <AudioPlayer onLoadRequest={handleLoadAudio} className="w-full" />
     </div>

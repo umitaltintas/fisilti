@@ -135,8 +135,10 @@ const history = firstRun
         title: "",
         transcription_text: en
           ? "I'll share the meeting notes with the team by tomorrow morning — shout if anything's missing."
+          : "Toplantı notlarını yarın sabaha kadar ekiple paylaşıyorum eksik bişey varsa haber verin",
+        post_processed_text: en
+          ? null
           : "Toplantı notlarını yarın sabaha kadar ekiple paylaşıyorum, eksik bir şey varsa haber verin.",
-        post_processed_text: null,
         post_process_prompt: null,
         post_process_requested: false,
       },

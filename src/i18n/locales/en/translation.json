@@ -577,6 +577,8 @@
       "loading": "Loading history...",
       "empty": "No transcriptions yet. Start recording to build your history!",
       "copyToClipboard": "Copy transcription to clipboard",
+      "showOriginal": "Show the text before AI editing",
+      "showCorrected": "Show the edited text",
       "save": "Save transcription",
       "unsave": "Remove from saved",
       "delete": "Delete entry",

@@ -411,10 +411,8 @@ fn initialize_core_logic(app_handle: &AppHandle) -> bool {
     // Create the recording overlay window (hidden by default)
     utils::create_recording_overlay(app_handle);
 
-    // Same for the live subtitle strip. Built up front even when the feature is
-    // off: a hidden panel costs nothing, and it means the first subtitle of a
-    // meeting is not waiting on window creation.
-    subtitle_overlay::create_subtitle_overlay(app_handle);
+    // Same for the live subtitle strip, when it is switched on.
+    subtitle_overlay::create_if_enabled(app_handle);
 
     mascot::init(app_handle);
 

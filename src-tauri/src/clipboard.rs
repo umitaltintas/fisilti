@@ -153,6 +153,7 @@ fn paste_via_clipboard(
     app_handle: &AppHandle,
     paste_method: PasteMethod,
     paste_delay_ms: u64,
+    on_inserted: &dyn Fn(),
 ) -> Result<(), String> {
     let saved = SavedClipboard::capture(app_handle);
 
@@ -184,6 +185,7 @@ fn paste_via_clipboard(
             _ => Err("Invalid paste method for clipboard paste".into()),
         })?;
     }
+    on_inserted();
 
     Ok(())
 }
@@ -744,6 +746,7 @@ fn paste_direct(
     app_handle: &AppHandle,
     text: &str,
     #[cfg(target_os = "linux")] typing_tool: TypingTool,
+    on_inserted: &dyn Fn(),
 ) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
@@ -765,7 +768,7 @@ fn paste_direct(
             } else {
                 PasteMethod::CtrlV
             };
-            return paste_via_clipboard(text, app_handle, method, delay);
+            return paste_via_clipboard(text, app_handle, method, delay, on_inserted);
         }
         info!("Falling back to enigo for direct text input");
     }
@@ -829,7 +832,11 @@ fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool
 /// the keystrokes (paste delay, clipboard restore, external script) run on the
 /// calling thread, and only the keystrokes themselves are hopped onto the main
 /// thread.
-pub fn paste(text: String, app_handle: AppHandle) -> Result<(), String> {
+///
+/// `on_inserted` runs as soon as a clipboard paste was sent. Returning takes
+/// longer: the borrowed clipboard is only given back once the app had time to
+/// read it. Not called by the methods that have no such wait.
+pub fn paste(text: String, app_handle: AppHandle, on_inserted: impl Fn()) -> Result<(), String> {
     let settings = get_settings(&app_handle);
     let paste_method = settings.paste_method;
     let paste_delay_ms = settings.paste_delay_ms;
@@ -857,10 +864,17 @@ pub fn paste(text: String, app_handle: AppHandle) -> Result<(), String> {
                 &text,
                 #[cfg(target_os = "linux")]
                 settings.typing_tool,
+                &on_inserted,
             )?;
         }
         PasteMethod::CtrlV | PasteMethod::CtrlShiftV | PasteMethod::ShiftInsert => {
-            paste_via_clipboard(&text, &app_handle, paste_method, paste_delay_ms)?
+            paste_via_clipboard(
+                &text,
+                &app_handle,
+                paste_method,
+                paste_delay_ms,
+                &on_inserted,
+            )?
         }
         PasteMethod::ExternalScript => {
             let script_path = settings

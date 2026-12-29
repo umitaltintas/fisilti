@@ -477,6 +477,23 @@ repo, `LICENSE` included) and requires "Powered by mihu" in the UI.
 Apache-2.0 since 2026-12-29, but the crates.io release is an older GPL-3.0
 version (do not switch to it) and the git repo carries > 1 GB of models.
 
+**Custom words in Turkish** go through `audio_toolkit/turkish_terms.rs` after
+every engine, Whisper included: split the suffix off, compare the stem by
+sound, put the suffix back ("github'a" → "GitHub'a"). Words in
+`data/tr_words.txt` (Common Voice, CC0) are never replaced. On the 96 term
+sentences with a 100-term list: TinyASR 53 → 76 %, mihu 33 → 66 %, Bitig with
+the prompt 57 → 80 %; 5–6 of 390 ordinary sentences change. Other languages
+use `apply_custom_words`. The AI edit gets the list too (`with_custom_words`).
+
+**Streaming dictation (Gemini Live) is push-to-talk**: the server's activity
+detection is off and the client sends `activityStart` / `activityEnd`. The end
+must be sent before waiting for the text; the final text then arrives
+0.3–0.4 s later (1.1 s after 75 s of speech). If audio was lost, the recording
+goes through the batch path. Check: `real_dictation_live`.
+
+**Never log dictated or meeting text**, only lengths. `Dictation timing:` in
+the log says where the time after a key release went.
+
 **Dictation is off while a meeting is running or finalizing**
 (`meeting_in_progress` in `actions.rs`): a lost push-to-talk key-up used to
 record minutes of meeting as one dictation and paste it into the focused app.

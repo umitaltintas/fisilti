@@ -13,7 +13,7 @@ use crate::utils::{
     show_transcribing_overlay, DictationStage,
 };
 use crate::TranscriptionCoordinator;
-use log::{debug, error, warn};
+use log::{debug, error, info, warn};
 use once_cell::sync::Lazy;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -61,6 +61,29 @@ fn strip_invisible_chars(s: &str) -> String {
 /// Removes `${output}` placeholder since the transcription is sent as the user message.
 fn build_system_prompt(prompt_template: &str) -> String {
     prompt_template.replace("${output}", "").trim().to_string()
+}
+
+/// Most custom words listed in the prompt; more only slows the edit down.
+const MAX_PROMPT_TERMS: usize = 200;
+
+/// `prompt` with the user's custom words in front, so the model can recognise
+/// them in misheard text. In front because a template may end with the
+/// transcript itself.
+fn with_custom_words(prompt: &str, custom_words: &[String]) -> String {
+    let terms: Vec<&str> = custom_words
+        .iter()
+        .map(|w| w.trim())
+        .filter(|w| !w.is_empty())
+        .take(MAX_PROMPT_TERMS)
+        .collect();
+    if terms.is_empty() {
+        return prompt.to_string();
+    }
+    format!(
+        "The speaker often uses these words and names. Where the transcript has something that \
+         sounds like one of them and it fits the sentence, write it as listed: {}.\n\n{prompt}",
+        terms.join(", ")
+    )
 }
 
 /// A dictation is waiting to be pasted: a CLI that has not answered by then
@@ -183,6 +206,8 @@ async fn post_process_transcription(settings: &AppSettings, transcription: &str)
         debug!("Post-processing skipped because the selected prompt is empty");
         return None;
     }
+
+    let prompt = with_custom_words(&prompt, &settings.custom_words);
 
     if let Some(cli) = cli {
         return post_process_with_cli(cli, &model, &prompt, transcription).await;
@@ -416,6 +441,52 @@ fn transcription_error_stage(err: &anyhow::Error) -> DictationStage {
     }
 }
 
+/// Where the time between releasing the key and seeing the text went. Logged
+/// once per dictation, so a slow one can be explained afterwards.
+#[derive(Clone, Copy)]
+struct DictationTiming {
+    released: Instant,
+    stopped: Instant,
+    transcribed: Instant,
+    processed: Instant,
+}
+
+impl DictationTiming {
+    fn new(released: Instant) -> Self {
+        Self {
+            released,
+            stopped: released,
+            transcribed: released,
+            processed: released,
+        }
+    }
+
+    fn stopped(&mut self) {
+        self.stopped = Instant::now();
+    }
+
+    fn transcribed(&mut self) {
+        self.transcribed = Instant::now();
+    }
+
+    fn processed(&mut self) {
+        self.processed = Instant::now();
+    }
+
+    fn inserted(&self, samples: usize) {
+        info!(
+            "Dictation timing: {:.1} s of speech, text inserted {} ms after release \
+             (stop {}, transcribe {}, AI edit {}, insert {})",
+            samples as f32 / crate::audio_toolkit::constants::WHISPER_SAMPLE_RATE as f32,
+            self.released.elapsed().as_millis(),
+            (self.stopped - self.released).as_millis(),
+            (self.transcribed - self.stopped).as_millis(),
+            (self.processed - self.transcribed).as_millis(),
+            self.processed.elapsed().as_millis(),
+        );
+    }
+}
+
 /// Return the UI to idle after a dictation ends, however it ended.
 fn reset_dictation_ui(app: &AppHandle) {
     utils::hide_recording_overlay(app);
@@ -559,6 +630,7 @@ impl ShortcutAction for TranscribeAction {
 
         let binding_id = binding_id.to_string(); // Clone binding_id for the async task
         let post_process = self.post_process;
+        let mut timing = DictationTiming::new(stop_time);
 
         tauri::async_runtime::spawn(async move {
             let _guard = FinishGuard(ah.clone());
@@ -619,6 +691,8 @@ impl ShortcutAction for TranscribeAction {
                 return;
             }
 
+            timing.stopped();
+
             // Save WAV concurrently with transcription
             let sample_count = samples.len();
             let file_name =
@@ -675,10 +749,11 @@ impl ShortcutAction for TranscribeAction {
 
             match transcription_result {
                 Ok(transcription) => {
+                    timing.transcribed();
                     debug!(
-                        "Transcription completed in {:?}: '{}'",
+                        "Transcription completed in {:?} ({} chars)",
                         transcription_time.elapsed(),
-                        transcription
+                        transcription.chars().count()
                     );
 
                     if post_process {
@@ -686,6 +761,7 @@ impl ShortcutAction for TranscribeAction {
                     }
                     let processed =
                         process_transcription_output(&ah, &transcription, post_process).await;
+                    timing.processed();
 
                     // Save to history if WAV was saved
                     if wav_saved {
@@ -712,7 +788,13 @@ impl ShortcutAction for TranscribeAction {
                         let final_text = processed.final_text;
                         let ah_paste = ah.clone();
                         let paste_result = tauri::async_runtime::spawn_blocking(move || {
-                            utils::paste(final_text, ah_paste)
+                            let ah_done = ah_paste.clone();
+                            // The user is done once the text is in; giving the
+                            // clipboard back takes a little longer.
+                            utils::paste(final_text, ah_paste, move || {
+                                timing.inserted(sample_count);
+                                reset_dictation_ui(&ah_done);
+                            })
                         })
                         .await
                         .unwrap_or_else(|e| Err(format!("Paste task panicked: {}", e)));
@@ -873,6 +955,15 @@ Keep the language and the meaning.\n\n${output}";
         .expect("cleaned up");
         println!("{poem:?}");
         assert!(poem.to_lowercase().contains("şiir yaz"));
+    }
+
+    #[test]
+    fn custom_words_go_in_front_of_the_prompt() {
+        let words = vec!["GitHub".to_string(), " ".to_string(), "Redis".to_string()];
+        let prompt = super::with_custom_words("Clean:\n${output}", &words);
+        assert!(prompt.contains("as listed: GitHub, Redis."));
+        assert!(prompt.ends_with("Clean:\n${output}"));
+        assert_eq!(super::with_custom_words("Clean", &[]), "Clean");
     }
 
     #[test]

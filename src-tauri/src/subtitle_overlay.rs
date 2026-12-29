@@ -129,9 +129,17 @@ fn position_strip(app_handle: &AppHandle, window: &tauri::WebviewWindow) {
     let _ = window.set_position(tauri::Position::Logical(tauri::LogicalPosition { x, y }));
 }
 
-/// Create the panel, hidden. Safe to call when the feature is off — an unused
-/// hidden panel costs nothing, and building it up front keeps the first
-/// subtitle from waiting on window creation.
+/// Create the strip if subtitles are switched on. Called at startup and when
+/// the setting changes: built up front so the first subtitle does not wait on
+/// window creation, but not while the feature is off, because even a hidden
+/// window keeps a whole web process (~100 MB) alive.
+pub fn create_if_enabled(app_handle: &AppHandle) {
+    if crate::settings::get_settings(app_handle).meeting_subtitles {
+        create_subtitle_overlay(app_handle);
+    }
+}
+
+/// Create the panel, hidden.
 #[cfg(target_os = "macos")]
 pub fn create_subtitle_overlay(app_handle: &AppHandle) {
     if app_handle.get_webview_window(SUBTITLE_WINDOW).is_some() {

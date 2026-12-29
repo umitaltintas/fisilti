@@ -990,7 +990,9 @@ pub fn change_meeting_subtitles_setting(app: AppHandle, enabled: bool) -> Result
     settings::update_settings(&app, |settings| {
         settings.meeting_subtitles = enabled;
     });
-    Ok(())
+    let handle = app.clone();
+    app.run_on_main_thread(move || crate::subtitle_overlay::create_if_enabled(&handle))
+        .map_err(|e| e.to_string())
 }
 
 /// Meeting mode: the language meetings are transcribed in, or "auto" to

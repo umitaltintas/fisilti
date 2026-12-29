@@ -59,16 +59,22 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -82,6 +88,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.first
 
 /** What is left before the keyboard works. */
 data class Setup(
@@ -96,6 +103,9 @@ class MainActivity : ComponentActivity() {
 
     /** Android no longer shows the question; only its settings can help. */
     private var refused by mutableStateOf(false)
+
+    /** Counts up when the keyboard's settings button was pressed. */
+    private var settingsAsked by mutableIntStateOf(0)
 
     /** The keyboard is chosen in a system dialog that does not report back. */
     private val chosen = object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -116,6 +126,7 @@ class MainActivity : ComponentActivity() {
                 Screen(
                     setup = setup,
                     refused = refused,
+                    settingsAsked = settingsAsked,
                     onMicrophone = ::allowMicrophone,
                     onEnable = { startActivity(Intent(SystemSettings.ACTION_INPUT_METHOD_SETTINGS)) },
                     onChoose = { getSystemService(InputMethodManager::class.java).showInputMethodPicker() },
@@ -125,17 +136,19 @@ class MainActivity : ComponentActivity() {
         for (name in arrayOf(SystemSettings.Secure.DEFAULT_INPUT_METHOD, SystemSettings.Secure.ENABLED_INPUT_METHODS)) {
             contentResolver.registerContentObserver(SystemSettings.Secure.getUriFor(name), false, chosen)
         }
-        if (savedInstanceState == null) askIfTold(intent)
+        if (savedInstanceState == null) follow(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        askIfTold(intent)
+        follow(intent)
     }
 
-    /** The keyboard sends the user here when it may not use the microphone. */
-    private fun askIfTold(intent: Intent) {
+    /** The keyboard sends the user here for its settings, or when it may not
+     * use the microphone. */
+    private fun follow(intent: Intent) {
         if (intent.getBooleanExtra(ASK_MICROPHONE, false)) allowMicrophone()
+        if (intent.getBooleanExtra(SHOW_SETTINGS, false)) settingsAsked++
     }
 
     private fun allowMicrophone() {
@@ -176,6 +189,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val ASK_MICROPHONE = "ask_microphone"
+        const val SHOW_SETTINGS = "show_settings"
     }
 }
 
@@ -205,10 +219,21 @@ private fun Theme(content: @Composable () -> Unit) {
 private fun Screen(
     setup: Setup,
     refused: Boolean,
+    settingsAsked: Int,
     onMicrophone: () -> Unit,
     onEnable: () -> Unit,
     onChoose: () -> Unit,
 ) {
+    val scroll = rememberScrollState()
+    val focus = LocalFocusManager.current
+    var settingsTop by remember { mutableIntStateOf(0) }
+    LaunchedEffect(settingsAsked) {
+        if (settingsAsked == 0) return@LaunchedEffect
+        // The field to try things in would bring the keyboard back over them.
+        focus.clearFocus()
+        val top = snapshotFlow { settingsTop }.first { it > 0 }
+        scroll.animateScrollTo(top)
+    }
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Box(contentAlignment = Alignment.TopCenter) {
             Column(
@@ -216,7 +241,7 @@ private fun Screen(
                 modifier = Modifier
                     .statusBarsPadding()
                     .imePadding()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
                     .safeDrawingPadding()
                     .widthIn(max = 560.dp)
                     .padding(horizontal = 20.dp, vertical = 24.dp),
@@ -229,8 +254,13 @@ private fun Screen(
                 // Also before the keyboard is chosen: tapping the field is one
                 // way to get to the switcher.
                 if (setup.enabled) TryIt()
-                ModelChoice()
-                KeyboardSettings()
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(28.dp),
+                    modifier = Modifier.onGloballyPositioned { settingsTop = it.positionInParent().y.toInt() },
+                ) {
+                    KeyboardSettings()
+                    ModelChoice()
+                }
                 Dictionary()
                 Text(
                     stringResource(R.string.thanks),

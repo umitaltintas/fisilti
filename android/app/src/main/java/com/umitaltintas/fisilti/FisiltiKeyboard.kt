@@ -340,6 +340,16 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
         offerNext()
     }
 
+    override fun onSettings() {
+        finish("")
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.SHOW_SETTINGS, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        requestHideSelf(0)
+    }
+
     override fun onMoveCursor(steps: Int) {
         val field = currentInputConnection ?: return
         if (word != null) {

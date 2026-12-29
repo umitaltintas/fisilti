@@ -12,6 +12,7 @@
     <string name="microphone_busy">The microphone is in use by another app</string>
     <string name="failed">Couldn\'t write the text. Try again.</string>
     <string name="key_undo">Undo dictation</string>
+    <string name="key_settings">Settings</string>
     <string name="key_cancel">Cancel dictation</string>
     <string name="key_talk">Dictate</string>
     <string name="key_shift">Shift</string>

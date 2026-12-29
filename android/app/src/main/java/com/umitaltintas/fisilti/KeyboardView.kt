@@ -41,6 +41,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         fun onBackspace(repeated: Int)
         fun onEnter()
         fun onSuggestion(index: Int)
+        fun onSettings()
 
         /** Whether a dictation really started. */
         fun onTalkStart(): Boolean
@@ -393,16 +394,17 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         else -> c.uppercaseChar()
     }
 
-    /** The suggestions share the strip up to the microphone. */
-    private fun wordWidth() = (width - side - iconWidth) / max(words.size, 1)
+    /** The suggestions share the strip between the two buttons. */
+    private fun wordWidth() = (width - 2 * iconWidth) / max(words.size, 1)
 
     private fun stripTap(x: Float) {
         when {
+            x < iconWidth -> listener.onSettings()
             x > width - iconWidth -> if (canTalk) startTalk(Voice.LATCHED)
             canUndo -> listener.onUndo()
             words.isNotEmpty() -> {
                 val cell = wordWidth()
-                val i = ((x - side) / cell).toInt().coerceIn(0, words.lastIndex)
+                val i = ((x - iconWidth) / cell).toInt().coerceIn(0, words.lastIndex)
                 feel(HapticFeedbackConstants.KEYBOARD_TAP)
                 listener.onSuggestion(i)
             }
@@ -465,6 +467,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     )
     private val lock = icon(R.drawable.ic_shift_lock)
     private val mic = icon(R.drawable.ic_mic)
+    private val gear = icon(R.drawable.ic_settings)
     private val cross = icon(R.drawable.ic_close)
     private val enter = icon(R.drawable.ic_enter)
     private val send = icon(R.drawable.ic_send)
@@ -505,6 +508,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         val y = stripHeight / 2 + dp(1f)
         val talking = voice != Voice.OFF
         if (voice == Voice.LATCHED) draw(canvas, cross, iconWidth / 2, y, 22f, ink)
+        if (!talking) draw(canvas, gear, iconWidth / 2, y, 21f, sub)
         if (!talking) draw(canvas, mic, width - iconWidth / 2, y, 22f, if (canTalk) accent else (sub and 0x55FFFFFF))
         note?.let {
             write(canvas, it, width / 2f, y, 15f, if (canUndo) accent else sub, medium)
@@ -513,7 +517,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         if (words.isEmpty()) return
         val cell = wordWidth()
         words.forEachIndexed { i, word ->
-            val x = side + cell * (i + 0.5f)
+            val x = iconWidth + cell * (i + 0.5f)
             text.textSize = dp(17f)
             text.typeface = if (i == bold) medium else regular
             // Long words get smaller, then lose their beginning.
@@ -525,7 +529,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             write(canvas, shown, x, y, size, if (i == bold) accent else ink, text.typeface)
             if (i > 0) {
                 fill.color = sub and 0x40FFFFFF
-                val line = side + cell * i
+                val line = iconWidth + cell * i
                 canvas.drawRect(line - dp(0.5f), y - dp(9f), line + dp(0.5f), y + dp(9f), fill)
             }
         }
@@ -658,23 +662,23 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     // ---------------------------------------------------------- TalkBack
 
     /** Keys and strip as buttons for screen readers: keys from 0, then the
-     * microphone and the suggestions. */
+     * two buttons and the suggestions. */
     private val touch = object : ExploreByTouchHelper(this) {
         private fun keys() = rows.flatten()
 
         override fun getVirtualViewAt(x: Float, y: Float): Int {
             if (y >= stripHeight) return keys().indexOf(keyAt(x, y))
             return when {
-                voice == Voice.LATCHED && x < iconWidth -> CANCEL
+                x < iconWidth -> LEFT
                 x > width - iconWidth -> MIC
                 words.isEmpty() -> INVALID_ID
-                else -> WORDS + ((x - side) / wordWidth()).toInt()
+                else -> WORDS + ((x - iconWidth) / wordWidth()).toInt()
                     .coerceIn(0, words.lastIndex)
             }
         }
 
         override fun getVisibleVirtualViews(ids: MutableList<Int>) {
-            if (voice == Voice.LATCHED) ids += CANCEL
+            ids += LEFT
             words.indices.mapTo(ids) { WORDS + it }
             if (canTalk) ids += MIC
             ids += keys().indices
@@ -685,16 +689,18 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             val key = keys().getOrNull(id)
             val bounds = when {
                 key != null -> Rect(key.left.toInt(), key.top.toInt(), key.right.toInt(), key.bottom.toInt())
-                id == CANCEL -> Rect(0, 0, iconWidth.toInt(), stripHeight.toInt())
+                id == LEFT -> Rect(0, 0, iconWidth.toInt(), stripHeight.toInt())
                 id == MIC -> Rect((width - iconWidth).toInt(), 0, width, stripHeight.toInt())
                 else -> {
-                    val left = (side + cell * (id - WORDS)).toInt()
+                    val left = (iconWidth + cell * (id - WORDS)).toInt()
                     Rect(left, 0, left + cell.toInt(), stripHeight.toInt())
                 }
             }
             node.contentDescription = when {
                 key != null -> describe(key)
-                id == CANCEL -> context.getString(R.string.key_cancel)
+                id == LEFT -> context.getString(
+                    if (voice == Voice.LATCHED) R.string.key_cancel else R.string.key_settings
+                )
                 id == MIC -> context.getString(R.string.key_talk)
                 else -> words.getOrNull(id - WORDS) ?: ""
             }
@@ -708,7 +714,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             if (action != AccessibilityNodeInfoCompat.ACTION_CLICK) return false
             val key = keys().getOrNull(id)
             when {
-                id == CANCEL -> cancelTalk()
+                id == LEFT -> if (voice == Voice.LATCHED) cancelTalk() else listener.onSettings()
                 voice == Voice.LATCHED -> endTalk()
                 key != null -> {
                     down(FAKE, (key.left + key.right) / 2, (key.top + key.bottom) / 2)
@@ -742,7 +748,8 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
 
     private companion object {
         val TURKISH: Locale = Locale.forLanguageTag("tr")
-        const val CANCEL = 1000
+        /** Settings, or the cross while listening. */
+        const val LEFT = 1000
         const val MIC = 1001
         const val WORDS = 1002
         const val FAKE = -7

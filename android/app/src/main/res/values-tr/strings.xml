@@ -11,6 +11,7 @@
     <string name="microphone_busy">Mikrofonu başka bir uygulama kullanıyor</string>
     <string name="failed">Metin yazılamadı. Yeniden dene.</string>
     <string name="key_undo">Dikteyi geri al</string>
+    <string name="key_settings">Ayarlar</string>
     <string name="key_cancel">Dikteden vazgeç</string>
     <string name="key_talk">Dikte et</string>
     <string name="key_shift">Büyük harf</string>

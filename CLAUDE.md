@@ -736,7 +736,7 @@ the engines are Rust. No emoji panel (the user does not want one).
   decides. The word stays composing until a space or mark; backspace right
   after a correction restores what was typed and learns it. Hold the space bar
   to dictate, slide on it to move the cursor, tap the microphone to talk hands
-  free. No learning in password fields or with
+  free; the gear on the strip opens the app at its settings. No learning in password fields or with
   `IME_FLAG_NO_PERSONALIZED_LEARNING`; learned words are in `noBackupFilesDir`.
 - **Dictation** (`Dictation.kt`): TinyASR always shows the words while speaking;
   the chosen `SpeechModel` writes the final text, TinyASR again if a cloud model

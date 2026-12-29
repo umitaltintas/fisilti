@@ -109,6 +109,19 @@ quota and billing discounts aren't visible to the app.
   the calendar event in progress.
 - Optional: a **Gemini API key**, only for the cloud features listed above.
 
+### Linux
+
+- Works best on **KDE Plasma 6 (Wayland)**, with no extra tools: shortcuts use
+  the desktop's global-shortcuts portal and text is inserted through the
+  remote-desktop portal. Plasma asks once for each; allow both.
+- Install `wl-clipboard` on Wayland. It keeps dictations out of Klipper's
+  history while they are being pasted.
+- In a terminal the text is pasted with Ctrl+Shift+V automatically (KDE only).
+- Change the keys, or give "Cancel" one, in System Settings → Keyboard →
+  Shortcuts → Fısıltı.
+- GNOME cannot pin the recording overlay to a screen edge, so it is a regular
+  window there.
+
 ## Models
 
 Transcription models are **downloaded on first use** — there is nothing to

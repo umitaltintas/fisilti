@@ -649,4 +649,19 @@ This reveals the "Developer" group at the bottom of Settings → General
   `DOCS_RS=1 cargo xwin check --target x86_64-pc-windows-msvc` (`DOCS_RS`
   skips the whisper.cpp/onnxruntime native builds; tauri-winres also needs an
   `llvm-rc` on PATH)
-- **Linux**: OpenBLAS + Vulkan, limited Wayland support, overlay disabled by default
+- **Linux**: OpenBLAS + Vulkan, overlay disabled by default. KDE Plasma 6 on
+  Wayland is the main target:
+  - Floating windows (recording overlay, subtitles, meeting prompt) go through
+    `layer_shell::pin`. A normal Wayland window cannot be placed or kept on
+    top, and it takes the keyboard focus from the app being dictated into.
+    Give `pin` the size: GTK otherwise makes the surface 200×200.
+  - Without `kwtype`/`dotool`/`ydotool`, "Direct" pastes through the
+    RemoteDesktop portal (`portal_input.rs`), which also sends the auto-submit
+    key: enigo only reaches X11 apps. `kwin.rs` asks KWin for the focused
+    window, and terminals get Ctrl+Shift+V.
+  - `APP_ID` (the GTK program name) must equal the identifier and the name of
+    `linux/com.umitaltintas.fisilti.desktop`; KDE takes icons from that file.
+    The visible launcher is generated from `linux/launcher.desktop.hbs`.
+  - Test without touching your session in a nested KWin with its own `HOME`
+    and `XDG_RUNTIME_DIR`:
+    `dbus-run-session -- kwin_wayland --virtual --exit-with-session script.sh`.

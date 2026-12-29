@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name={{name}}
+Comment={{comment}}
+Comment[tr]=Yerel dikte ve yapay zekâ destekli toplantı notları
+Exec={{exec}}
+Icon={{icon}}
+Categories={{categories}}
+Keywords=dictation;speech;voice;transcription;meeting;dikte;ses;toplantı;
+Terminal=false
+StartupNotify=false
+StartupWMClass=com.umitaltintas.fisilti
+Actions=dictate;meeting;
+
+[Desktop Action dictate]
+Name=Start/Stop Dictation
+Name[tr]=Dikteyi Başlat/Durdur
+Exec={{exec}} --toggle-transcription
+
+[Desktop Action meeting]
+Name=Start/Stop Meeting
+Name[tr]=Toplantıyı Başlat/Durdur
+Exec={{exec}} --toggle-meeting

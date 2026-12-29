@@ -9,7 +9,8 @@
 //! control the keyboard?"), and the restore token we store keeps that grant
 //! across restarts.
 //!
-//! We only ever send the paste chord (Ctrl+V and friends); the text itself goes
+//! We only ever send the paste chord (Ctrl+V and friends) and the auto-submit
+//! Enter; the text itself goes
 //! through the clipboard, which handles every script and layout correctly,
 //! unlike synthesizing one keysym per character.
 
@@ -27,12 +28,14 @@ use log::{info, warn};
 use tauri::{AppHandle, Manager};
 use tokio::sync::mpsc;
 
-use crate::settings::PasteMethod;
+use crate::settings::{AutoSubmitKey, PasteMethod};
 
 // X keysyms.
 const XK_CONTROL_L: i32 = 0xffe3;
 const XK_SHIFT_L: i32 = 0xffe1;
 const XK_INSERT: i32 = 0xff63;
+const XK_RETURN: i32 = 0xff0d;
+const XK_SUPER_L: i32 = 0xffeb;
 const XK_V: i32 = 0x0076;
 
 /// How long a caller waits for the chord, including a first-run permission
@@ -67,7 +70,27 @@ fn chord(method: &PasteMethod) -> Option<Vec<i32>> {
 /// portal accepted the key events (or failed). The first call may show the
 /// desktop's permission dialog.
 pub fn send_paste(app: &AppHandle, method: &PasteMethod) -> Result<(), String> {
-    let keys = chord(method).ok_or("No key chord for this paste method")?;
+    send_keys(
+        app,
+        chord(method).ok_or("No key chord for this paste method")?,
+    )
+}
+
+fn submit_chord(key: AutoSubmitKey) -> Vec<i32> {
+    match key {
+        AutoSubmitKey::Enter => vec![XK_RETURN],
+        AutoSubmitKey::CtrlEnter => vec![XK_CONTROL_L, XK_RETURN],
+        AutoSubmitKey::CmdEnter => vec![XK_SUPER_L, XK_RETURN],
+    }
+}
+
+/// Press the auto-submit key in the focused window; blocks like
+/// [`send_paste`].
+pub fn send_submit(app: &AppHandle, key: AutoSubmitKey) -> Result<(), String> {
+    send_keys(app, submit_chord(key))
+}
+
+fn send_keys(app: &AppHandle, keys: Vec<i32>) -> Result<(), String> {
     let (reply, rx) = std_mpsc::sync_channel(1);
     let request = Request { keys, reply };
 
@@ -211,5 +234,10 @@ mod tests {
             Some(vec![XK_SHIFT_L, XK_INSERT])
         );
         assert_eq!(chord(&PasteMethod::None), None);
+        assert_eq!(submit_chord(AutoSubmitKey::Enter), vec![XK_RETURN]);
+        assert_eq!(
+            submit_chord(AutoSubmitKey::CtrlEnter),
+            vec![XK_CONTROL_L, XK_RETURN]
+        );
     }
 }

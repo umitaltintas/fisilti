@@ -348,7 +348,7 @@ fn write_desktop_entry(
         }
     }
     let entry = format!(
-        "[Desktop Entry]\nType=Application\nName={app_name}\nExec=\"{exec}\"\nNoDisplay=true\n"
+        "[Desktop Entry]\nType=Application\nName={app_name}\nExec=\"{exec}\"\nIcon=fisilti\nNoDisplay=true\n"
     );
     std::fs::create_dir_all(dir)
         .and_then(|()| std::fs::write(&path, entry))

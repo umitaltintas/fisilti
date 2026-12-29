@@ -17,9 +17,7 @@ use tauri::WebviewUrl;
 use tauri_nspanel::{tauri_panel, CollectionBehavior, PanelBuilder, PanelLevel};
 
 #[cfg(target_os = "linux")]
-use gtk_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
-#[cfg(target_os = "linux")]
-use std::env;
+use gtk_layer_shell::Edge;
 
 #[cfg(target_os = "macos")]
 tauri_panel! {
@@ -45,63 +43,14 @@ const OVERLAY_BOTTOM_OFFSET: f64 = 15.0;
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 const OVERLAY_BOTTOM_OFFSET: f64 = 40.0;
 
+/// Where the overlay sits as a layer surface. The compositor already keeps it
+/// clear of panels, so only a small gap is needed.
 #[cfg(target_os = "linux")]
-fn update_gtk_layer_shell_anchors(overlay_window: &tauri::webview::WebviewWindow) {
-    let window_clone = overlay_window.clone();
-    let _ = overlay_window.run_on_main_thread(move || {
-        // Try to get the GTK window from the Tauri webview
-        if let Ok(gtk_window) = window_clone.gtk_window() {
-            let settings = settings::get_settings(window_clone.app_handle());
-            match settings.overlay_position {
-                OverlayPosition::Top => {
-                    gtk_window.set_anchor(Edge::Top, true);
-                    gtk_window.set_anchor(Edge::Bottom, false);
-                }
-                OverlayPosition::Bottom | OverlayPosition::None => {
-                    gtk_window.set_anchor(Edge::Bottom, true);
-                    gtk_window.set_anchor(Edge::Top, false);
-                }
-            }
-        }
-    });
-}
-
-/// Initializes GTK layer shell for Linux overlay window
-/// Returns true if layer shell was successfully initialized, false otherwise
-#[cfg(target_os = "linux")]
-fn init_gtk_layer_shell(overlay_window: &tauri::webview::WebviewWindow) -> bool {
-    // On KDE Wayland, layer-shell init has shown protocol instability.
-    // Fall back to regular always-on-top overlay behavior (as in v0.7.1).
-    let is_wayland = env::var("WAYLAND_DISPLAY").is_ok()
-        || env::var("XDG_SESSION_TYPE")
-            .map(|v| v.eq_ignore_ascii_case("wayland"))
-            .unwrap_or(false);
-    let is_kde = env::var("XDG_CURRENT_DESKTOP")
-        .map(|v| v.to_uppercase().contains("KDE"))
-        .unwrap_or(false)
-        || env::var("KDE_SESSION_VERSION").is_ok();
-    if is_wayland && is_kde {
-        debug!("Skipping GTK layer shell init on KDE Wayland");
-        return false;
+fn layer_edges(position: OverlayPosition) -> &'static [(Edge, i32)] {
+    match position {
+        OverlayPosition::Top => &[(Edge::Top, 8)],
+        OverlayPosition::Bottom | OverlayPosition::None => &[(Edge::Bottom, 12)],
     }
-
-    if !gtk_layer_shell::is_supported() {
-        return false;
-    }
-
-    // Try to get the GTK window from the Tauri webview
-    if let Ok(gtk_window) = overlay_window.gtk_window() {
-        // Initialize layer shell
-        gtk_window.init_layer_shell();
-        gtk_window.set_layer(Layer::Overlay);
-        gtk_window.set_keyboard_mode(KeyboardMode::None);
-        gtk_window.set_exclusive_zone(0);
-
-        update_gtk_layer_shell_anchors(overlay_window);
-
-        return true;
-    }
-    false
 }
 
 /// Forces a window to be topmost using Win32 API (Windows only)
@@ -258,6 +207,11 @@ pub fn create_recording_overlay(app_handle: &AppHandle) {
     .transparent(true)
     .focused(false)
     .visible(false);
+    // Without layer shell (X11, GNOME) it must not take the focus either.
+    #[cfg(target_os = "linux")]
+    {
+        builder = builder.focusable(false);
+    }
 
     if let Some(data_dir) = crate::portable::data_dir() {
         builder = builder.data_directory(data_dir.join("webview"));
@@ -268,11 +222,15 @@ pub fn create_recording_overlay(app_handle: &AppHandle) {
         Ok(window) => {
             #[cfg(target_os = "linux")]
             {
-                // Try to initialize GTK layer shell, ignore errors if compositor doesn't support it
-                if init_gtk_layer_shell(&window) {
-                    debug!("GTK layer shell initialized for overlay window");
+                let position = settings::get_settings(app_handle).overlay_position;
+                if crate::layer_shell::pin(
+                    &window,
+                    (OVERLAY_WIDTH, OVERLAY_HEIGHT),
+                    layer_edges(position),
+                ) {
+                    debug!("Recording overlay pinned with layer shell");
                 } else {
-                    debug!("GTK layer shell not available, falling back to regular window");
+                    debug!("No layer shell; the recording overlay is a regular window");
                 }
             }
 
@@ -373,7 +331,12 @@ pub fn update_overlay_position(app_handle: &AppHandle) {
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
         #[cfg(target_os = "linux")]
         {
-            update_gtk_layer_shell_anchors(&overlay_window);
+            // A layer surface is placed by its edges; coordinates mean nothing.
+            if crate::layer_shell::is_pinned(&overlay_window) {
+                let position = settings::get_settings(app_handle).overlay_position;
+                crate::layer_shell::set_edges(&overlay_window, layer_edges(position));
+                return;
+            }
         }
 
         if let Some((x, y)) = calculate_overlay_position(app_handle) {

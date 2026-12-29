@@ -1,7 +1,19 @@
 [Desktop Entry]
 Type=Application
 Name=Fısıltı
-Comment=Identifies Fısıltı to the desktop portal (global shortcuts)
+Comment=Identifies Fısıltı's windows and its desktop portal requests
 Exec=fisilti
 Icon=fisilti
+StartupNotify=false
 NoDisplay=true
+Actions=dictate;meeting;
+
+[Desktop Action dictate]
+Name=Start/Stop Dictation
+Name[tr]=Dikteyi Başlat/Durdur
+Exec=fisilti --toggle-transcription
+
+[Desktop Action meeting]
+Name=Start/Stop Meeting
+Name[tr]=Toplantıyı Başlat/Durdur
+Exec=fisilti --toggle-meeting

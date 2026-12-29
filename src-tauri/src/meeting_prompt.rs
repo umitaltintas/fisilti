@@ -209,7 +209,20 @@ fn create_prompt_window(app: &AppHandle) -> Result<WebviewWindow, tauri::Error> 
         builder = builder.data_directory(data_dir.join("webview"));
     }
 
-    builder.build()
+    let window = builder.build()?;
+    #[cfg(target_os = "linux")]
+    {
+        use gtk_layer_shell::Edge;
+        crate::layer_shell::pin(
+            &window,
+            (PROMPT_WIDTH, PROMPT_HEIGHT),
+            &[
+                (Edge::Top, PROMPT_TOP_MARGIN as i32),
+                (Edge::Right, PROMPT_RIGHT_MARGIN as i32),
+            ],
+        );
+    }
+    Ok(window)
 }
 
 /// Show the prompt window (creating it on first use) and emit
@@ -235,15 +248,26 @@ pub fn show_meeting_prompt(app: &AppHandle, payload: MeetingPromptPayload) {
         },
     };
 
-    position_prompt_window(app, &window);
+    // A layer surface (Wayland) is already in place, above everything, and
+    // clickable without the focus.
+    #[cfg(target_os = "linux")]
+    let pinned = crate::layer_shell::is_pinned(&window);
+    #[cfg(not(target_os = "linux"))]
+    let pinned = false;
+
+    if !pinned {
+        position_prompt_window(app, &window);
+    }
 
     if let Err(e) = window.show() {
         log::warn!("Failed to show meeting prompt window: {}", e);
     }
     // Bring the panel forward so a click lands immediately. On macOS we do NOT
     // touch the activation policy; always_on_top + set_focus is sufficient.
-    if let Err(e) = window.set_focus() {
-        log::warn!("Failed to focus meeting prompt window: {}", e);
+    if !pinned {
+        if let Err(e) = window.set_focus() {
+            log::warn!("Failed to focus meeting prompt window: {}", e);
+        }
     }
 
     // Emit immediately for the common case where the page is already mounted.

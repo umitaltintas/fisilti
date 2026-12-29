@@ -239,7 +239,7 @@ pub fn create_subtitle_overlay(app_handle: &AppHandle) {
             // Click-through is applied on show: tao panics setting the input
             // shape of a window that was never realized.
             #[cfg(target_os = "linux")]
-            if init_layer_shell(&window) {
+            if init_layer_shell(&window, width) {
                 log::debug!("subtitle overlay: pinned with layer shell");
             }
             #[cfg(windows)]
@@ -262,25 +262,18 @@ static KEEP_MAPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 /// doesn't). Without it a Wayland client can neither place the strip nor keep
 /// it above the call window, so the strip would be useless.
 #[cfg(target_os = "linux")]
-fn init_layer_shell(window: &tauri::WebviewWindow) -> bool {
-    use gtk_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
+fn init_layer_shell(window: &tauri::WebviewWindow, width: f64) -> bool {
+    use gtk_layer_shell::Edge;
 
-    if !gtk_layer_shell::is_supported() {
-        return false;
-    }
-    if crate::utils::is_kde_wayland() {
+    let pinned = crate::layer_shell::pin(
+        window,
+        (width, HEIGHT),
+        &[(Edge::Bottom, BOTTOM_MARGIN as i32)],
+    );
+    if pinned && crate::utils::is_kde_wayland() {
         KEEP_MAPPED.store(true, std::sync::atomic::Ordering::Relaxed);
     }
-    let Ok(gtk_window) = window.gtk_window() else {
-        return false;
-    };
-    gtk_window.init_layer_shell();
-    gtk_window.set_layer(Layer::Overlay);
-    gtk_window.set_keyboard_mode(KeyboardMode::None);
-    gtk_window.set_exclusive_zone(0);
-    gtk_window.set_anchor(Edge::Bottom, true);
-    gtk_window.set_layer_shell_margin(Edge::Bottom, BOTTOM_MARGIN as i32);
-    true
+    pinned
 }
 
 #[cfg(not(meeting_capture))]

@@ -13,6 +13,10 @@ mod gemini_live;
 mod gemini_transcribe;
 mod helpers;
 mod input;
+#[cfg(target_os = "linux")]
+mod kwin;
+#[cfg(target_os = "linux")]
+mod layer_shell;
 mod llm_client;
 mod managers;
 mod mascot;
@@ -618,10 +622,21 @@ fn export_bindings(builder: &Builder<tauri::Wry>) {
         .expect("Failed to export typescript bindings");
 }
 
+/// The bundle identifier in `tauri.conf.json`, and the name of
+/// `linux/com.umitaltintas.fisilti.desktop`.
+#[cfg(target_os = "linux")]
+const APP_ID: &str = "com.umitaltintas.fisilti";
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run(cli_args: CliArgs) {
     // Detect portable mode before anything else
     portable::init();
+
+    // Becomes the app id of our Wayland windows (WM_CLASS on X11). It has to
+    // match an installed `.desktop` file, or KDE shows a generic icon in the
+    // title bar and the window switcher.
+    #[cfg(target_os = "linux")]
+    gtk::glib::set_prgname(Some(APP_ID));
 
     // One TLS stack for every HTTPS / WSS client (reqwest, Gemini Live, the
     // updater): rustls with the ring provider. Must be installed before the
@@ -725,7 +740,13 @@ pub fn run(cli_args: CliArgs) {
                 win_builder = win_builder.data_directory(data_dir.join("webview"));
             }
 
-            win_builder.build()?;
+            let main_window = win_builder.build()?;
+            #[cfg(target_os = "linux")]
+            if utils::is_kde_wayland() {
+                kwin::use_kwin_titlebar(&main_window);
+            }
+            #[cfg(not(target_os = "linux"))]
+            let _ = main_window;
 
             let mut settings = get_settings(&app.handle());
 

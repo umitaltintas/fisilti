@@ -3,6 +3,8 @@ use crate::input::{self, EnigoState};
 use crate::settings::TypingTool;
 use crate::settings::{get_settings, AutoSubmitKey, ClipboardHandling, PasteMethod};
 use enigo::{Direction, Enigo, Key, Keyboard};
+#[cfg(target_os = "linux")]
+use log::debug;
 use log::{info, warn};
 use std::process::Command;
 use std::time::Duration;
@@ -78,7 +80,7 @@ impl Drop for ClipboardRestore<'_> {
         }
 
         let result = match &saved {
-            SavedClipboard::Text(text) => write_clipboard_text(self.app, text),
+            SavedClipboard::Text(text) => write_clipboard_text(self.app, text, false),
             SavedClipboard::Image(image) => clipboard
                 .write_image(image)
                 .map_err(|e| format!("Failed to restore clipboard image: {}", e)),
@@ -95,12 +97,17 @@ impl Drop for ClipboardRestore<'_> {
 
 /// Write text to the clipboard, via wl-copy on Wayland when available (better
 /// compatibility, especially with umlauts).
-fn write_clipboard_text(app_handle: &AppHandle, text: &str) -> Result<(), String> {
+///
+/// `transient`: the text is only borrowed for a paste and is about to be
+/// replaced again; clipboard managers (Klipper) are asked not to keep it.
+fn write_clipboard_text(app_handle: &AppHandle, text: &str, transient: bool) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     if is_wayland() && is_wl_copy_available() {
         info!("Using wl-copy for clipboard write on Wayland");
-        return write_clipboard_via_wl_copy(text);
+        return write_clipboard_via_wl_copy(text, transient);
     }
+    #[cfg(not(target_os = "linux"))]
+    let _ = transient;
 
     app_handle
         .clipboard()
@@ -149,7 +156,7 @@ fn paste_via_clipboard(
 ) -> Result<(), String> {
     let saved = SavedClipboard::capture(app_handle);
 
-    write_clipboard_text(app_handle, text)?;
+    write_clipboard_text(app_handle, text, true)?;
 
     // From here on the original comes back whatever happens.
     let _restore = ClipboardRestore {
@@ -337,34 +344,36 @@ pub fn get_available_typing_tools() -> Vec<String> {
     tools
 }
 
+/// Whether an executable of this name is on `PATH`. (`which` itself is not
+/// installed everywhere, e.g. on a minimal Arch or Fedora.)
+#[cfg(target_os = "linux")]
+fn has_command(name: &str) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    std::env::var_os("PATH").is_some_and(|path| {
+        std::env::split_paths(&path).any(|dir| {
+            dir.join(name)
+                .metadata()
+                .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+        })
+    })
+}
+
 /// Check if wtype is available (Wayland text input tool)
 #[cfg(target_os = "linux")]
 fn is_wtype_available() -> bool {
-    Command::new("which")
-        .arg("wtype")
-        .output()
-        .map(|output| output.status.success())
-        .unwrap_or(false)
+    has_command("wtype")
 }
 
 /// Check if dotool is available (another Wayland text input tool)
 #[cfg(target_os = "linux")]
 fn is_dotool_available() -> bool {
-    Command::new("which")
-        .arg("dotool")
-        .output()
-        .map(|output| output.status.success())
-        .unwrap_or(false)
+    has_command("dotool")
 }
 
 /// Check if ydotool is available (uinput-based, works on both Wayland and X11)
 #[cfg(target_os = "linux")]
 fn is_ydotool_available() -> bool {
-    let installed = Command::new("which")
-        .arg("ydotool")
-        .output()
-        .map(|output| output.status.success())
-        .unwrap_or(false);
+    let installed = has_command("ydotool");
     // ydotool 1.x does nothing without its daemon; a bare binary used to win
     // the fallback chain and then fail every paste.
     installed && ydotool_daemon_socket_exists()
@@ -384,31 +393,19 @@ fn ydotool_daemon_socket_exists() -> bool {
 
 #[cfg(target_os = "linux")]
 fn is_xdotool_available() -> bool {
-    Command::new("which")
-        .arg("xdotool")
-        .output()
-        .map(|output| output.status.success())
-        .unwrap_or(false)
+    has_command("xdotool")
 }
 
 /// Check if kwtype is available (KDE Wayland virtual keyboard input tool)
 #[cfg(target_os = "linux")]
 fn is_kwtype_available() -> bool {
-    Command::new("which")
-        .arg("kwtype")
-        .output()
-        .map(|output| output.status.success())
-        .unwrap_or(false)
+    has_command("kwtype")
 }
 
 /// Check if wl-copy is available (Wayland clipboard tool)
 #[cfg(target_os = "linux")]
 fn is_wl_copy_available() -> bool {
-    Command::new("which")
-        .arg("wl-copy")
-        .output()
-        .map(|output| output.status.success())
-        .unwrap_or(false)
+    has_command("wl-copy")
 }
 
 /// Type text directly via wtype on Wayland.
@@ -515,15 +512,46 @@ fn type_text_via_kwtype(text: &str) -> Result<(), String> {
 /// Uses Stdio::null() to avoid blocking on repeated calls — wl-copy forks a
 /// daemon that inherits piped fds, causing read_to_end to hang indefinitely.
 #[cfg(target_os = "linux")]
-fn write_clipboard_via_wl_copy(text: &str) -> Result<(), String> {
+fn write_clipboard_via_wl_copy(text: &str, transient: bool) -> Result<(), String> {
+    use std::io::Write;
     use std::process::Stdio;
-    let status = Command::new("wl-copy")
-        .arg("--")
-        .arg(text)
+    use std::sync::OnceLock;
+
+    // Older versions lack the flag that keeps text out of clipboard histories.
+    static HAS_SENSITIVE: OnceLock<bool> = OnceLock::new();
+    let hide = transient
+        && *HAS_SENSITIVE.get_or_init(|| {
+            Command::new("wl-copy")
+                .arg("--help")
+                .output()
+                .is_ok_and(|o| {
+                    [o.stdout, o.stderr]
+                        .iter()
+                        .any(|s| String::from_utf8_lossy(s).contains("--sensitive"))
+                })
+        });
+
+    // Through stdin: wl-copy stays alive to serve the clipboard, and its
+    // arguments would show the text to every process listing meanwhile.
+    let mut command = Command::new("wl-copy");
+    command.args(["--type", "text/plain"]);
+    if hide {
+        command.arg("--sensitive");
+    }
+    let mut child = command
+        .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
-        .status()
+        .spawn()
         .map_err(|e| format!("Failed to execute wl-copy: {}", e))?;
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin
+            .write_all(text.as_bytes())
+            .map_err(|e| format!("Failed to pass the text to wl-copy: {}", e))?;
+    }
+    let status = child
+        .wait()
+        .map_err(|e| format!("Failed to wait for wl-copy: {}", e))?;
 
     if !status.success() {
         return Err("wl-copy failed".into());
@@ -728,7 +756,16 @@ fn paste_direct(
         if is_wayland() && typing_tool == TypingTool::Auto {
             info!("No Wayland typing tool; inserting via clipboard + portal paste");
             let delay = get_settings(app_handle).paste_delay_ms;
-            return paste_via_clipboard(text, app_handle, PasteMethod::CtrlV, delay);
+            // Ctrl+V is not "paste" in a terminal.
+            let window = crate::kwin::active_window_class();
+            let in_terminal = window.as_deref().is_some_and(crate::kwin::is_terminal);
+            debug!("Pasting into {window:?} (terminal: {in_terminal})");
+            let method = if in_terminal {
+                PasteMethod::CtrlShiftV
+            } else {
+                PasteMethod::CtrlV
+            };
+            return paste_via_clipboard(text, app_handle, method, delay);
         }
         info!("Falling back to enigo for direct text input");
     }
@@ -838,18 +875,57 @@ pub fn paste(text: String, app_handle: AppHandle) -> Result<(), String> {
     if should_send_auto_submit(settings.auto_submit, paste_method) {
         std::thread::sleep(Duration::from_millis(50));
         let key = settings.auto_submit_key;
+        #[cfg(target_os = "linux")]
+        if try_send_submit_linux(&app_handle, key)? {
+            return finish_paste(&app_handle, &text, settings.clipboard_handling);
+        }
         with_enigo_on_main(&app_handle, move |enigo| send_return_key(enigo, key))?;
     }
 
-    // After pasting, optionally copy to clipboard based on settings
-    if settings.clipboard_handling == ClipboardHandling::CopyToClipboard {
-        let clipboard = app_handle.clipboard();
-        clipboard
-            .write_text(&text)
-            .map_err(|e| format!("Failed to copy to clipboard: {}", e))?;
-    }
+    finish_paste(&app_handle, &text, settings.clipboard_handling)
+}
 
+/// After pasting, leave the text on the clipboard when the user wants it.
+fn finish_paste(
+    app_handle: &AppHandle,
+    text: &str,
+    handling: ClipboardHandling,
+) -> Result<(), String> {
+    if handling == ClipboardHandling::CopyToClipboard {
+        write_clipboard_text(app_handle, text, false)?;
+    }
     Ok(())
+}
+
+/// Press the auto-submit key on Wayland, where enigo only reaches X11 apps.
+/// `Ok(false)` means nothing here could send it.
+#[cfg(target_os = "linux")]
+fn try_send_submit_linux(app_handle: &AppHandle, key: AutoSubmitKey) -> Result<bool, String> {
+    if !is_wayland() {
+        return Ok(false);
+    }
+    if !is_kde_wayland() && is_wtype_available() {
+        let args: &[&str] = match key {
+            AutoSubmitKey::Enter => &["-k", "Return"],
+            AutoSubmitKey::CtrlEnter => &["-M", "ctrl", "-k", "Return"],
+            AutoSubmitKey::CmdEnter => &["-M", "logo", "-k", "Return"],
+        };
+        let status = Command::new("wtype")
+            .args(args)
+            .status()
+            .map_err(|e| format!("Failed to execute wtype: {}", e))?;
+        if status.success() {
+            return Ok(true);
+        }
+        warn!("wtype could not send the auto-submit key");
+    }
+    match crate::portal_input::send_submit(app_handle, key) {
+        Ok(()) => Ok(true),
+        Err(e) => {
+            warn!("Remote desktop portal auto-submit failed: {e}");
+            Ok(false)
+        }
+    }
 }
 
 #[cfg(test)]

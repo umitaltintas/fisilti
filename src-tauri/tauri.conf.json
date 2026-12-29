@@ -47,12 +47,14 @@
     },
     "linux": {
       "deb": {
+        "desktopTemplate": "linux/launcher.desktop.hbs",
         "depends": ["libgtk-layer-shell0", "libpulse0"],
         "files": {
           "/usr/share/applications/com.umitaltintas.fisilti.desktop": "linux/com.umitaltintas.fisilti.desktop"
         }
       },
       "rpm": {
+        "desktopTemplate": "linux/launcher.desktop.hbs",
         "depends": ["gtk-layer-shell", "pulseaudio-libs"],
         "files": {
           "/usr/share/applications/com.umitaltintas.fisilti.desktop": "linux/com.umitaltintas.fisilti.desktop"

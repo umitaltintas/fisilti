@@ -12,32 +12,19 @@
 //! needs would only add failure modes here.
 
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::gemini_live::{LiveConfig, LiveMode, LiveSession, LiveTranscript};
 
-/// How long `finish` waits for the model to close the final turn after the last
-/// audio frame. The tail is the only latency streaming cannot remove: the model
-/// has to hear the end of the sentence before it can commit it.
+/// Longest `finish` waits for the final text after announcing the end of the
+/// utterance. It normally follows within a few hundred milliseconds.
 const TAIL_TIMEOUT: Duration = Duration::from_millis(2500);
-
-/// How often the tail wait re-checks. Short enough to feel immediate on the
-/// common case where the turn closes almost at once.
-const TAIL_POLL: Duration = Duration::from_millis(25);
 
 /// A dictation being transcribed as it is spoken.
 pub struct DictationLive {
     session: LiveSession,
-    state: Arc<Mutex<TranscriptState>>,
-}
-
-#[derive(Default)]
-struct TranscriptState {
     /// Finalized fragments, in arrival order.
-    committed: Vec<String>,
-    /// Whether the model has closed a turn since the last audio was pushed.
-    /// `finish` waits for this rather than a fixed sleep.
-    turn_complete: bool,
+    committed: Arc<Mutex<Vec<String>>>,
 }
 
 impl DictationLive {
@@ -47,7 +34,8 @@ impl DictationLive {
     ///
     /// `language` is the app's selected language, or `"auto"` to let the model
     /// detect — the same contract every other transcription path uses.
-    pub fn start(api_key: String, model: String, language: &str) -> Self {
+    /// `vocabulary` is the user's custom words.
+    pub fn start(api_key: String, model: String, language: &str, vocabulary: Vec<String>) -> Self {
         let language_codes = match language {
             "auto" => Vec::new(),
             // Whisper's Simplified/Traditional split has no meaning here, the
@@ -56,8 +44,8 @@ impl DictationLive {
             other => vec![other.to_string()],
         };
 
-        let state = Arc::new(Mutex::new(TranscriptState::default()));
-        let cb_state = state.clone();
+        let committed = Arc::new(Mutex::new(Vec::new()));
+        let sink = committed.clone();
 
         let session = LiveSession::start(
             LiveConfig {
@@ -68,79 +56,55 @@ impl DictationLive {
                     // Verbatim, like the batch dictation path: cleanup would
                     // silently rewrite the words being typed into an editor.
                     smart: false,
+                    vocabulary,
+                    push_to_talk: true,
                 },
             },
             "dictation",
             move |transcript: LiveTranscript| {
-                let mut guard = cb_state.lock().unwrap_or_else(|e| e.into_inner());
                 // `interim` is a rolling guess at the current utterance and is
                 // deliberately ignored: pasting it would type text that the
                 // next message revises.
-                if let Some(text) = transcript.original.as_deref() {
-                    if !text.trim().is_empty() {
-                        guard.committed.push(text.to_string());
-                    }
-                }
-                if transcript.turn_complete {
-                    guard.turn_complete = true;
+                if let Some(text) = transcript.original.filter(|t| !t.trim().is_empty()) {
+                    sink.lock().unwrap_or_else(|e| e.into_inner()).push(text);
                 }
             },
         );
 
-        Self { session, state }
+        Self { session, committed }
     }
 
     /// Feed captured audio. Cheap and non-blocking — safe to call from the
     /// capture thread.
     pub fn push_audio(&self, frames: &[f32]) {
-        if !frames.is_empty() {
-            self.state
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .turn_complete = false;
-        }
         self.session.push_audio(frames);
     }
 
-    /// Stop streaming and return what was transcribed.
+    /// Announce the end of the utterance and return what was transcribed.
     ///
-    /// Waits briefly for the model to close the turn it is mid-way through,
-    /// because the last word of a dictation is usually still in flight when the
-    /// user releases the key. Gives up after [`TAIL_TIMEOUT`] and returns
-    /// whatever arrived: a slightly clipped transcript beats an indefinite
-    /// hang, and the caller falls back to the batch path when this is empty.
+    /// The end has to be announced FIRST: the server only commits the last
+    /// sentence once it knows nothing more is coming. (This used to wait for
+    /// the text and announce the end afterwards, so every dictation sat out
+    /// the full timeout and was then uploaded again from scratch.)
+    ///
+    /// Empty when nothing arrived within [`TAIL_TIMEOUT`] or audio was lost on
+    /// the way; the caller then transcribes the recording it still has.
     pub fn finish(&self) -> String {
-        let deadline = Instant::now() + TAIL_TIMEOUT;
-        loop {
-            if self
-                .state
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .turn_complete
-            {
-                break;
-            }
-            if Instant::now() >= deadline {
-                log::warn!(
-                    "dictation-live: turn did not close within {:?}; using what arrived",
-                    TAIL_TIMEOUT
-                );
-                break;
-            }
-            std::thread::sleep(TAIL_POLL);
-        }
-
         self.session.stop();
-
-        let guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        let text = guard
-            .committed
+        if !self.session.wait_finished(TAIL_TIMEOUT) {
+            log::warn!("dictation-live: no end of session within {TAIL_TIMEOUT:?}");
+        }
+        if self.session.dropped_audio() {
+            log::warn!("dictation-live: audio was lost; using the recording instead");
+            return String::new();
+        }
+        let committed = self.committed.lock().unwrap_or_else(|e| e.into_inner());
+        committed
             .iter()
             .map(|s| s.trim())
             .filter(|s| !s.is_empty())
             .collect::<Vec<_>>()
-            .join(" ");
-        text.trim().to_string()
+            .join(" ")
     }
 
     /// Seconds of audio streamed, for usage accounting.
@@ -206,6 +170,7 @@ pub fn begin_if_selected(app: &tauri::AppHandle) -> bool {
         api_key,
         live_model,
         &settings.selected_language,
+        settings.custom_words.clone(),
     ));
     let sink: crate::managers::audio::FrameSink = {
         let session = session.clone();
@@ -254,5 +219,38 @@ pub fn abort_active(app: &tauri::AppHandle) {
     if let Some(session) = active_slot().take() {
         session.session.stop();
         log::info!("dictation-live: session aborted");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Streams 16 kHz mono WAVs in real time, as the microphone would:
+    /// `GEMINI_API_KEY=… LIVE_WAV=a.wav,b.wav cargo test --lib real_dictation_live -- --ignored --nocapture`
+    #[test]
+    #[ignore = "calls the Gemini Live API"]
+    fn real_dictation_live() {
+        let key = std::env::var("GEMINI_API_KEY").expect("GEMINI_API_KEY");
+        let model = crate::gemini_live::DEFAULT_LIVE_TRANSCRIBE_MODEL;
+        for path in std::env::var("LIVE_WAV").expect("LIVE_WAV").split(',') {
+            let samples: Vec<f32> = hound::WavReader::open(path)
+                .expect("wav")
+                .samples::<i16>()
+                .map(|s| f32::from(s.expect("sample")) / 32768.0)
+                .collect();
+            let live = DictationLive::start(key.clone(), model.into(), "tr", Vec::new());
+            for frame in samples.chunks(480) {
+                live.push_audio(frame);
+                std::thread::sleep(Duration::from_millis(30));
+            }
+            let released = std::time::Instant::now();
+            let text = live.finish();
+            println!(
+                "[{:?} after the key was released] {text}",
+                released.elapsed()
+            );
+            assert!(!text.is_empty());
+        }
     }
 }

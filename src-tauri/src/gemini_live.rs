@@ -60,8 +60,20 @@ pub enum LiveMode {
         language_codes: Vec<String>,
         /// Ask the model to clean disfluencies and format the text.
         smart: bool,
+        /// Names and terms to favour; the API takes up to
+        /// [`MAX_VOCABULARY_TERMS`].
+        vocabulary: Vec<String>,
+        /// Push-to-talk: the whole session is one utterance whose start and
+        /// end the client announces (`activityStart` / `activityEnd`). The
+        /// final text then follows the end at once instead of after the
+        /// server's own silence detection, which hears no silence when the
+        /// local VAD has already cut it out.
+        push_to_talk: bool,
     },
 }
+
+/// Most `customVocabulary` entries the API accepts.
+const MAX_VOCABULARY_TERMS: usize = 1000;
 
 impl LiveMode {
     /// The model id this mode expects when the caller has no override.
@@ -70,6 +82,17 @@ impl LiveMode {
             LiveMode::Translate { .. } => DEFAULT_LIVE_TRANSLATE_MODEL,
             LiveMode::Transcribe { .. } => DEFAULT_LIVE_TRANSCRIBE_MODEL,
         }
+    }
+
+    /// Whether the client marks the utterance itself.
+    fn push_to_talk(&self) -> bool {
+        matches!(
+            self,
+            LiveMode::Transcribe {
+                push_to_talk: true,
+                ..
+            }
+        )
     }
 
     /// Short tag for logs.
@@ -89,6 +112,17 @@ const LIVE_API_PATH: &str =
 /// dropping them. At ~100 ms per chunk this is ~3 s of slack, enough to ride
 /// out a reconnect without letting the stream drift behind the conversation.
 const AUDIO_QUEUE_CHUNKS: usize = 32;
+
+/// The same limit for a dictation, whose chunks are 30 ms: ~2 minutes. Nothing
+/// may be dropped there, a lost chunk is a lost word, and the text is wanted
+/// at the end anyway, so catching up late is fine.
+const DICTATION_QUEUE_CHUNKS: usize = 4096;
+
+/// Audio per message. Google recommends ~100 ms; dictation frames are 30 ms.
+const SEND_CHUNK_SAMPLES: usize = 1600;
+
+/// How long to wait for the server to accept the setup.
+const SETUP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// Reconnect backoff after a failed connection attempt. Deliberately short: a
 /// meeting is happening right now, and every second offline is lost speech.
@@ -201,12 +235,24 @@ impl LiveConfig {
             LiveMode::Transcribe {
                 language_codes,
                 smart,
+                vocabulary,
+                push_to_talk,
             } => {
                 setup["generationConfig"] = json!({ "responseModalities": ["TEXT"] });
                 setup["inputAudioTranscription"] = json!({
                     "languageCodes": language_codes,
                     "mode": if *smart { "SMART" } else { "VERBATIM" },
                 });
+                if !vocabulary.is_empty() {
+                    let terms: Vec<&String> =
+                        vocabulary.iter().take(MAX_VOCABULARY_TERMS).collect();
+                    setup["inputAudioTranscription"]["customVocabulary"] = json!(terms);
+                }
+                if *push_to_talk {
+                    setup["realtimeInputConfig"] = json!({
+                        "automaticActivityDetection": { "disabled": true },
+                    });
+                }
             }
         }
 
@@ -254,7 +300,12 @@ impl LiveSession {
         let usage = Arc::new(Mutex::new(crate::ai_usage::UsageAccumulator::default()));
         let worker_usage = usage.clone();
         let label = label.into();
-        let (audio_tx, audio_rx) = mpsc::channel::<Vec<f32>>(AUDIO_QUEUE_CHUNKS);
+        let queue = if config.mode.push_to_talk() {
+            DICTATION_QUEUE_CHUNKS
+        } else {
+            AUDIO_QUEUE_CHUNKS
+        };
+        let (audio_tx, audio_rx) = mpsc::channel::<Vec<f32>>(queue);
         let stop = Arc::new(AtomicBool::new(false));
         let stop_notify = Arc::new(Notify::new());
         let finished = Arc::new((Mutex::new(false), Condvar::new()));
@@ -263,6 +314,8 @@ impl LiveSession {
         let worker = WorkerControl {
             stop: stop.clone(),
             notify: stop_notify.clone(),
+            dropped: dropped.clone(),
+            audio_sent: AtomicBool::new(false),
         };
         let worker_finished = finished.clone();
         let worker_label = label.clone();
@@ -346,6 +399,12 @@ impl LiveSession {
         self.usage.lock().unwrap().totals()
     }
 
+    /// Whether any audio was lost on the way to the API, so the transcript
+    /// has a hole in it.
+    pub fn dropped_audio(&self) -> bool {
+        self.dropped.load(Ordering::Relaxed) > 0
+    }
+
     /// Whole seconds of audio streamed to the API.
     ///
     /// The billable quantity when the model reports no tokens, which is the
@@ -366,6 +425,10 @@ impl Drop for LiveSession {
 struct WorkerControl {
     stop: Arc<AtomicBool>,
     notify: Arc<Notify>,
+    /// Shared with [`LiveSession::dropped`].
+    dropped: Arc<AtomicU64>,
+    /// Whether any connection has sent audio yet.
+    audio_sent: AtomicBool,
 }
 
 impl WorkerControl {
@@ -417,7 +480,7 @@ async fn run_session_loop<F>(
     let mut consecutive_failures: u32 = 0;
 
     while !control.stopped() {
-        match run_one_connection(
+        let ended = run_one_connection(
             &config,
             &label,
             &mut audio_rx,
@@ -426,8 +489,20 @@ async fn run_session_loop<F>(
             resumption_handle.as_deref(),
             &usage,
         )
-        .await
+        .await;
+        // A dictation cut in half cannot be continued: what the lost
+        // connection heard is gone. The caller still has the whole recording,
+        // so give up and let it use that. Failing before any audio left is
+        // harmless, everything is still queued.
+        if config.mode.push_to_talk()
+            && !control.stopped()
+            && control.audio_sent.load(Ordering::SeqCst)
         {
+            log::warn!("gemini-live[{}]: connection lost mid-dictation", label);
+            control.dropped.fetch_add(1, Ordering::Relaxed);
+            break;
+        }
+        match ended {
             Ok(outcome) => {
                 // Keep the previous handle when the server didn't issue a new
                 // one, so a clean close still resumes rather than restarting.
@@ -611,6 +686,21 @@ fn audio_message(frames: &[f32]) -> Message {
     Message::Text(payload.to_string().into())
 }
 
+fn realtime_signal(signal: Value) -> Message {
+    Message::Text(json!({ "realtimeInput": signal }).to_string().into())
+}
+
+/// Add whatever is already queued to `frames`, up to one message's worth.
+fn fill_chunk(mut frames: Vec<f32>, audio_rx: &mut mpsc::Receiver<Vec<f32>>) -> Vec<f32> {
+    while frames.len() < SEND_CHUNK_SAMPLES {
+        match audio_rx.try_recv() {
+            Ok(more) => frames.extend(more),
+            Err(_) => break,
+        }
+    }
+    frames
+}
+
 /// One WebSocket connection's lifetime. Returns the most recent resumption
 /// handle so the caller can continue the session on the next connection.
 async fn run_one_connection<F>(
@@ -655,23 +745,50 @@ where
         usage_logged: false,
     };
 
+    let push_to_talk = config.mode.push_to_talk();
+    if push_to_talk {
+        // An activity may only start once the server has accepted the setup.
+        // The audio waits in the queue meanwhile.
+        let deadline = tokio::time::Instant::now() + SETUP_TIMEOUT;
+        loop {
+            let message = tokio::time::timeout_at(deadline, reader.next())
+                .await
+                .map_err(|_| anyhow!("setup was not confirmed in time"))?;
+            let Some(message) = message else {
+                return Err(anyhow!("closed during setup"));
+            };
+            let message = message.map_err(|e| anyhow!("setup: {}", e))?;
+            match decode_message(message, label) {
+                Ok(Some(value)) if value.get("setupComplete").is_some() => break,
+                Ok(_) => {}
+                Err(()) => return Err(anyhow!("setup rejected")),
+            }
+        }
+        writer
+            .send(realtime_signal(json!({ "activityStart": {} })))
+            .await
+            .map_err(|e| anyhow!("activity start: {}", e))?;
+    }
+
     loop {
         if control.stopped() {
             // Hand over whatever audio was still queued, then tell the server
             // the microphone closed so it flushes the pending transcript, and
             // keep reading until it does (bounded) before closing.
             while let Ok(frames) = audio_rx.try_recv() {
+                let frames = fill_chunk(frames, audio_rx);
                 if writer.send(audio_message(&frames)).await.is_err() {
                     break;
                 }
             }
-            let _ = writer
-                .send(Message::Text(
-                    json!({ "realtimeInput": { "audioStreamEnd": true } })
-                        .to_string()
-                        .into(),
-                ))
-                .await;
+            // The two signals exclude each other: which one is legal depends
+            // on who detects the activity.
+            let end = if push_to_talk {
+                json!({ "activityEnd": {} })
+            } else {
+                json!({ "audioStreamEnd": true })
+            };
+            let _ = writer.send(realtime_signal(end)).await;
             let deadline = tokio::time::Instant::now() + STOP_FLUSH_TIMEOUT;
             // Ends on a read error, stream end, or the flush deadline.
             while let Ok(Some(Ok(message))) = tokio::time::timeout_at(deadline, reader.next()).await
@@ -704,6 +821,8 @@ where
             chunk = audio_rx.recv() => {
                 match chunk {
                     Some(frames) => {
+                        let frames = fill_chunk(frames, audio_rx);
+                        control.audio_sent.store(true, Ordering::SeqCst);
                         if let Err(e) = writer.send(audio_message(&frames)).await {
                             return Err(anyhow!("send audio: {}", e));
                         }
@@ -856,6 +975,8 @@ mod tests {
         LiveMode::Transcribe {
             language_codes: vec![],
             smart: true,
+            vocabulary: vec![],
+            push_to_talk: false,
         }
     }
 
@@ -936,6 +1057,8 @@ mod tests {
             mode: LiveMode::Transcribe {
                 language_codes: vec!["tr-TR".into()],
                 smart: true,
+                vocabulary: vec![],
+                push_to_talk: false,
             },
         };
         let setup = config.setup_message(None);
@@ -964,12 +1087,60 @@ mod tests {
             mode: LiveMode::Transcribe {
                 language_codes: vec![],
                 smart: false,
+                vocabulary: vec![],
+                push_to_talk: false,
             },
         };
         assert_eq!(
             config.setup_message(None)["setup"]["inputAudioTranscription"]["mode"],
             json!("VERBATIM")
         );
+    }
+
+    #[test]
+    fn push_to_talk_turns_off_server_activity_detection() {
+        let setup_for = |push_to_talk: bool, vocabulary: Vec<String>| {
+            LiveConfig {
+                api_key: "key".into(),
+                model: DEFAULT_LIVE_TRANSCRIBE_MODEL.into(),
+                mode: LiveMode::Transcribe {
+                    language_codes: vec![],
+                    smart: false,
+                    vocabulary,
+                    push_to_talk,
+                },
+            }
+            .setup_message(None)["setup"]
+                .clone()
+        };
+        let dictation = setup_for(true, vec!["Kubernetes".into()]);
+        assert_eq!(
+            dictation["realtimeInputConfig"]["automaticActivityDetection"]["disabled"],
+            json!(true)
+        );
+        assert_eq!(
+            dictation["inputAudioTranscription"]["customVocabulary"],
+            json!(["Kubernetes"])
+        );
+        // A meeting leaves turn detection to the server.
+        let meeting = setup_for(false, vec![]);
+        assert!(meeting.get("realtimeInputConfig").is_none());
+        assert!(meeting["inputAudioTranscription"]
+            .get("customVocabulary")
+            .is_none());
+    }
+
+    #[test]
+    fn small_frames_are_sent_in_larger_chunks() {
+        let (tx, mut rx) = mpsc::channel(16);
+        for _ in 0..8 {
+            tx.try_send(vec![0.0; 480]).unwrap();
+        }
+        let first = rx.try_recv().unwrap();
+        assert_eq!(fill_chunk(first, &mut rx).len(), 4 * 480);
+        // Only what is there already: never waits for more.
+        let rest = rx.try_recv().unwrap();
+        assert_eq!(fill_chunk(rest, &mut rx).len(), 4 * 480);
     }
 
     #[test]

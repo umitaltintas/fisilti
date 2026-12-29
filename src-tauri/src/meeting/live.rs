@@ -38,6 +38,8 @@ impl MeetingManager {
                     // mixed-language call needs.
                     language_codes: super::finalize::meeting_language_hints(&settings),
                     smart: settings.meeting_gemini_smart,
+                    vocabulary: settings.custom_words.clone(),
+                    push_to_talk: false,
                 },
                 settings.meeting_live_transcribe_model.clone(),
             ),

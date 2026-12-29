@@ -59,7 +59,7 @@ impl MeetingContext {
 /// Everything the OS can tell about the meeting that is starting. Every source
 /// is best-effort: a missing permission or API just leaves its field empty.
 #[cfg(target_os = "macos")]
-pub fn resolve_meeting_context(app: &AppHandle) -> MeetingContext {
+pub fn resolve_meeting_context(app: &tauri::AppHandle) -> MeetingContext {
     let settings = crate::settings::get_settings(app);
     let calendar = if settings.meeting_calendar_names {
         current_calendar_event()

@@ -710,6 +710,24 @@ an always-on-top window that opens quick actions on click. `src-tauri/src/mascot
   connected monitors at the next show. Dictation state reaches it through
   `dictation-state-changed`, which `tray::change_tray_icon` emits.
 
+## Website (docs/, GitHub Pages)
+
+- `bun site/build.ts` writes `docs/index.html` (Turkish) and `docs/en/index.html`
+  from one template with both texts side by side. Never edit the HTML. Styles,
+  the demo's script and its worker are hand-written in `docs/assets/`.
+- **The live demo runs the app's engine**: `site/engine` is TinyASR plus
+  `turkish_terms.rs` (the same source file as the app) as WebAssembly, built by
+  `scripts/build-site-engine.sh` into two files: `relaxed` SIMD is a third
+  faster, `simd` is for Safari. Rebuild after changing the vendored engine or
+  the corrector. The 33 MB model comes from the same pinned Hugging Face commit
+  as in the app and is kept in the browser's cache; audio never leaves the
+  worker.
+- The before / after sentences and the model table are measured results. Replace
+  them only with new measurements.
+- `scripts/site-shots.ts` makes the screenshots and link previews.
+- Pushing `main` publishes the site, so it must not describe features that the
+  latest release does not have.
+
 ## Debug Mode
 
 Access debug features: `Cmd+Shift+D` (macOS) or `Ctrl+Shift+D` (Windows/Linux).

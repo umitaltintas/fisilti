@@ -1,0 +1,25 @@
+# TinyASR for the browser: the site's live demo runs the app's own engine.
+# Build: `scripts/build-site-engine.sh` (writes docs/asr/tinyasr.wasm).
+[package]
+name = "fisilti-web-asr"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tinyasr = { path = "../../src-tauri/vendor/tinyasr" }
+# For the app's term corrector, compiled in from its own source file.
+once_cell = "1"
+strsim = "0.11"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Not part of the app's build.
+[workspace]

@@ -173,6 +173,31 @@ pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_learn(
     with(|keyboard| keyboard.learn(&word, chosen != 0));
 }
 
+/// The word before in the light of `next`; null when it stays.
+#[no_mangle]
+pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_secondThought(
+    mut env: JNIEnv,
+    _: JClass,
+    next: JString,
+) -> jstring {
+    let next = string(&mut env, &next);
+    match with(|keyboard| keyboard.second_thought(&next)).flatten() {
+        Some(word) => text(&mut env, &word),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// The word ends as `written`; empty when it is not up for a second thought.
+#[no_mangle]
+pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_finish(
+    mut env: JNIEnv,
+    _: JClass,
+    written: JString,
+) {
+    let written = string(&mut env, &written);
+    with(|keyboard| keyboard.finish(&written));
+}
+
 /// What was learned, when that changed since the last call.
 #[no_mangle]
 pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_save(

@@ -19,6 +19,9 @@ AOSP = "https://android.googlesource.com/platform/packages/inputmethods/LatinIME
 TATOEBA = "https://downloads.tatoeba.org/exports/per_language/%s/%s_sentences.tsv.bz2"
 # The people in Tatoeba's sentences would otherwise be the likeliest words.
 LEAST = tuple(map(int, os.environ.get("LEAST", "3,6").split(",")))
+# How much an ending seen after other stems counts, the least it takes, and how
+# likely a verb's stem is next to its infinitive and a known slip next to a word.
+SHARED, RARE, VERB, TYPO = 1, 1, 0.3, 0.02
 CAST = set("tom mary sami leyla layla fadıl fadil john boston ziri yanni skura mennad dan bill jim ken jack emily tom'un mike bob linda alice jane".split())
 WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
 APART = re.compile("(bir|her|hiçbir|çok|başka|hiç|bazı|aynı|öyle|böyle|şöyle)şey|yada$|yinede$|yanısıra$")
@@ -157,6 +160,49 @@ def harmony(stem):
     return group * 3 + ending
 
 
+def general(ending):
+    """An ending without what the stem decides: "tılar", "düler" -> "DIlAr".
+    E and i in "-ebil", "-ken" and "-ki" are the same after every stem."""
+    ending = re.sub("(?<=[ae])bil", "bĭl", ending)
+    ending = re.sub("ken$", "kĕn", ending)
+    ending = re.sub("(?<=[dt][ae])ki|(?<=[ıiuü]n)ki", "kĭ", ending)
+    ending = {"d": "D", "t": "D", "c": "C", "ç": "C"}.get(ending[0], ending[0]) + ending[1:]
+    return re.sub("[ae]", "A", re.sub("[ıiuü]", "I", ending))
+
+
+def after(form, kind):
+    """The ending a stem of this kind takes: "DIlAr" -> "tılar", "düler"."""
+    group, ending = divmod(kind, 3)
+    out = []
+    for c in form:
+        if c == "D":
+            c = "t" if ending == 1 else "d"
+        elif c == "C":
+            c = "ç" if ending == 1 else "c"
+        elif c == "A":
+            group = 0 if group in (0, 2) else 1
+            c = "ae"[group]
+        elif c == "I":
+            c = "ıiuü"[group]
+        elif c in "oö":
+            group = 2 if c == "o" else 3
+        elif c in "ĭĕ":
+            group, c = 1, "i" if c == "ĭ" else "e"
+        out.append(c)
+    return "".join(out)
+
+
+def verbs(turkish):
+    """The stem of every infinitive: a word by itself ("tasarla"), and what
+    the endings of a verb follow."""
+    stems = {}
+    for word, p in turkish.p.items():
+        if len(word) > 4 and word.endswith(("mak", "mek")) and any(c in VOWELS for c in word[:-3]):
+            if after("mAk", harmony(word[:-3])) == word[-3:]:
+                stems[word[:-3]] = p
+    return stems
+
+
 def endings(turkish):
     """How likely each ending is after each kind of stem, from all the words
     that are another word plus something."""
@@ -176,13 +222,31 @@ def endings(turkish):
         stem = lower(stem, "tr")
         if len(stem) > 1 and re.fullmatch("[a-zçğıöşü]+", ending):
             found[harmony(stem)][ending] += min(n, 3)
+    # What was seen after one kind of stem also follows the others, each in its
+    # own form: "yazabilmeli", so "seçebilmeli".
+    pooled = [collections.Counter(), collections.Counter()]
+    size = [sum(counts.values()) for counts in found]
+    for kind, counts in enumerate(found):
+        for ending, n in counts.items():
+            form = general(ending)
+            if after(form, kind) == ending:
+                pooled[kind % 3 == 0][form] += n
+                # "yapabileceğine", so "tasarlayabileceğine".
+                if kind % 3 and form[0] == "A" and len(form) > 3:
+                    pooled[1]["y" + form] += n / 4
+    for kind in range(12):
+        same = [k for k in range(12) if (k % 3 == 0) == (kind % 3 == 0)]
+        share = SHARED * size[kind] / sum(size[k] for k in same)
+        for form, n in pooled[kind % 3 == 0].items():
+            if n >= LEAST[1]:
+                found[kind][after(form, kind)] += n * share
     costs = [{} for _ in range(12)]
     spread = collections.Counter()
     for counts in found:
         for ending in counts:
             spread[ending] += counts[ending]
     for kind, counts in enumerate(found):
-        counts = {e: n for e, n in counts.items() if n >= LEAST[0] and spread[e] >= LEAST[1] and len(e) <= 18
+        counts = {e: n for e, n in counts.items() if n >= RARE and spread[e] >= LEAST[1] and len(e) <= 18
                   and (len(e) == 1 or any(c in VOWELS for c in e) or e in ("yd", "lk", "nc", "ş", "r", "k", "m", "n", "z", "t"))}
         total = sum(counts.values())
         costs[kind] = {e: -math.log(n / total) for e, n in counts.items()}
@@ -196,6 +260,33 @@ def endings(turkish):
     result = [(e, kind, c) for kind in range(12) for e, c in costs[kind].items() if c < 16]
     print("endings", len(result), "of", len({e for e, _, _ in result}))
     return result
+
+
+def typos(turkish):
+    """Both lists have words with a letter too few or two the wrong way round.
+    They stay, but no longer pass for right: "bilgisyar"."""
+    found = []
+    known = turkish.p
+    slips = {}
+    for word, p in known.items():
+        if len(word) < 6 or p < 3e-6:
+            continue
+        for i in range(1, len(word) - 1):
+            slip = word[:i] + word[i + 1:]
+            swap = word[:i] + word[i + 1] + word[i] + word[i + 2:]
+            for wrong in (slip, swap):
+                if wrong != word and p > slips.get(wrong, 0):
+                    slips[wrong] = p
+    tails = {after(general(e), k) for k in range(12) for e in
+             "lar ı a da dan ın ım yı ya nın la m n sı ları lık lı sız dı mış ır ar acak ıyor mak ma sa mı dır ca cı".split()}
+    for word, p in known.items():
+        right = slips.get(word, 0)
+        if right < 300 * p or any(word[i:] in tails and known.get(word[:i], 0) > 1e-6 for i in range(2, len(word))):
+            continue
+        found.append(word)
+    for word in found:
+        known[word] *= TYPO
+    print("typos", len(found), " ".join(sorted(found, key=lambda w: -known[w])[:20]))
 
 
 def trie(keys):
@@ -245,6 +336,9 @@ def q(cost):
 def main():
     turkish = Language("tr", "tr", "tur", 1.1e-7, 2)
     english = Language("en", "en_US", "eng", 3e-7, 5)
+    for stem, p in verbs(turkish).items():
+        turkish.p[stem] = max(turkish.p.get(stem, 0), VERB * p)
+    typos(turkish)
     blunt = set(open(os.path.join(HERE, "blunt.txt")).read().split())
 
     # A Turkish and an English word written alike are one entry.

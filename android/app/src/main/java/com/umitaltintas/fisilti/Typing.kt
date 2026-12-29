@@ -98,6 +98,14 @@ object Typing {
     @JvmStatic
     private external fun next(): String
 
+    /** What the word before was after all, now that this one follows it. */
+    @JvmStatic
+    external fun secondThought(next: String): String?
+
+    /** The open word ends like this; empty when the user chose it. */
+    @JvmStatic
+    external fun finish(written: String)
+
     @JvmStatic
     external fun learn(word: String, chosen: Boolean)
 

@@ -50,6 +50,9 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
     /** What the last correction replaced: typed, written with what followed. */
     private var corrected: Pair<String, String>? = null
 
+    /** The word before, when the next one may still change it. */
+    private var earlier: String? = null
+
     /** The space after a chosen suggestion; a mark takes its place. */
     private var ownSpace = false
     private var lastSpace = 0L
@@ -232,10 +235,38 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
         }
         val correction = correction(reply)
         val text = correction ?: reply.typed
-        field.commitText(text + after, 1)
+        val before = earlier
+        val better = before?.let { betterBefore(field, it, reply.typed, text) }
+        if (better != null) {
+            field.beginBatchEdit()
+            field.commitText("", 1)
+            field.deleteSurroundingText(before.length + 1, 0)
+            field.commitText("$better $text$after", 1)
+            field.endBatchEdit()
+        } else {
+            field.commitText(text + after, 1)
+        }
+        val open = after == " " && suggests && settings.correct && !asTyped && !bare
+        Typing.finish(if (open) text else "")
+        earlier = text.takeIf { open }
         if (learns && !bare) Typing.learn(text, asTyped)
-        corrected = correction?.let { reply.typed to it + after }
+        corrected = when {
+            better != null -> "$before ${reply.typed}" to "$better $text$after"
+            correction != null -> reply.typed to correction + after
+            else -> null
+        }
         forgetWord()
+    }
+
+    /** What the word before should have been, if this one says so and it still
+     * stands there. */
+    private fun betterBefore(field: InputConnection, before: String, typed: String, text: String): String? {
+        if (asTyped || bare || !suggests || !settings.correct) return null
+        val stands = "$before $typed"
+        val there = field.getTextBeforeCursor(stands.length + 1, 0)?.toString() ?: return null
+        // The whole word, not the end of a longer one.
+        val whole = there.length == stands.length || !there[0].isLetterOrDigit() && there[0] !in JOINS && there[0] != '\''
+        return if (there.endsWith(stands) && whole) Typing.secondThought(text) else null
     }
 
     private fun forgetWord() {
@@ -324,6 +355,7 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
         ownSpace = false
         val undo = corrected
         corrected = null
+        if (word == null) earlier = null
         guess = null
         val open = word
         if (open != null) {
@@ -385,6 +417,7 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
         val field = currentInputConnection ?: return
         val typed = word?.typed
         field.commitText("$text ", 1)
+        earlier = null
         // Chosen against a correction, it is a word from now on.
         if (learns) Typing.learn(text, text == typed)
         forgetWord()

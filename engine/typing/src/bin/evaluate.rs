@@ -137,12 +137,15 @@ fn main() {
     // Always this much to one side, as thumbs do.
     let lean = number("LEAN", 0.0);
     let adapt = std::env::var("FIXED").is_err();
+    let again = std::env::var("AGAIN").is_ok();
     let show = std::env::var("SHOW").is_ok();
     let t = &mut keyboard.tuning;
     t.margin = number("MARGIN", t.margin);
     t.margin_known = number("KNOWN", t.margin_known);
     t.unknown.0 = number("UNKNOWN", t.unknown.0);
     t.beam = number("BEAM", t.beam as f32) as usize;
+    t.far_fetched = number("FETCHED", t.far_fetched);
+    t.again = number("AGAIN", t.again);
     t.aim = number("AIM", t.aim);
     t.unknown.2 = number("LONG", t.unknown.2);
     t.unknown.1 = number("LETTER", t.unknown.1);
@@ -169,8 +172,10 @@ fn main() {
         let (mut words, mut wrong_keys, mut right, mut seen, mut broken) = (0, 0, 0, 0, 0);
         let (mut keys, mut slowest, mut busy) = (0u32, 0f32, 0f32);
         let mut letters = 0;
+        let (mut better, mut worse) = (0, 0);
         for line in text.lines().take(limit) {
             let mut before = String::new();
+            let mut last: Option<(String, String)> = None;
             for word in line.split_whitespace() {
                 let core = word.trim_matches(|c: char| !c.is_alphabetic());
                 if core.chars().any(|c| plain(c).is_none() && c != '\'') || core.is_empty() {
@@ -232,6 +237,21 @@ fn main() {
                     }
                 }
                 let written = reply.correction.clone().unwrap_or(typed.clone());
+                if let Some((meant, was)) = last.take().filter(|_| again) {
+                    if let Some(now) = keyboard.second_thought(&written) {
+                        let (was, now_ok): (bool, bool) = (was == meant, now == meant);
+                        right = right + now_ok as u32 - was as u32;
+                        better += (now_ok && !was) as u32;
+                        worse += (was && !now_ok) as u32;
+                        if show {
+                            println!("AGAIN {meant}: {now} before {written} ({now_ok})");
+                        }
+                    }
+                }
+                keyboard.finish(&written);
+                last = word
+                    .ends_with(core)
+                    .then(|| (core.to_owned(), written.clone()));
                 words += 1;
                 letters += core.chars().count();
                 seen += reached.unwrap_or(core.chars().count());
@@ -248,13 +268,14 @@ fn main() {
                     let offered = reply.others.iter().position(|o| o == core);
                     println!("{core}\t{typed}\t{written}\t{offered:?}");
                 }
-                before += word;
+                // What stands there, right or wrong, is what comes before.
+                before += &word.replacen(core, &written, 1);
                 before.push(' ');
             }
         }
         if std::env::var("BRIEF").is_ok() {
             eprint!(
-                "{:.2}/{:.2} ",
+                "{:.2}/{:.2}/+{better}-{worse} ",
                 100.0 * right as f32 / words as f32,
                 100.0 * broken as f32 / words as f32
             );

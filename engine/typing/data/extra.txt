@@ -1,2 +1,11 @@
 GitHub GitLab JSON YAML HTML CSS JavaScript TypeScript Python Rust Kotlin Swift Java Golang PHP Ruby SQL PostgreSQL MySQL SQLite MongoDB Redis Kafka Elasticsearch Docker Kubernetes Helm Terraform Ansible Jenkins Grafana Prometheus Nginx Linux Ubuntu Fedora Debian macOS iOS Android iPhone iPad Windows React Vue Angular Svelte Node Django Flask Laravel Spring Tailwind Webpack Vite npm bun API REST GraphQL gRPC HTTP HTTPS URL URI UUID JWT OAuth SSH SSL TLS DNS VPN CDN CI CD CLI SDK IDE UI UX PDF CSV XML PNG CPU GPU RAM SSD USB AWS Azure GCP Vercel Cloudflare Firebase Supabase Stripe Slack Jira Trello Notion Figma Discord Telegram WhatsApp Instagram YouTube Google ChatGPT Claude Gemini OpenAI Anthropic LLM AI ML
 frontend backend fullstack middleware endpoint webhook microservice monorepo repo refactor refactoring deploy deployment rollback hotfix changelog codebase localhost runtime namespace timestamp boolean async await callback promise query payload token cache queue thread mutex deadlock timeout retry debug debugger breakpoint linter formatter compiler parser regex dropdown navbar sidebar tooltip checkbox textarea placeholder viewport scrollbar popup toast modal responsive layout wireframe mockup onboarding rebase squash cherry merge branch commit push pull fork upstream downstream staging production sprint backlog standup kanban scrum stakeholder milestone roadmap feedback benchmark dataset embedding prompt chatbot tokenizer inference screenshot hardcoded username email login logout signup dashboard container cluster pod ingress loadbalancer schema migration index join foreign primary nullable enum struct interface generic template plugin wrapper helper util config env
+Qwen
+Gemma
+Codex
+OpenRouter
+Whisper
+Wayland
+Tauri
+debugging
+finetune

@@ -735,9 +735,17 @@ the engines are Rust. No emoji panel (the user does not want one).
   the space bar, `means_letter` at the edge of backspace, shift inside a word is a
   letter. A space left out is found ("birsey" → "bir şey"), and one that was
   guessed is taken back when a real one follows. `SPACES=1 evaluate` measures it.
+- **Second thought.** `finish` keeps the other readings of a word, and the next
+  word may still change it (`second_thought`, `Tuning::again`): "tarım" + "saat" →
+  "yarım saat"; backspace brings both back. With 21–35 % wrong keys it repairs
+  0.4–0.8 % of all words and breaks a sixth as many; never a word the user chose.
 - **`engine/typing/data/typing.bin`** comes from `data/build.py` (AOSP word
   lists, Apache 2.0; Tatoeba sentences, CC BY 2.0). Android's Turkish list lacks
-  everyday forms ("üç", "söylemedin"), which is why Tatoeba is in it. After a
+  everyday forms ("üç", "söylemedin"), which is why Tatoeba is in it. An ending
+  seen after one kind of stem is made for the others by the rules (`general` /
+  `after`: "yapabilmeli" → "seçebilmeli"), and slips in the lists ("bilgisyar")
+  count as such. No language model: Gemma 3 270M gave 1–1.5 points more for
+  300 MB, and the user does not want one. After a
   change to either, run `evaluate typing.bin sentences.txt [terms]`: words
   right without Turkish letters / with a sloppy finger as well (Dec 2026):
   everyday sentences 98.9 / 95.6 %, Common Voice 97.8 / 94.0 %, developer

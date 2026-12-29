@@ -41,6 +41,11 @@ pub struct Tuning {
     pub beam: usize,
     /// How much more the hits count against the words as the fingers get wilder.
     pub aim: f32,
+    /// Marks on the typed letters that make a word this much less likely than
+    /// an unknown one are not put there.
+    pub far_fetched: f32,
+    /// How much better another word before has to fit the one after it.
+    pub again: f32,
     /// A stem with an ending, over a word of the list.
     pub tail: f32,
     /// ... when the stem is English or the user's own.
@@ -74,6 +79,8 @@ impl Default for Tuning {
             goes_on: 4.0,
             beam: 80,
             aim: 1.0,
+            again: 2.5,
+            far_fetched: 4.0,
             tail: 1.5,
             foreign_tail: 4.5,
             rarest_stem: 17.0,
@@ -196,6 +203,16 @@ pub struct Keyboard {
     previous: Option<u32>,
     previous_text: String,
     turkish: f32,
+    /// The word before as it was typed on this keyboard.
+    earlier: Option<Earlier>,
+}
+
+/// A word that is written, and what else it may have been.
+struct Earlier {
+    written: String,
+    /// What the written word costs, and the other readings.
+    cost: f32,
+    others: Vec<(String, f32)>,
 }
 
 impl Keyboard {
@@ -215,6 +232,7 @@ impl Keyboard {
             previous: Some(start),
             previous_text: String::new(),
             turkish: 0.85,
+            earlier: None,
         };
         let rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
         let keys = rows.iter().enumerate().flat_map(|(y, row)| {
@@ -385,7 +403,7 @@ impl Keyboard {
     fn cost_in(&self, state: &State, entry: u32) -> f32 {
         match state.first {
             NONE => self.word_cost(entry),
-            first => self.word_cost_after(entry, Some(first)),
+            first => self.word_cost_after(entry, Some(first), &self.previous_text),
         }
     }
 
@@ -535,10 +553,10 @@ impl Keyboard {
     /// English, whether it follows the word before, and which of the two the
     /// text is in.
     fn word_cost(&self, entry: u32) -> f32 {
-        self.word_cost_after(entry, self.previous)
+        self.word_cost_after(entry, self.previous, &self.previous_text)
     }
 
-    fn word_cost_after(&self, entry: u32, previous: Option<u32>) -> f32 {
+    fn word_cost_after(&self, entry: u32, previous: Option<u32>, before: &str) -> f32 {
         let costs = self.data.costs(entry);
         let share = [self.turkish, 1.0 - self.turkish];
         let mut p = 0.0;
@@ -555,32 +573,8 @@ impl Keyboard {
             p += share[language] * here;
         }
         let word = self.data.word(entry);
-        let cost = -p.max(1e-12).ln() + self.question_cost(word);
-        self.user.blend(&self.previous_text, word, cost)
-    }
-
-    /// "mi" takes the vowel of the word before: "geldin mi", "aldın mı".
-    fn question_cost(&self, word: &str) -> f32 {
-        const AFTER: [&str; 9] = ["", "s", "y", "d", "yd", "ym", "sn", "dr", "yz"];
-        let mut letters = word.chars();
-        if letters.next() != Some('m') || self.previous_text.is_empty() {
-            return 0.0;
-        }
-        let group = match letters.next() {
-            Some('ı') => 0,
-            Some('i') => 1,
-            Some('u') => 2,
-            Some('ü') => 3,
-            _ => return 0.0,
-        };
-        let rest: String = letters.filter(|c| !"ıiuüaeoö".contains(*c)).collect();
-        let particle = AFTER.contains(&rest.as_str())
-            || ["ydm", "ydk", "ydnz", "snz", "ymş", "ymşsn", "yd"].contains(&rest.as_str());
-        if particle && harmony(&self.previous_text) / 3 != group {
-            5.0
-        } else {
-            0.0
-        }
+        let cost = -p.max(1e-12).ln() + question_cost(word, before);
+        self.user.blend(before, word, cost)
     }
 
     /// All readings of the keys hit so far, best first.
@@ -780,7 +774,7 @@ impl Keyboard {
         // The wilder the fingers, the less the typed letters say.
         let wild = self.touch.spread - t.spread;
         let margin = t.margin - 11.0 * wild.max(0.0);
-        let margin_known = t.margin_known - 8.0 * wild.max(0.0);
+        let margin_known = self.margin_known();
         let typed = letters_only(typed);
         let other = whole().find(|r| !r.same);
         let Some(best) = whole().find(|r| r.same) else {
@@ -801,11 +795,21 @@ impl Keyboard {
             Some(as_typed) if as_typed.cost <= best.cost + marks => as_typed,
             _ => best,
         };
+        let made_up = known.text.contains('\'') && self.apostrophe().is_none();
+        let far_fetched = if made_up { 0.0 } else { t.far_fetched };
         match other {
             Some(other) if other.cost + margin_known + on_purpose < known.cost => Some(other),
             _ if on_purpose > 10.0 => None,
+            // "finete" is sooner a word nobody knows than "Fin'ete".
+            _ if known.cost > self.unknown_cost() + far_fetched => None,
             _ => Some(known),
         }
+    }
+
+    /// What it takes to write another word than one that was typed.
+    fn margin_known(&self) -> f32 {
+        let wild = self.touch.spread - self.tuning.spread;
+        (self.tuning.margin_known - 8.0 * wild.max(0.0)).max(0.0)
     }
 
     /// Whether a hit between the last row of letters and the space bar below it
@@ -986,6 +990,54 @@ impl Keyboard {
         self.previous_text = previous;
     }
 
+    /// The word ends as `written`; the one after it may tell more about it.
+    pub fn finish(&mut self, written: &str) {
+        let ways: Vec<_> = self
+            .readings()
+            .into_iter()
+            .filter(|r| !r.completes)
+            .collect();
+        let ways: Vec<(String, f32, bool)> = ways
+            .iter()
+            .filter(|r| !r.text.contains(' '))
+            .take(8)
+            .map(|r| (self.shaped(&r.text), r.cost, r.same))
+            .collect();
+        // Against the very letters that were typed it takes more, as ever.
+        let typed = ways.iter().any(|(text, _, same)| *same && text == written);
+        let margin = if typed {
+            0.5 * self.margin_known()
+        } else {
+            0.0
+        };
+        let ways = ways.into_iter().map(|(text, cost, same)| {
+            let extra = if same { 0.0 } else { margin };
+            (text, cost + extra)
+        });
+        let (own, others): (Vec<_>, Vec<_>) = ways.partition(|(text, _)| text == written);
+        self.earlier = own.first().map(|(text, cost)| Earlier {
+            written: text.clone(),
+            cost: *cost,
+            others,
+        });
+    }
+
+    /// What the word before was after all, now that `next` follows it.
+    pub fn second_thought(&self, next: &str) -> Option<String> {
+        let earlier = self.earlier.as_ref()?;
+        let next = self.entry_of(next)?;
+        let after = |text: &str| {
+            let entry = self.entry_of(text).unwrap_or(NONE);
+            self.word_cost_after(next, Some(entry), &lower(text))
+        };
+        let now = earlier.cost + after(&earlier.written);
+        let ways = earlier.others.iter();
+        let (text, cost) = ways
+            .map(|(text, cost)| (text, cost + after(text)))
+            .min_by(|a, b| a.1.total_cmp(&b.1))?;
+        (cost + self.tuning.again < now).then(|| text.clone())
+    }
+
     /// For [`evaluate`](../evaluate): learn how the keys are hit, nothing else.
     pub fn watch(&mut self, word: &str) {
         self.learn_touch(word);
@@ -1066,6 +1118,30 @@ impl PartialOrd for Way {
 impl Ord for Way {
     fn cmp(&self, other: &Self) -> Ordering {
         other.0.total_cmp(&self.0)
+    }
+}
+
+/// "mi" takes the vowel of the word before: "geldin mi", "aldın mı".
+fn question_cost(word: &str, before: &str) -> f32 {
+    const AFTER: [&str; 9] = ["", "s", "y", "d", "yd", "ym", "sn", "dr", "yz"];
+    let mut letters = word.chars();
+    if letters.next() != Some('m') || before.is_empty() {
+        return 0.0;
+    }
+    let group = match letters.next() {
+        Some('ı') => 0,
+        Some('i') => 1,
+        Some('u') => 2,
+        Some('ü') => 3,
+        _ => return 0.0,
+    };
+    let rest: String = letters.filter(|c| !"ıiuüaeoö".contains(*c)).collect();
+    let particle = AFTER.contains(&rest.as_str())
+        || ["ydm", "ydk", "ydnz", "snz", "ymş", "ymşsn", "yd"].contains(&rest.as_str());
+    if particle && harmony(before) / 3 != group {
+        5.0
+    } else {
+        0.0
     }
 }
 
@@ -1294,6 +1370,35 @@ mod tests {
             k.untap();
         }
         assert!(k.readings().is_empty());
+    }
+
+    #[test]
+    fn endings_are_made_by_the_rules() {
+        let mut keyboard = keyboard();
+        for (typed, meant) in [
+            ("tasarlayabilecegine", "tasarlayabileceğine"),
+            ("bilgisyarda", "bilgisayarda"),
+            ("finete", "finete"),
+        ] {
+            assert_eq!(written(&mut keyboard, "", typed), meant);
+        }
+    }
+
+    #[test]
+    fn the_next_word_tells_about_the_one_before() {
+        let mut keyboard = keyboard();
+        let half = ("yarım".to_owned(), 12.0);
+        keyboard.set_context("");
+        keyboard.earlier = Some(Earlier {
+            written: "yarın".to_owned(),
+            cost: 11.0,
+            others: vec![half],
+        });
+        assert_eq!(keyboard.second_thought("kilo").as_deref(), Some("yarım"));
+        assert_eq!(keyboard.second_thought("sabah"), None);
+        // A word the user chose is not up for it.
+        keyboard.finish("");
+        assert_eq!(keyboard.second_thought("kilo"), None);
     }
 
     #[test]

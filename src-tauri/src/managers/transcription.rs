@@ -1,4 +1,6 @@
-use crate::audio_toolkit::{apply_custom_words, filter_transcription_output};
+use crate::audio_toolkit::{
+    apply_custom_words, correct_turkish_terms, filter_transcription_output, looks_turkish,
+};
 use crate::managers::audio::AudioRecordingManager;
 use crate::managers::model::{EngineType, ModelManager};
 use crate::settings::{
@@ -224,6 +226,12 @@ impl MeetingTranscribeOpts {
         }
     }
 }
+
+/// `word_correction_threshold` is tuned for comparing spellings. Turkish
+/// compares by sound with common words protected, where the best trade-off
+/// (developer terms recovered against ordinary words changed) sits higher:
+/// 0.25 for the default 0.18.
+const TURKISH_THRESHOLD_FACTOR: f64 = 1.4;
 
 /// Lock a std mutex, recovering the data if a previous holder panicked. Every
 /// value guarded in this module stays consistent across a panic (flags, ids,
@@ -1374,12 +1382,24 @@ impl TranscriptionManager {
             result.text
         };
 
-        // Apply word correction if custom words are configured. Skip when the
-        // engine that actually ran was Whisper, since custom words were already
-        // passed as its initial_prompt. (Reading `selected_model` here was
-        // wrong for meetings and for dictation during a meeting.)
+        // Apply word correction if custom words are configured. Turkish has its
+        // own, which is careful enough to also run after Whisper: the words in
+        // its initial_prompt still leave many terms misheard. In other
+        // languages Whisper's prompt has to do. (Reading `selected_model` here
+        // was wrong for meetings and for dictation during a meeting.)
+        let turkish = match validated_language.as_str() {
+            "tr" => true,
+            "auto" => looks_turkish(&result_text),
+            _ => false,
+        };
         let clean = |text: &str| -> String {
-            let corrected = if !settings.custom_words.is_empty() && !ran_whisper {
+            let corrected = if turkish {
+                correct_turkish_terms(
+                    text,
+                    &settings.custom_words,
+                    settings.word_correction_threshold * TURKISH_THRESHOLD_FACTOR,
+                )
+            } else if !settings.custom_words.is_empty() && !ran_whisper {
                 apply_custom_words(
                     text,
                     &settings.custom_words,
@@ -1430,7 +1450,11 @@ impl TranscriptionManager {
         if final_result.is_empty() {
             info!("Transcription result is empty");
         } else {
-            info!("Transcription result: {}", final_result);
+            // Never the text itself: the log outlives a deleted history entry.
+            info!(
+                "Transcription result: {} chars",
+                final_result.chars().count()
+            );
         }
 
         self.maybe_unload_immediately("transcription");

@@ -2,6 +2,7 @@ pub mod audio;
 pub mod constants;
 pub mod mp3;
 pub mod text;
+pub mod turkish_terms;
 pub mod utils;
 pub mod vad;
 
@@ -10,5 +11,6 @@ pub use audio::{
     save_wav_file, verify_wav_file, AudioRecorder, CpalDeviceInfo,
 };
 pub use text::{apply_custom_words, filter_transcription_output};
+pub use turkish_terms::{correct_turkish_terms, looks_turkish};
 pub use utils::get_cpal_host;
 pub use vad::{SileroVad, VoiceActivityDetector};

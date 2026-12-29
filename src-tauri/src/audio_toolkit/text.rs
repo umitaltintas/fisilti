@@ -126,15 +126,19 @@ pub fn apply_custom_words(text: &str, custom_words: &[String], threshold: f64) -
                 continue;
             }
 
-            let ngram_words = &words[i..i + n];
-            let ngram = build_ngram(ngram_words);
+            // "github's", "docker'da": compare the stem and keep the ending.
+            let (last, ending) = split_apostrophe_ending(words[i + n - 1]);
+            let mut ngram_words = words[i..i + n].to_vec();
+            ngram_words[n - 1] = last;
+            let ngram = build_ngram(&ngram_words);
 
             if let Some((replacement, _score)) =
                 find_best_match(&ngram, custom_words, &custom_words_nospace, threshold)
             {
                 // Extract punctuation from first and last words of the n-gram
                 let (prefix, _) = extract_punctuation(ngram_words[0]);
-                let (_, suffix) = extract_punctuation(ngram_words[n - 1]);
+                let (_, punctuation) = extract_punctuation(words[i + n - 1]);
+                let suffix = format!("{ending}{punctuation}");
 
                 // Preserve case from first word
                 let corrected = preserve_case_pattern(ngram_words[0], replacement);
@@ -153,6 +157,21 @@ pub fn apply_custom_words(text: &str, custom_words: &[String], threshold: f64) -
     }
 
     result.join(" ")
+}
+
+/// Split "GitHub'da," into "GitHub" and "'da". Without such an ending the word
+/// comes back whole.
+fn split_apostrophe_ending(word: &str) -> (&str, &str) {
+    let core = word.trim_end_matches(|c: char| !c.is_alphanumeric());
+    let Some(at) = core.rfind(['\'', '’']) else {
+        return (word, "");
+    };
+    let is_ending = core[at..].chars().skip(1).all(char::is_alphabetic);
+    if is_ending && core[..at].contains(char::is_alphanumeric) {
+        (&core[..at], &core[at..])
+    } else {
+        (word, "")
+    }
 }
 
 /// Preserves the case pattern of the original word when applying a replacement
@@ -512,6 +531,18 @@ mod tests {
         assert_eq!(extract_punctuation("hello"), ("", ""));
         assert_eq!(extract_punctuation("!hello?"), ("!", "?"));
         assert_eq!(extract_punctuation("...hello..."), ("...", "..."));
+    }
+
+    #[test]
+    fn test_apply_custom_words_keeps_apostrophe_endings() {
+        let custom_words = vec!["GitHub".to_string(), "Docker".to_string()];
+        for (heard, meant) in [
+            ("github's servers", "GitHub's servers"),
+            ("(docker's),", "(Docker's),"),
+            ("rock 'n' roll", "rock 'n' roll"),
+        ] {
+            assert_eq!(apply_custom_words(heard, &custom_words, 0.18), meant);
+        }
     }
 
     #[test]

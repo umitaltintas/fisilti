@@ -751,6 +751,7 @@ fn paste_direct(
     #[cfg(target_os = "linux")]
     {
         if try_direct_typing_linux(text, typing_tool)? {
+            on_inserted();
             return Ok(());
         }
         // No typing tool on Wayland: enigo would only reach XWayland windows.
@@ -776,7 +777,9 @@ fn paste_direct(
     let text = text.to_string();
     with_enigo_on_main(app_handle, move |enigo| {
         input::paste_text_direct(enigo, &text)
-    })
+    })?;
+    on_inserted();
+    Ok(())
 }
 
 fn send_return_key(enigo: &mut Enigo, key_type: AutoSubmitKey) -> Result<(), String> {
@@ -833,9 +836,9 @@ fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool
 /// calling thread, and only the keystrokes themselves are hopped onto the main
 /// thread.
 ///
-/// `on_inserted` runs as soon as a clipboard paste was sent. Returning takes
-/// longer: the borrowed clipboard is only given back once the app had time to
-/// read it. Not called by the methods that have no such wait.
+/// `on_inserted` runs as soon as the text was sent to the app. Returning can
+/// take longer: a borrowed clipboard is only given back once the app had time
+/// to read it. Not called for `None` and external scripts.
 pub fn paste(text: String, app_handle: AppHandle, on_inserted: impl Fn()) -> Result<(), String> {
     let settings = get_settings(&app_handle);
     let paste_method = settings.paste_method;

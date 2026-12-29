@@ -21,3 +21,6 @@ src/bindings.ts
 
 # Vendored third-party crates (do not reformat)
 src-tauri/vendor/
+
+# Rust-side Handlebars template of a .desktop file, not HTML
+src-tauri/linux/launcher.desktop.hbs

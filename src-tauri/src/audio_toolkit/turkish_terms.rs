@@ -101,6 +101,14 @@ fn sound_key(s: &str) -> String {
             out.push(c);
         }
     }
+    // Turkish has no voiced stop at the end of a word: "pod" is heard "pot".
+    if let Some((voiced, unvoiced)) = [('d', 't'), ('b', 'p'), ('g', 'k')]
+        .into_iter()
+        .find(|(voiced, _)| out.ends_with(*voiced))
+    {
+        out.truncate(out.len() - voiced.len_utf8());
+        out.push(unvoiced);
+    }
     out
 }
 
@@ -388,6 +396,7 @@ mod tests {
         assert_eq!(fix("Yeni desing sisteme göre"), "Yeni design system'e göre");
         assert_eq!(fix("Burada use state kullan"), "Burada useState kullan");
         assert_eq!(fix("Bir web huk geldi"), "Bir webhook geldi");
+        assert_eq!(fix("Bir pot çöktü."), "Bir pod çöktü.");
     }
 
     #[test]

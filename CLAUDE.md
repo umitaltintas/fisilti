@@ -481,8 +481,8 @@ version (do not switch to it) and the git repo carries > 1 GB of models.
 every engine, Whisper included: split the suffix off, compare the stem by
 sound, put the suffix back ("github'a" → "GitHub'a"). Words in
 `data/tr_words.txt` (Common Voice, CC0) are never replaced. On the 96 term
-sentences with a 100-term list: TinyASR 53 → 76 %, mihu 33 → 66 %, Bitig with
-the prompt 57 → 80 %; 5–6 of 390 ordinary sentences change. Other languages
+sentences with a 100-term list: TinyASR 53 → 77 %, mihu 33 → 65 %, Bitig with
+the prompt 57 → 81 %; 5–6 of 390 ordinary sentences change. Other languages
 use `apply_custom_words`. The AI edit gets the list too (`with_custom_words`).
 
 **Streaming dictation (Gemini Live) is push-to-talk**: the server's activity

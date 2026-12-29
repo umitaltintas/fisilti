@@ -253,8 +253,7 @@ in-progress row and survive navigation.
 - Commands: `accept_meeting_prompt`, `dismiss_meeting_prompt`,
   `respond_meeting_auto_end`, `get_meeting_detection_status`. Events:
   `meeting-prompt-update`, `meeting-detection-changed`.
-- Tray: "Open Fısıltı" opens the main window on the Meetings page via
-  a `navigate-section` event (listener in `App.tsx`).
+- Tray: "Open Fısıltı" opens the main window where it was left.
 
 ## Meeting Naming
 
@@ -390,8 +389,9 @@ in one Settings view, like a macOS Settings window.
 
 | Sidebar entry       | Page                                                |
 | ------------------- | --------------------------------------------------- |
+| Dictations          | `dictations/DictationsPage.tsx` (opens first)       |
 | Meetings            | `meeting/MeetingSettings.tsx` (`MeetingsPage`)      |
-| Dictation history   | `history/HistorySettings.tsx`                       |
+| Dictionary          | `dictionary/DictionaryPage.tsx`                     |
 | Settings (⌘/Ctrl+,) | `SettingsPage.tsx`: segmented General / Models / AI |
 
 `App.tsx` owns `AppSection` + `SettingsTab`; `navigate-section` events are
@@ -406,8 +406,8 @@ just finished opens by itself after finalize.
 **Rules to keep it from drifting back:**
 
 - **Few settings on screen.** Settings → General shows only Dictation
-  (shortcut, push-to-talk, microphone, feedback sound, paste method, custom
-  words), Meetings (`MeetingPreferences part="general"`) and App (language,
+  (shortcut, push-to-talk, microphone, feedback sound, paste method),
+  Meetings (`MeetingPreferences part="general"`) and App (language,
   appearance, autostart). Everything else keeps its default and is listed
   only in the **Developer** group at the bottom of General, visible with
   `debug_mode` (⌘/Ctrl+Shift+D). Do not add a row to the visible groups
@@ -416,11 +416,14 @@ just finished opens by itself after finalize.
   keys, the Gemini meeting options via `MeetingPreferences part="gemini"`,
   shown only when Gemini is in use) live on Models.
 - **One set of primitives.** `SettingsGroup` + `SettingContainer` /
-  `ToggleSwitch` / `Dropdown`; tabs are `ui/SegmentedControl.tsx`. No serif
-  type: tokens in `App.css` are macOS neutral greys with the purple only as
-  the accent.
-- **"History" means dictation history.** The meeting archive is the Meetings
-  page.
+  `ToggleSwitch` / `Dropdown`; tabs are `ui/SegmentedControl.tsx`, search is
+  `ui/SearchField.tsx`. No serif type: tokens in `App.css` are macOS neutral
+  greys with the purple only as the accent.
+- **One typeface.** `lib/typography.ts` is the first import of every window:
+  it loads `fonts.css` (Inter, bundled; macOS keeps San Francisco) and sets
+  `data-platform`. Use `var(--font-app)`, never a font list.
+- **Turkish copy says "sen"**, calls the action "yazıya dökmek", a meeting's
+  text "döküm" and a dictation "dikte". No "transkripsiyon", no "siz".
 
 The catalogue is curated: `CURATED_MODEL_IDS` in `managers/model.rs` (Whisper
 Large v3, Whisper Turbo, the Turkish models below, Gemini batch + Live, and the
@@ -636,6 +639,35 @@ which also answers for the running meeting from the live transcript so far
 (`MeetingManager::live_meeting_snapshot`), so a chat started live continues in
 the finished meeting's detail.
 
+## Recording Overlay, Dictations and Dictionary
+
+- **Overlay** (`overlay.rs`, `src/overlay/`): one pill for the whole
+  dictation. `show-overlay` carries an `OverlayUpdate` (state `recording` |
+  `transcribing` | `processing` | `done` | `error`), `overlay-text` the words
+  so far (`settled` / `pending`). The page measures itself and calls
+  `resize_recording_overlay`, because a transparent window still swallows
+  clicks; on Linux the window keeps its size and only the clickable area
+  changes. Buttons: `skip_ai_edit` (the cancel key does the same while the AI
+  edit runs), `undo_last_dictation` (only when the text went in as one paste,
+  not into a terminal, without auto-submit, and the same app still has the
+  focus), `retry_last_insert`. A text that cannot be inserted is left on the
+  clipboard.
+- **Words while speaking**: Gemini Live sends its own; for every other model a
+  second TinyASR instance listens along (`live_preview.rs`), only for Turkish
+  and only when TinyASR is downloaded. It is display only and is unloaded
+  2 minutes after the last dictation.
+- **Dictations** store the target app (`focused_app.rs`), speech length and
+  time to insertion. Search runs in Rust (`HistoryEntry::matches`) because
+  SQLite does not fold "İ/ı".
+- **Dictionary**: `custom_words` (terms, may have spaces) and
+  `word_replacements` (exact phrase → text, `audio_toolkit/replacements.rs`,
+  applied last to every dictation). The developer pack is
+  `src/lib/developerTerms.ts`. The page and "Add to dictionary" on a
+  dictation share `hooks/useDictionary.ts`.
+- **TinyASR gets the terms while decoding** (`set_context_phrases`, score
+  1.3): terms 53 → 79 %, with the corrector 86 %; ordinary sentences do not
+  get worse (WER 7.84 → 7.62). A higher score hurts them (2.5: 8.16).
+
 ## Desktop Mascot
 
 Opt-in (`show_mascot`, toggle in the Developer group of Settings → General): a draggable character in
@@ -678,6 +710,9 @@ This reveals the "Developer" group at the bottom of Settings → General
   - `APP_ID` (the GTK program name) must equal the identifier and the name of
     `linux/com.umitaltintas.fisilti.desktop`; KDE takes icons from that file.
     The visible launcher is generated from `linux/launcher.desktop.hbs`.
+  - WebKitGTK runs with `WEBKIT_DMABUF_RENDERER_FORCE_SHM` (`main.rs`), not
+    `WEBKIT_DISABLE_DMABUF_RENDERER`: with the latter, transparent windows
+    show only the part that just changed.
   - Test without touching your session in a nested KWin with its own `HOME`
     and `XDG_RUNTIME_DIR`:
     `dbus-run-session -- kwin_wayland --virtual --exit-with-session script.sh`.

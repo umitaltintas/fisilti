@@ -5,7 +5,7 @@ import type { ModelInfo } from "@/bindings";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { SettingContainer } from "@/components/ui/SettingContainer";
 import { SettingsGroup } from "@/components/ui/SettingsGroup";
-import { LANGUAGES } from "@/lib/constants/languages";
+import { localizedLanguages } from "@/lib/constants/languages";
 import { isCloudModel } from "@/lib/utils/model";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -31,7 +31,7 @@ export const MeetingModelPanel: React.FC<MeetingModelPanelProps> = ({
   models,
   dictationModel,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const selected = useSettingsStore(
     (s) => s.settings?.meeting_selected_model ?? "",
   );
@@ -47,18 +47,9 @@ export const MeetingModelPanel: React.FC<MeetingModelPanelProps> = ({
     (s) => s.isUpdating["meeting_language"] === true,
   );
 
-  // Whisper-style language list; names stay in English like the dictation
-  // language picker, only "auto" is translated.
   const languageOptions = useMemo(
-    () =>
-      LANGUAGES.map((lang) => ({
-        value: lang.value,
-        label:
-          lang.value === "auto"
-            ? t("settings.general.language.auto")
-            : lang.label,
-      })),
-    [t],
+    () => localizedLanguages(i18n.language, t),
+    [i18n.language, t],
   );
 
   const options = useMemo(() => {

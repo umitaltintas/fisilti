@@ -354,6 +354,12 @@ fn window_process_stem(hwnd: windows::Win32::Foundation::HWND) -> Option<String>
     exe_stem(&path).map(|s| s.to_lowercase())
 }
 
+/// Executable stem of the app in the foreground, lowercased.
+pub fn foreground_exe_stem() -> Option<String> {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    window_process_stem(unsafe { GetForegroundWindow() })
+}
+
 /// Titles of visible top-level windows owned by a process whose executable
 /// stem (lowercased) is in `exe_stems`; the foreground window comes first.
 /// Used by meeting naming to read a meeting app's window / browser tab title.

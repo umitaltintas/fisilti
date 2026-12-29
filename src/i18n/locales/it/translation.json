@@ -457,14 +457,6 @@
           "hour1": "Dopo 1 ora",
           "sec15": "Dopo 15 secondi (Debug)"
         }
-      },
-      "customWords": {
-        "title": "Parole personalizzate",
-        "description": "Aggiungi parole che vengono spesso fraintese o scritte in modo errato durante la trascrizione. Il sistema correggerà automaticamente le parole dal suono simile in modo che corrispondano al tuo elenco.",
-        "placeholder": "Aggiungi una parola",
-        "add": "Aggiungi",
-        "remove": "Rimuovi {{word}}",
-        "duplicate": "\"{{word}}\" esiste già"
       }
     },
     "postProcessing": {
@@ -546,14 +538,11 @@
       "description": "Lascia che un modello IA corregga, riformatti o traduca ogni trascrizione prima che venga incollata."
     },
     "history": {
-      "title": "Cronologia dettature",
       "openFolder": "Apri la cartella delle registrazioni",
       "loading": "Caricamento cronologia...",
-      "empty": "Non ci sono ancora trascrizioni. Comincia a registrare per costruire la tua cronologia!",
       "copyToClipboard": "Copia la trascrizione negli appunti",
       "save": "Salva la trascrizione",
       "unsave": "Rimuovi dai salvataggi",
-      "delete": "Elimina elemento",
       "deleteError": "Errore nell'eliminazione dell'elemento. Riprova.",
       "retranscribe": "Ri-trascrivere",
       "retranscribeError": "Impossibile ri-trascrivere. Riprova.",

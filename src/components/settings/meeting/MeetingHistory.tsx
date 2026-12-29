@@ -2,10 +2,11 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { toast } from "sonner";
-import { AudioLines, Loader2, Search, Sparkles, Trash2, X } from "lucide-react";
+import { AudioLines, Loader2, Sparkles, Trash2 } from "lucide-react";
 
 import { Button } from "../../ui/Button";
 import { IconButton } from "../../ui/IconButton";
+import { SearchField } from "../../ui/SearchField";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import {
   InlineError,
@@ -15,75 +16,13 @@ import {
 } from "./shared";
 import type { MeetingListItem } from "@/lib/meeting";
 import { isLiveMeeting, useMeetingStore } from "@/stores/meetingStore";
+import { groupByDay } from "@/lib/dayGroups";
 import { errorMessage } from "@/lib/utils/errors";
 
 interface MeetingHistoryProps {
   onOpen: (id: number) => void;
   /** Called after a meeting was deleted (e.g. to close its detail view). */
   onDeleted?: (id: number) => void;
-}
-
-interface DayGroup {
-  key: string;
-  label: string;
-  items: MeetingListItem[];
-}
-
-function dayKey(epochMs: number): string {
-  const d = new Date(epochMs);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-}
-
-function dayLabel(
-  epochMs: number,
-  locale: string,
-  t: (key: string) => string,
-): string {
-  const date = new Date(epochMs);
-  if (isNaN(date.getTime())) return "";
-  const now = new Date();
-  const startOfDay = (d: Date) =>
-    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const diffDays = Math.round(
-    (startOfDay(now) - startOfDay(date)) / 86_400_000,
-  );
-  if (diffDays === 0) return t("meeting.today");
-  if (diffDays === 1) return t("meeting.yesterday");
-  try {
-    return new Intl.DateTimeFormat(locale, {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      ...(date.getFullYear() !== now.getFullYear()
-        ? { year: "numeric" as const }
-        : {}),
-    }).format(date);
-  } catch {
-    return date.toDateString();
-  }
-}
-
-// Chunk the (newest-first) list into consecutive same-day groups.
-function groupByDay(
-  meetings: MeetingListItem[],
-  locale: string,
-  t: (key: string) => string,
-): DayGroup[] {
-  const groups: DayGroup[] = [];
-  for (const m of meetings) {
-    const key = dayKey(m.started_at);
-    const last = groups[groups.length - 1];
-    if (last && last.key === key) {
-      last.items.push(m);
-    } else {
-      groups.push({
-        key,
-        label: dayLabel(m.started_at, locale, t),
-        items: [m],
-      });
-    }
-  }
-  return groups;
 }
 
 const EmptyCard: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -120,7 +59,7 @@ export const MeetingHistory: React.FC<MeetingHistoryProps> = ({
     })),
   );
   const { confirm, dialog } = useConfirm();
-  const groups = groupByDay(meetings, i18n.language, t);
+  const groups = groupByDay(meetings, (m) => m.started_at, i18n.language, t);
 
   const handleDelete = async (meeting: MeetingListItem) => {
     const ok = await confirm({
@@ -220,32 +159,12 @@ export const MeetingHistory: React.FC<MeetingHistoryProps> = ({
       {(meetings.length > 0 ||
         query.length > 0 ||
         meetingsState !== "ready") && (
-        <div className="relative">
-          <Search
-            width={15}
-            height={15}
-            className="absolute start-3 top-1/2 -translate-y-1/2 text-faint pointer-events-none"
-            aria-hidden
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("meeting.searchPlaceholder")}
-            aria-label={t("meeting.search")}
-            className="w-full rounded-lg border-0 bg-chip py-1.5 ps-9 pe-8 text-[13px] text-text placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-logo-primary/40 [&::-webkit-search-cancel-button]:hidden"
-          />
-          {query.length > 0 && (
-            <IconButton
-              onClick={() => setQuery("")}
-              label={t("common.clear")}
-              size="sm"
-              className="absolute end-2 top-1/2 -translate-y-1/2"
-            >
-              <X width={14} height={14} />
-            </IconButton>
-          )}
-        </div>
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder={t("meeting.searchPlaceholder")}
+          label={t("meeting.search")}
+        />
       )}
 
       {content}

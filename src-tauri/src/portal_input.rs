@@ -37,6 +37,7 @@ const XK_INSERT: i32 = 0xff63;
 const XK_RETURN: i32 = 0xff0d;
 const XK_SUPER_L: i32 = 0xffeb;
 const XK_V: i32 = 0x0076;
+const XK_Z: i32 = 0x007a;
 
 /// How long a caller waits for the chord, including a first-run permission
 /// dialog the user has to answer.
@@ -74,6 +75,11 @@ pub fn send_paste(app: &AppHandle, method: &PasteMethod) -> Result<(), String> {
         app,
         chord(method).ok_or("No key chord for this paste method")?,
     )
+}
+
+/// Press Ctrl+Z in the focused window; blocks like [`send_paste`].
+pub fn send_undo(app: &AppHandle) -> Result<(), String> {
+    send_keys(app, vec![XK_CONTROL_L, XK_Z])
 }
 
 fn submit_chord(key: AutoSubmitKey) -> Vec<i32> {

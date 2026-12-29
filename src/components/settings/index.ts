@@ -1,7 +1,6 @@
 // Page components
 export { SettingsPage } from "./SettingsPage";
 export { GeneralSettings } from "./general/GeneralSettings";
-export { HistorySettings } from "./history/HistorySettings";
 export { PostProcessingSettings } from "./post-processing/PostProcessingSettings";
 export { ModelsSettings } from "./models/ModelsSettings";
 export { MeetingsPage } from "./meeting/MeetingSettings";
@@ -18,7 +17,6 @@ export { GlobalShortcutInput } from "./GlobalShortcutInput";
 export { NativeKeysShortcutInput } from "./NativeKeysShortcutInput";
 export { ShortcutInput } from "./ShortcutInput";
 export { TranslateToEnglish } from "./TranslateToEnglish";
-export { CustomWords } from "./CustomWords";
 export { PostProcessingToggle } from "./PostProcessingToggle";
 export {
   PostProcessingSettingsApi,

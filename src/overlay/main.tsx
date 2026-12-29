@@ -1,5 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "../lib/typography";
 import RecordingOverlay from "./RecordingOverlay";
 import "@/i18n";
 

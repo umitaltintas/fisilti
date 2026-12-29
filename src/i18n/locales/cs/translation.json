@@ -457,14 +457,6 @@
           "hour1": "Po 1 hodině",
           "sec15": "Po 15 sekundách (Debug)"
         }
-      },
-      "customWords": {
-        "title": "Vlastní slova",
-        "description": "Přidejte slova, která jsou při přepisu často špatně rozpoznána nebo napsána. Systém automaticky opraví podobně znějící slova podle vašeho seznamu.",
-        "placeholder": "Přidat slovo",
-        "add": "Přidat",
-        "remove": "Odebrat {{word}}",
-        "duplicate": "\"{{word}}\" již existuje"
       }
     },
     "postProcessing": {
@@ -546,14 +538,11 @@
       "description": "Nechte model AI upravit, přeformátovat nebo přeložit každý přepis, než se vloží."
     },
     "history": {
-      "title": "Historie diktování",
       "openFolder": "Otevřít složku nahrávek",
       "loading": "Načítám historii...",
-      "empty": "Zatím žádné přepisy. Začněte nahrávat a vytvořte si historii!",
       "copyToClipboard": "Kopírovat přepis do schránky",
       "save": "Uložit přepis",
       "unsave": "Odebrat z uložených",
-      "delete": "Smazat záznam",
       "deleteError": "Nepodařilo se smazat záznam. Zkuste to prosím znovu.",
       "retranscribe": "Přepsat znovu",
       "retranscribeError": "Opětovný přepis se nezdařil. Zkuste to prosím znovu.",

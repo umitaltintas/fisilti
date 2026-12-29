@@ -1,23 +1,25 @@
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::apple_intelligence;
 use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
-use crate::audio_toolkit::is_microphone_access_denied;
+use crate::audio_toolkit::{apply_replacements, is_microphone_access_denied};
+use crate::focused_app::{self, FocusedApp};
 use crate::managers::audio::AudioRecordingManager;
-use crate::managers::history::HistoryManager;
+use crate::managers::history::{HistoryManager, NewDictation};
 use crate::managers::transcription::TranscriptionManager;
 use crate::settings::{get_settings, AppSettings, APPLE_INTELLIGENCE_PROVIDER_ID};
 use crate::shortcut;
 use crate::tray::{change_tray_icon, TrayIconState};
 use crate::utils::{
-    self, emit_dictation_error, show_processing_overlay, show_recording_overlay,
-    show_transcribing_overlay, DictationStage,
+    self, emit_dictation_error, show_overlay_result, show_processing_overlay,
+    show_recording_overlay, show_transcribing_overlay, DictationStage, OverlayUpdate,
 };
 use crate::TranscriptionCoordinator;
 use log::{debug, error, info, warn};
 use once_cell::sync::Lazy;
 use std::collections::HashMap;
-use std::sync::Arc;
-use std::time::Instant;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use tauri::Manager;
 use tauri::{AppHandle, Emitter};
 
@@ -397,8 +399,12 @@ pub(crate) async fn process_transcription_output(
                 }
             }
         }
-    } else if final_text != transcription {
-        post_processed_text = Some(final_text.clone());
+    }
+
+    let replaced = apply_replacements(&final_text, &settings.word_replacements);
+    if replaced != final_text {
+        post_processed_text = Some(replaced.clone());
+        final_text = replaced;
     }
 
     ProcessedTranscription {
@@ -441,6 +447,10 @@ fn transcription_error_stage(err: &anyhow::Error) -> DictationStage {
     }
 }
 
+fn audio_ms(samples: usize) -> i64 {
+    samples as i64 * 1000 / i64::from(crate::audio_toolkit::constants::WHISPER_SAMPLE_RATE)
+}
+
 /// Where the time between releasing the key and seeing the text went. Logged
 /// once per dictation, so a slow one can be explained afterwards.
 #[derive(Clone, Copy)]
@@ -473,24 +483,185 @@ impl DictationTiming {
         self.processed = Instant::now();
     }
 
-    fn inserted(&self, samples: usize) {
+    /// Logs the times and returns the total in milliseconds.
+    fn inserted(&self, samples: usize) -> i64 {
+        let total = self.released.elapsed().as_millis();
         info!(
             "Dictation timing: {:.1} s of speech, text inserted {} ms after release \
              (stop {}, transcribe {}, AI edit {}, insert {})",
-            samples as f32 / crate::audio_toolkit::constants::WHISPER_SAMPLE_RATE as f32,
-            self.released.elapsed().as_millis(),
+            audio_ms(samples) as f32 / 1000.0,
+            total,
             (self.stopped - self.released).as_millis(),
             (self.transcribed - self.stopped).as_millis(),
             (self.processed - self.transcribed).as_millis(),
             self.processed.elapsed().as_millis(),
         );
+        total as i64
     }
 }
 
-/// Return the UI to idle after a dictation ends, however it ended.
+/// Return the UI to idle after a dictation that has nothing to report.
 fn reset_dictation_ui(app: &AppHandle) {
     utils::hide_recording_overlay(app);
     change_tray_icon(app, TrayIconState::Idle);
+}
+
+/// How long the overlay stays to say that the text is in; longer when the AI
+/// edit changed it, since that is worth a look.
+const DONE_VISIBLE: Duration = Duration::from_millis(1400);
+const CORRECTED_VISIBLE: Duration = Duration::from_millis(2600);
+const ERROR_VISIBLE: Duration = Duration::from_secs(6);
+const NO_SPEECH_VISIBLE: Duration = Duration::from_millis(1800);
+
+/// Tell the user a dictation failed: a toast in the main window, and the
+/// overlay, which is what they are looking at.
+fn fail_dictation(
+    app: &AppHandle,
+    stage: DictationStage,
+    message: impl Into<String>,
+    on_clipboard: bool,
+) {
+    emit_dictation_error(app, stage, message);
+    change_tray_icon(app, TrayIconState::Idle);
+    let visible = if stage == DictationStage::NoSpeech {
+        NO_SPEECH_VISIBLE
+    } else {
+        ERROR_VISIBLE
+    };
+    show_overlay_result(
+        app,
+        OverlayUpdate {
+            state: "error",
+            stage: Some(stage.as_str()),
+            on_clipboard,
+            ..Default::default()
+        },
+        visible,
+    );
+}
+
+/// The last dictation, for "undo" and "try again" on the overlay.
+struct LastInsert {
+    text: String,
+    app: Option<FocusedApp>,
+    can_undo: bool,
+}
+
+static LAST_INSERT: Mutex<Option<LastInsert>> = Mutex::new(None);
+
+/// Insert `text` into the focused app and show on the overlay how it went.
+/// Blocks; `on_inserted` runs as soon as the text is in.
+fn insert_text(
+    app: &AppHandle,
+    text: String,
+    target: Option<FocusedApp>,
+    corrected: bool,
+    on_inserted: impl Fn(),
+) {
+    let started = Instant::now();
+    let settings = get_settings(app);
+    let done = {
+        let (app, text, target) = (app.clone(), text.clone(), target.clone());
+        move |one_paste: bool| {
+            on_inserted();
+            // With auto-submit the message is already sent.
+            let can_undo = one_paste
+                && !settings.auto_submit
+                && target.as_ref().is_some_and(|t| !t.is_terminal());
+            *LAST_INSERT.lock().unwrap_or_else(|e| e.into_inner()) = Some(LastInsert {
+                text: text.clone(),
+                app: target.clone(),
+                can_undo,
+            });
+            change_tray_icon(&app, TrayIconState::Idle);
+            show_overlay_result(
+                &app,
+                OverlayUpdate {
+                    state: "done",
+                    app: target.as_ref().map(|t| t.name.clone()),
+                    corrected,
+                    can_undo,
+                    ..Default::default()
+                },
+                if corrected {
+                    CORRECTED_VISIBLE
+                } else {
+                    DONE_VISIBLE
+                },
+            );
+        }
+    };
+    let reported = Arc::new(AtomicBool::new(false));
+    let result = {
+        let reported = reported.clone();
+        utils::paste(text.clone(), app.clone(), move |one_paste| {
+            reported.store(true, Ordering::SeqCst);
+            done(one_paste);
+        })
+    };
+    match result {
+        Ok(()) => {
+            debug!("Text pasted successfully in {:?}", started.elapsed());
+            // Paste methods that insert nothing themselves.
+            if !reported.load(Ordering::SeqCst) {
+                reset_dictation_ui(app);
+            }
+        }
+        Err(e) => {
+            error!("Failed to paste transcription: {}", e);
+            let on_clipboard = crate::clipboard::keep_on_clipboard(app, &text);
+            *LAST_INSERT.lock().unwrap_or_else(|e| e.into_inner()) = Some(LastInsert {
+                text,
+                app: target,
+                can_undo: false,
+            });
+            fail_dictation(
+                app,
+                DictationStage::Paste,
+                format!("The text could not be inserted: {e}"),
+                on_clipboard,
+            );
+        }
+    }
+}
+
+/// Take back the last inserted text, if the same app still has the focus.
+pub fn undo_last_dictation(app: &AppHandle) -> Result<(), String> {
+    let last = LAST_INSERT
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take()
+        .filter(|last| last.can_undo)
+        .ok_or("Nothing to undo")?;
+    let focused = focused_app::current().map(|a| a.id);
+    if focused != last.app.map(|a| a.id) {
+        return Err("Another app has the focus now".into());
+    }
+    utils::hide_recording_overlay(app);
+    crate::clipboard::send_undo(app)
+}
+
+/// Insert the last text again.
+pub fn retry_last_insert(app: &AppHandle) {
+    let last = LAST_INSERT.lock().unwrap_or_else(|e| e.into_inner()).take();
+    if let Some(last) = last {
+        insert_text(app, last.text, focused_app::current(), false, || {});
+    }
+}
+
+/// Set while the overlay offers to skip the AI edit.
+static AI_EDITING: AtomicBool = AtomicBool::new(false);
+static SKIP_AI_EDIT: Lazy<tokio::sync::Notify> = Lazy::new(tokio::sync::Notify::new);
+
+/// Use the text as it was heard instead of waiting for the AI edit. Returns
+/// whether one was running.
+pub fn skip_ai_edit() -> bool {
+    let running = AI_EDITING.load(Ordering::SeqCst);
+    if running {
+        info!("AI edit skipped by the user");
+        SKIP_AI_EDIT.notify_waiters();
+    }
+    running
 }
 
 /// Whether a meeting is recording or being saved. Dictation is off for that
@@ -531,6 +702,9 @@ impl ShortcutAction for TranscribeAction {
         // to exist before the first frame is captured. Returns false for every
         // other model, leaving the buffered path untouched.
         let streaming = crate::dictation_live::begin_if_selected(app);
+        if !streaming {
+            crate::live_preview::begin(app);
+        }
 
         let binding_id = binding_id.to_string();
         change_tray_icon(app, TrayIconState::Recording);
@@ -572,11 +746,9 @@ impl ShortcutAction for TranscribeAction {
             }
             Err(err) => {
                 debug!("Failed to start recording: {}", err);
-                // The streaming session would otherwise stay attached and
-                // pick up the NEXT dictation's audio.
-                if streaming {
-                    crate::dictation_live::abort_active(app);
-                }
+                // The streaming session or the preview would otherwise stay
+                // attached and pick up the NEXT dictation's audio.
+                crate::dictation_live::abort_active(app);
                 // Starting failed (for example due to blocked microphone permissions).
                 // Revert UI state so we don't stay stuck in the recording overlay.
                 reset_dictation_ui(app);
@@ -680,18 +852,23 @@ impl ShortcutAction for TranscribeAction {
                 debug!("Recording produced no audio samples; skipping persistence");
                 // The streaming session has nothing to wait for either.
                 crate::dictation_live::abort_active(&ah);
-                if !diagnostics.device_failed {
-                    emit_dictation_error(
+                if diagnostics.device_failed {
+                    reset_dictation_ui(&ah);
+                } else {
+                    fail_dictation(
                         &ah,
                         DictationStage::NoSpeech,
                         "No speech was detected in the recording.",
+                        false,
                     );
                 }
-                reset_dictation_ui(&ah);
                 return;
             }
 
             timing.stopped();
+
+            // Which app the text is for; asked now, while the model works.
+            let target = tauri::async_runtime::spawn_blocking(focused_app::current);
 
             // Save WAV concurrently with transcription
             let sample_count = samples.len();
@@ -759,73 +936,89 @@ impl ShortcutAction for TranscribeAction {
                     if post_process {
                         show_processing_overlay(&ah);
                     }
-                    let processed =
-                        process_transcription_output(&ah, &transcription, post_process).await;
+                    let processed = if post_process {
+                        // The cancel key means "skip" for as long as this runs.
+                        AI_EDITING.store(true, Ordering::SeqCst);
+                        shortcut::register_cancel_shortcut(&ah);
+                        let processed = tokio::select! {
+                            done = process_transcription_output(&ah, &transcription, true) => done,
+                            _ = SKIP_AI_EDIT.notified() => {
+                                process_transcription_output(&ah, &transcription, false).await
+                            }
+                        };
+                        shortcut::unregister_cancel_shortcut(&ah);
+                        AI_EDITING.store(false, Ordering::SeqCst);
+                        processed
+                    } else {
+                        process_transcription_output(&ah, &transcription, false).await
+                    };
                     timing.processed();
+                    let corrected =
+                        post_process && processed.final_text.trim() != transcription.trim();
+                    let target = target.await.ok().flatten();
 
                     // Save to history if WAV was saved
+                    let mut history_id = None;
                     if wav_saved {
-                        if let Err(err) = hm.save_entry(
+                        match hm.save_entry(NewDictation {
                             file_name,
-                            transcription,
-                            post_process,
-                            processed.post_processed_text.clone(),
-                            processed.post_process_prompt.clone(),
-                        ) {
-                            error!("Failed to save history entry: {}", err);
+                            transcription_text: transcription,
+                            post_process_requested: post_process,
+                            post_processed_text: processed.post_processed_text.clone(),
+                            post_process_prompt: processed.post_process_prompt.clone(),
+                            app_name: target.as_ref().map(|t| t.name.clone()),
+                            audio_ms: Some(audio_ms(sample_count)),
+                        }) {
+                            Ok(entry) => history_id = Some(entry.id),
+                            Err(err) => error!("Failed to save history entry: {}", err),
                         }
                     }
 
                     if processed.final_text.trim().is_empty() {
-                        emit_dictation_error(
+                        fail_dictation(
                             &ah,
                             DictationStage::NoSpeech,
                             "No speech was recognized in the recording.",
+                            false,
                         );
-                        reset_dictation_ui(&ah);
                     } else {
-                        let paste_time = Instant::now();
-                        let final_text = processed.final_text;
                         let ah_paste = ah.clone();
-                        let paste_result = tauri::async_runtime::spawn_blocking(move || {
-                            let ah_done = ah_paste.clone();
-                            // The user is done once the text is in; giving the
-                            // clipboard back takes a little longer.
-                            utils::paste(final_text, ah_paste, move || {
-                                timing.inserted(sample_count);
-                                reset_dictation_ui(&ah_done);
-                            })
+                        let inserted = tauri::async_runtime::spawn_blocking(move || {
+                            let waited = Mutex::new(None);
+                            insert_text(&ah_paste, processed.final_text, target, corrected, || {
+                                *waited.lock().unwrap() = Some(timing.inserted(sample_count))
+                            });
+                            let waited = *waited.lock().unwrap();
+                            if let (Some(id), Some(waited)) = (history_id, waited) {
+                                if let Err(e) = hm.set_insert_time(id, waited) {
+                                    warn!("Could not note the time of a dictation: {e}");
+                                }
+                            }
                         })
-                        .await
-                        .unwrap_or_else(|e| Err(format!("Paste task panicked: {}", e)));
-                        match paste_result {
-                            Ok(()) => {
-                                debug!("Text pasted successfully in {:?}", paste_time.elapsed())
-                            }
-                            Err(e) => {
-                                error!("Failed to paste transcription: {}", e);
-                                emit_dictation_error(
-                                    &ah,
-                                    DictationStage::Paste,
-                                    format!("The text could not be inserted: {e}"),
-                                );
-                            }
+                        .await;
+                        if let Err(e) = inserted {
+                            error!("Paste task panicked: {e}");
+                            reset_dictation_ui(&ah);
                         }
-                        reset_dictation_ui(&ah);
                     }
                 }
                 Err(err) => {
                     error!("Dictation transcription failed: {:#}", err);
-                    emit_dictation_error(&ah, transcription_error_stage(&err), err.to_string());
+                    fail_dictation(&ah, transcription_error_stage(&err), err.to_string(), false);
                     // Save entry with empty text so user can retry
                     if wav_saved {
-                        if let Err(save_err) =
-                            hm.save_entry(file_name, String::new(), post_process, None, None)
-                        {
+                        if let Err(save_err) = hm.save_entry(NewDictation {
+                            file_name,
+                            transcription_text: String::new(),
+                            post_process_requested: post_process,
+                            post_processed_text: None,
+                            post_process_prompt: None,
+                            app_name: None,
+                            audio_ms: Some(audio_ms(sample_count)),
+                        }) {
                             error!("Failed to save failed history entry: {}", save_err);
                         }
                     }
-                    reset_dictation_ui(&ah);
                 }
             }
         });
@@ -841,7 +1034,9 @@ struct CancelAction;
 
 impl ShortcutAction for CancelAction {
     fn start(&self, app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
-        utils::cancel_current_operation(app);
+        if !skip_ai_edit() {
+            utils::cancel_current_operation(app);
+        }
     }
 
     fn stop(&self, _app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {

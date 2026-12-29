@@ -9,6 +9,7 @@ pub mod cli;
 mod clipboard;
 mod commands;
 mod dictation_live;
+mod focused_app;
 mod gemini_live;
 mod gemini_transcribe;
 mod helpers;
@@ -17,6 +18,7 @@ mod input;
 mod kwin;
 #[cfg(target_os = "linux")]
 mod layer_shell;
+mod live_preview;
 mod llm_client;
 mod managers;
 mod mascot;
@@ -306,7 +308,6 @@ fn initialize_core_logic(app_handle: &AppHandle) -> bool {
             }
             "open" => {
                 show_main_window(app);
-                let _ = app.emit("navigate-section", "meetings");
             }
             "toggle_dictation" => {
                 // Same path the global shortcut and the CLI take, so a tray
@@ -494,6 +495,11 @@ fn specta_builder() -> Builder<tauri::Wry> {
             shortcut::delete_post_process_prompt,
             shortcut::set_post_process_selected_prompt,
             shortcut::update_custom_words,
+            shortcut::update_word_replacements,
+            commands::dictation::resize_recording_overlay,
+            commands::dictation::skip_ai_edit,
+            commands::dictation::undo_last_dictation,
+            commands::dictation::retry_last_insert,
             shortcut::suspend_binding,
             shortcut::resume_binding,
             shortcut::change_mute_while_recording_setting,

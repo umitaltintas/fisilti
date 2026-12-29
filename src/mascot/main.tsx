@@ -1,5 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "../lib/typography";
 import Mascot from "./Mascot";
 import "./Mascot.css";
 import "@/i18n";

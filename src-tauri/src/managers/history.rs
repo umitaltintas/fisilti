@@ -74,6 +74,10 @@ pub(crate) static MIGRATIONS: &[M] = &[
     // at display time from these counts. APPENDED; never reorder/edit earlier
     // ones.
     M::up("ALTER TABLE meetings ADD COLUMN usage_json TEXT;"),
+    // Where a dictation went, how long it was and how long the user waited.
+    M::up("ALTER TABLE transcription_history ADD COLUMN app_name TEXT;"),
+    M::up("ALTER TABLE transcription_history ADD COLUMN audio_ms INTEGER;"),
+    M::up("ALTER TABLE transcription_history ADD COLUMN insert_ms INTEGER;"),
 ];
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
@@ -106,6 +110,54 @@ pub struct HistoryEntry {
     pub post_processed_text: Option<String>,
     pub post_process_prompt: Option<String>,
     pub post_process_requested: bool,
+    /// The app the text went into, when the desktop tells.
+    pub app_name: Option<String>,
+    /// Length of the speech.
+    pub audio_ms: Option<i64>,
+    /// From releasing the key to the text being in the app.
+    pub insert_ms: Option<i64>,
+}
+
+/// What [`HistoryManager::save_entry`] stores about a new dictation.
+pub struct NewDictation {
+    /// The WAV file, already in the recordings directory.
+    pub file_name: String,
+    pub transcription_text: String,
+    pub post_process_requested: bool,
+    pub post_processed_text: Option<String>,
+    pub post_process_prompt: Option<String>,
+    pub app_name: Option<String>,
+    pub audio_ms: Option<i64>,
+}
+
+impl HistoryEntry {
+    /// `query` is already folded.
+    fn matches(&self, query: &str) -> bool {
+        [
+            Some(&self.transcription_text),
+            self.post_processed_text.as_ref(),
+            self.app_name.as_ref(),
+        ]
+        .into_iter()
+        .flatten()
+        .any(|text| fold(text).contains(query))
+    }
+}
+
+/// Lowercase for searching. All four Turkish i's become one letter, so
+/// "istanbul" and "ISTANBUL" both find "İstanbul".
+fn fold(text: &str) -> String {
+    text.trim()
+        .chars()
+        .map(|c| {
+            if matches!(c, 'I' | 'İ' | 'ı') {
+                'i'
+            } else {
+                c
+            }
+        })
+        .flat_map(char::to_lowercase)
+        .collect()
 }
 
 pub struct HistoryManager {
@@ -267,6 +319,9 @@ impl HistoryManager {
             post_processed_text: row.get("post_processed_text")?,
             post_process_prompt: row.get("post_process_prompt")?,
             post_process_requested: row.get("post_process_requested")?,
+            app_name: row.get("app_name")?,
+            audio_ms: row.get("audio_ms")?,
+            insert_ms: row.get("insert_ms")?,
         })
     }
 
@@ -274,16 +329,8 @@ impl HistoryManager {
         &self.recordings_dir
     }
 
-    /// Save a new history entry to the database.
-    /// The WAV file should already have been written to the recordings directory.
-    pub fn save_entry(
-        &self,
-        file_name: String,
-        transcription_text: String,
-        post_process_requested: bool,
-        post_processed_text: Option<String>,
-        post_process_prompt: Option<String>,
-    ) -> Result<HistoryEntry> {
+    /// Save a new dictation.
+    pub fn save_entry(&self, new: NewDictation) -> Result<HistoryEntry> {
         let timestamp = Utc::now().timestamp();
         let title = self.format_timestamp_title(timestamp);
 
@@ -297,30 +344,37 @@ impl HistoryManager {
                 transcription_text,
                 post_processed_text,
                 post_process_prompt,
-                post_process_requested
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                post_process_requested,
+                app_name,
+                audio_ms
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![
-                &file_name,
+                &new.file_name,
                 timestamp,
                 false,
                 &title,
-                &transcription_text,
-                &post_processed_text,
-                &post_process_prompt,
-                post_process_requested,
+                &new.transcription_text,
+                &new.post_processed_text,
+                &new.post_process_prompt,
+                new.post_process_requested,
+                &new.app_name,
+                new.audio_ms,
             ],
         )?;
 
         let entry = HistoryEntry {
             id: conn.last_insert_rowid(),
-            file_name,
+            file_name: new.file_name,
             timestamp,
             saved: false,
             title,
-            transcription_text,
-            post_processed_text,
-            post_process_prompt,
-            post_process_requested,
+            transcription_text: new.transcription_text,
+            post_processed_text: new.post_processed_text,
+            post_process_prompt: new.post_process_prompt,
+            post_process_requested: new.post_process_requested,
+            app_name: new.app_name,
+            audio_ms: new.audio_ms,
+            insert_ms: None,
         };
 
         debug!("Saved history entry with id {}", entry.id);
@@ -368,7 +422,7 @@ impl HistoryManager {
 
         let entry = conn
             .query_row(
-                "SELECT id, file_name, timestamp, saved, title, transcription_text, post_processed_text, post_process_prompt, post_process_requested
+                "SELECT id, file_name, timestamp, saved, title, transcription_text, post_processed_text, post_process_prompt, post_process_requested, app_name, audio_ms, insert_ms
                  FROM transcription_history WHERE id = ?1",
                 params![id],
                 Self::map_history_entry,
@@ -385,6 +439,25 @@ impl HistoryManager {
         }
 
         Ok(entry)
+    }
+
+    /// Note how long the user waited for the text of dictation `id`.
+    pub fn set_insert_time(&self, id: i64, insert_ms: i64) -> Result<()> {
+        let conn = self.get_connection()?;
+        conn.execute(
+            "UPDATE transcription_history SET insert_ms = ?1 WHERE id = ?2",
+            params![insert_ms, id],
+        )?;
+        let entry = conn.query_row(
+            "SELECT id, file_name, timestamp, saved, title, transcription_text, post_processed_text, post_process_prompt, post_process_requested, app_name, audio_ms, insert_ms
+             FROM transcription_history WHERE id = ?1",
+            params![id],
+            Self::map_history_entry,
+        )?;
+        if let Err(e) = (HistoryUpdatePayload::Updated { entry }).emit(&self.app_handle) {
+            error!("Failed to emit history-updated event: {}", e);
+        }
+        Ok(())
     }
 
     pub fn cleanup_old_entries(&self) -> Result<()> {
@@ -511,15 +584,45 @@ impl HistoryManager {
         &self,
         cursor: Option<i64>,
         limit: Option<usize>,
+        query: Option<&str>,
     ) -> Result<PaginatedHistory> {
         let conn = self.get_connection()?;
         let limit = limit.map(|l| l.min(100));
+
+        // SQLite only folds ASCII case, which misses "İstanbul" and "ışık".
+        // The history is small enough to filter here.
+        let query = query.map(fold).filter(|q| !q.is_empty());
+        if let Some(query) = query {
+            let mut stmt = conn.prepare(
+                "SELECT id, file_name, timestamp, saved, title, transcription_text, post_processed_text, post_process_prompt, post_process_requested, app_name, audio_ms, insert_ms
+                 FROM transcription_history
+                 WHERE id < ?1
+                 ORDER BY id DESC",
+            )?;
+            let mut entries = Vec::new();
+            for entry in
+                stmt.query_map(params![cursor.unwrap_or(i64::MAX)], Self::map_history_entry)?
+            {
+                let entry = entry?;
+                if entry.matches(&query) {
+                    entries.push(entry);
+                }
+                if limit.is_some_and(|lim| entries.len() > lim) {
+                    break;
+                }
+            }
+            let has_more = limit.is_some_and(|lim| entries.len() > lim);
+            if has_more {
+                entries.pop();
+            }
+            return Ok(PaginatedHistory { entries, has_more });
+        }
 
         let mut entries: Vec<HistoryEntry> = match (cursor, limit) {
             (Some(cursor_id), Some(lim)) => {
                 let fetch_count = (lim + 1) as i64;
                 let mut stmt = conn.prepare(
-                    "SELECT id, file_name, timestamp, saved, title, transcription_text, post_processed_text, post_process_prompt, post_process_requested
+                    "SELECT id, file_name, timestamp, saved, title, transcription_text, post_processed_text, post_process_prompt, post_process_requested, app_name, audio_ms, insert_ms
                      FROM transcription_history
                      WHERE id < ?1
                      ORDER BY id DESC
@@ -533,7 +636,7 @@ impl HistoryManager {
             (None, Some(lim)) => {
                 let fetch_count = (lim + 1) as i64;
                 let mut stmt = conn.prepare(
-                    "SELECT id, file_name, timestamp, saved, title, transcription_text, post_processed_text, post_process_prompt, post_process_requested
+                    "SELECT id, file_name, timestamp, saved, title, transcription_text, post_processed_text, post_process_prompt, post_process_requested, app_name, audio_ms, insert_ms
                      FROM transcription_history
                      ORDER BY id DESC
                      LIMIT ?1",
@@ -545,7 +648,7 @@ impl HistoryManager {
             }
             (_, None) => {
                 let mut stmt = conn.prepare(
-                    "SELECT id, file_name, timestamp, saved, title, transcription_text, post_processed_text, post_process_prompt, post_process_requested
+                    "SELECT id, file_name, timestamp, saved, title, transcription_text, post_processed_text, post_process_prompt, post_process_requested, app_name, audio_ms, insert_ms
                      FROM transcription_history
                      ORDER BY id DESC",
                 )?;
@@ -576,7 +679,7 @@ impl HistoryManager {
                 transcription_text,
                 post_processed_text,
                 post_process_prompt,
-                post_process_requested
+                post_process_requested, app_name, audio_ms, insert_ms
              FROM transcription_history
              ORDER BY timestamp DESC
              LIMIT 1",
@@ -603,7 +706,7 @@ impl HistoryManager {
                 transcription_text,
                 post_processed_text,
                 post_process_prompt,
-                post_process_requested
+                post_process_requested, app_name, audio_ms, insert_ms
              FROM transcription_history
              WHERE transcription_text != ''
              ORDER BY timestamp DESC
@@ -657,7 +760,7 @@ impl HistoryManager {
                 transcription_text,
                 post_processed_text,
                 post_process_prompt,
-                post_process_requested
+                post_process_requested, app_name, audio_ms, insert_ms
              FROM transcription_history
              WHERE id = ?1",
         )?;
@@ -726,7 +829,10 @@ mod tests {
                 transcription_text TEXT NOT NULL,
                 post_processed_text TEXT,
                 post_process_prompt TEXT,
-                post_process_requested BOOLEAN NOT NULL DEFAULT 0
+                post_process_requested BOOLEAN NOT NULL DEFAULT 0,
+                app_name TEXT,
+                audio_ms INTEGER,
+                insert_ms INTEGER
             );",
         )
         .expect("create transcription_history table");
@@ -757,6 +863,29 @@ mod tests {
             ],
         )
         .expect("insert history entry");
+    }
+
+    #[test]
+    fn search_ignores_case_and_the_turkish_i() {
+        let conn = setup_conn();
+        insert_entry(
+            &conn,
+            100,
+            "istanbul'daki pul request",
+            Some("İstanbul'daki pull request."),
+        );
+        let entry = HistoryManager::get_latest_entry_with_conn(&conn)
+            .unwrap()
+            .unwrap();
+        for query in ["İSTANBUL", "istanbul", "Pull Request", " pul "] {
+            assert!(entry.matches(&fold(query)), "{query}");
+        }
+        assert!(!entry.matches(&fold("ankara")));
+    }
+
+    #[test]
+    fn the_migrations_are_valid() {
+        assert!(Migrations::from_slice(MIGRATIONS).validate().is_ok());
     }
 
     #[test]

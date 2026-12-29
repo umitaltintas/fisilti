@@ -457,14 +457,6 @@
           "hour1": "Após 1 hora",
           "sec15": "Após 15 segundos (Depuração)"
         }
-      },
-      "customWords": {
-        "title": "Palavras Personalizadas",
-        "description": "Adicione palavras que são frequentemente mal ouvidas ou mal escritas durante a transcrição. O sistema irá automaticamente corrigir palavras semelhantes para corresponder à sua lista.",
-        "placeholder": "Adicionar uma palavra",
-        "add": "Adicionar",
-        "remove": "Remover {{word}}",
-        "duplicate": "\"{{word}}\" já existe"
       }
     },
     "postProcessing": {
@@ -546,14 +538,11 @@
       "description": "Deixe um modelo de IA corrigir, reformatar ou traduzir cada transcrição antes de ser colada."
     },
     "history": {
-      "title": "Histórico de ditado",
       "openFolder": "Abrir Pasta de Gravações",
       "loading": "Carregando histórico...",
-      "empty": "Nenhuma transcrição ainda. Comece a gravar para construir seu histórico!",
       "copyToClipboard": "Copiar transcrição para área de transferência",
       "save": "Salvar transcrição",
       "unsave": "Remover dos salvos",
-      "delete": "Excluir entrada",
       "deleteError": "Falha ao excluir entrada. Por favor, tente novamente.",
       "retranscribe": "Re-transcrever",
       "retranscribeError": "Falha ao re-transcrever. Por favor, tente novamente.",

@@ -457,14 +457,6 @@
           "hour1": "Efter 1 timme",
           "sec15": "Efter 15 sekunder (Felsökning)"
         }
-      },
-      "customWords": {
-        "title": "Anpassade ord",
-        "description": "Lägg till ord som ofta hörs fel eller stavas fel under transkription. Systemet kommer automatiskt att korrigera liknande ord för att matcha din lista.",
-        "placeholder": "Lägg till ett ord",
-        "add": "Lägg till",
-        "remove": "Ta bort {{word}}",
-        "duplicate": "\"{{word}}\" finns redan"
       }
     },
     "postProcessing": {
@@ -546,14 +538,11 @@
       "description": "Låt en AI-modell städa upp, formatera om eller översätta varje transkription innan den klistras in."
     },
     "history": {
-      "title": "Dikteringshistorik",
       "openFolder": "Öppna mapp för inspelningar",
       "loading": "Laddar historik...",
-      "empty": "Inga transkriptioner ännu. Börja spela in för att bygga upp din historik!",
       "copyToClipboard": "Kopiera transkription till urklipp",
       "save": "Spara transkription",
       "unsave": "Ta bort från sparade",
-      "delete": "Ta bort post",
       "deleteError": "Misslyckades med att ta bort post. Försök igen.",
       "retranscribe": "Transkribera igen",
       "retranscribeError": "Misslyckades med att transkribera igen. Försök igen.",

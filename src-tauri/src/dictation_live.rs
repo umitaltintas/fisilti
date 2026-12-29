@@ -34,8 +34,15 @@ impl DictationLive {
     ///
     /// `language` is the app's selected language, or `"auto"` to let the model
     /// detect — the same contract every other transcription path uses.
-    /// `vocabulary` is the user's custom words.
-    pub fn start(api_key: String, model: String, language: &str, vocabulary: Vec<String>) -> Self {
+    /// `vocabulary` is the user's custom words. `on_text` gets the finished
+    /// text and the guess at the rest, for showing while the user speaks.
+    pub fn start(
+        api_key: String,
+        model: String,
+        language: &str,
+        vocabulary: Vec<String>,
+        on_text: impl Fn(&str, &str) + Send + Sync + 'static,
+    ) -> Self {
         let language_codes = match language {
             "auto" => Vec::new(),
             // Whisper's Simplified/Traditional split has no meaning here, the
@@ -62,12 +69,17 @@ impl DictationLive {
             },
             "dictation",
             move |transcript: LiveTranscript| {
-                // `interim` is a rolling guess at the current utterance and is
-                // deliberately ignored: pasting it would type text that the
-                // next message revises.
+                // `interim` is a rolling guess at the current utterance. It is
+                // only shown: pasting it would type text that the next message
+                // revises.
+                let interim = transcript.interim.unwrap_or_default();
+                let mut committed = sink.lock().unwrap_or_else(|e| e.into_inner());
                 if let Some(text) = transcript.original.filter(|t| !t.trim().is_empty()) {
-                    sink.lock().unwrap_or_else(|e| e.into_inner()).push(text);
+                    committed.push(text);
+                } else if interim.is_empty() {
+                    return;
                 }
+                on_text(&join(&committed), interim.trim());
             },
         );
 
@@ -98,19 +110,22 @@ impl DictationLive {
             log::warn!("dictation-live: audio was lost; using the recording instead");
             return String::new();
         }
-        let committed = self.committed.lock().unwrap_or_else(|e| e.into_inner());
-        committed
-            .iter()
-            .map(|s| s.trim())
-            .filter(|s| !s.is_empty())
-            .collect::<Vec<_>>()
-            .join(" ")
+        join(&self.committed.lock().unwrap_or_else(|e| e.into_inner()))
     }
 
     /// Seconds of audio streamed, for usage accounting.
     pub fn audio_seconds(&self) -> u64 {
         self.session.audio_seconds()
     }
+}
+
+fn join(fragments: &[String]) -> String {
+    fragments
+        .iter()
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 // --- Process-wide handle to the in-flight dictation ------------------------
@@ -166,11 +181,13 @@ pub fn begin_if_selected(app: &tauri::AppHandle) -> bool {
         model.filename.trim().to_string()
     };
 
+    let overlay_app = app.clone();
     let session = Arc::new(DictationLive::start(
         api_key,
         live_model,
         &settings.selected_language,
         settings.custom_words.clone(),
+        move |settled, pending| crate::overlay::show_live_text(&overlay_app, settled, pending),
     ));
     let sink: crate::managers::audio::FrameSink = {
         let session = session.clone();
@@ -239,7 +256,7 @@ mod tests {
                 .samples::<i16>()
                 .map(|s| f32::from(s.expect("sample")) / 32768.0)
                 .collect();
-            let live = DictationLive::start(key.clone(), model.into(), "tr", Vec::new());
+            let live = DictationLive::start(key.clone(), model.into(), "tr", Vec::new(), |_, _| {});
             for frame in samples.chunks(480) {
                 live.push_audio(frame);
                 std::thread::sleep(Duration::from_millis(30));

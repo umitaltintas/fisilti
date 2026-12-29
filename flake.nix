@@ -211,7 +211,7 @@
 
             preFixup = ''
               gappsWrapperArgs+=(
-                --set WEBKIT_DISABLE_DMABUF_RENDERER 1
+                --set WEBKIT_DMABUF_RENDERER_FORCE_SHM 1
                 --set ALSA_PLUGIN_DIR "${pkgs.pipewire}/lib/alsa-lib:${pkgs.alsa-plugins}/lib/alsa-lib"
                 --prefix LD_LIBRARY_PATH : "${
                   lib.makeLibraryPath [

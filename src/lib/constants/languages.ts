@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+
 export interface Language {
   value: string;
   label: string;
@@ -107,3 +109,38 @@ export const LANGUAGES: Language[] = [
   { value: "jw", label: "Javanese" },
   { value: "su", label: "Sundanese" },
 ];
+
+/** Whisper's code for Javanese is not the standard one. */
+const DISPLAY_CODES: Record<string, string> = { jw: "jv" };
+
+/** The language's name in the interface language ("Türkçe", "Almanca"). */
+export function languageName(code: string, locale: string): string {
+  const english = LANGUAGES.find((lang) => lang.value === code)?.label ?? code;
+  try {
+    const name = new Intl.DisplayNames([locale], {
+      type: "language",
+      fallback: "none",
+    }).of(DISPLAY_CODES[code] ?? code);
+    if (!name) return english;
+    return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+  } catch {
+    return english;
+  }
+}
+
+/** The languages with names in the interface language: "detect" first, then
+ * the interface language itself, then by name. */
+export function localizedLanguages(locale: string, t: TFunction): Language[] {
+  const own = locale.split("-")[0];
+  const rank = (code: string) => (code === "auto" ? 0 : code === own ? 1 : 2);
+  return LANGUAGES.map(({ value }) => ({
+    value,
+    label:
+      value === "auto"
+        ? t("settings.general.language.auto")
+        : languageName(value, locale),
+  })).sort(
+    (a, b) =>
+      rank(a.value) - rank(b.value) || a.label.localeCompare(b.label, locale),
+  );
+}

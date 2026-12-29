@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
 import React, { useEffect, useState } from "react";
 import {
-  History,
+  BookA,
   Loader2,
+  Mic,
   Radio,
   Settings,
   type LucideIcon,
@@ -12,8 +13,8 @@ import FisiltiMark from "./icons/FisiltiMark";
 import UpdateChecker from "./update-checker";
 import { formatElapsed } from "./settings/meeting/shared";
 
-/** The app's three places: two kinds of content and the settings. */
-export type AppSection = "meetings" | "dictation" | "settings";
+/** The app's places: the content and the settings. */
+export type AppSection = "dictation" | "meetings" | "dictionary" | "settings";
 
 /** Live-meeting marker on the Meetings entry, visible from every page: a
  * pulsing red dot and the elapsed time while recording, a spinner while the
@@ -102,6 +103,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
       <div className="flex flex-col gap-0.5">
         <SidebarItem
+          icon={Mic}
+          label={t("sidebar.history")}
+          active={activeSection === "dictation"}
+          onClick={() => onSectionChange("dictation")}
+        />
+        <SidebarItem
           icon={Radio}
           label={t("sidebar.meeting")}
           active={activeSection === "meetings"}
@@ -110,10 +117,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <MeetingActivityIndicator />
         </SidebarItem>
         <SidebarItem
-          icon={History}
-          label={t("sidebar.history")}
-          active={activeSection === "dictation"}
-          onClick={() => onSectionChange("dictation")}
+          icon={BookA}
+          label={t("sidebar.dictionary")}
+          active={activeSection === "dictionary"}
+          onClick={() => onSectionChange("dictionary")}
         />
       </div>
       <div className="mt-auto space-y-1.5 pt-3">

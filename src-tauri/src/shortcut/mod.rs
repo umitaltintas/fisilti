@@ -872,6 +872,18 @@ pub fn update_custom_words(app: AppHandle, words: Vec<String>) -> Result<(), Str
 
 #[tauri::command]
 #[specta::specta]
+pub fn update_word_replacements(
+    app: AppHandle,
+    replacements: Vec<crate::audio_toolkit::WordReplacement>,
+) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.word_replacements = replacements;
+    });
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
 pub fn change_word_correction_threshold_setting(
     app: AppHandle,
     threshold: f64,

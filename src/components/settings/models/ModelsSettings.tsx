@@ -5,7 +5,7 @@ import type { ModelCardStatus } from "@/components/onboarding";
 import { useModelStore } from "@/stores/modelStore";
 import { CollapsibleGroup } from "@/components/ui/CollapsibleGroup";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { LANGUAGES } from "@/lib/constants/languages";
+import { LANGUAGES, languageName } from "@/lib/constants/languages";
 import type { ModelInfo } from "@/bindings";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { ActiveModelPanel } from "./ActiveModelPanel";
@@ -52,6 +52,7 @@ const matchesQuery = (
   model: ModelInfo,
   query: string,
   name: string,
+  locale: string,
 ): boolean => {
   const q = query.trim().toLowerCase();
   if (!q) return true;
@@ -60,13 +61,16 @@ const matchesQuery = (
   return LANGUAGES.some(
     (lang) =>
       lang.value !== "auto" &&
-      lang.label.toLowerCase().includes(q) &&
-      model.supported_languages.includes(lang.value),
+      model.supported_languages.includes(lang.value) &&
+      (lang.label.toLowerCase().includes(q) ||
+        languageName(lang.value, locale)
+          .toLocaleLowerCase(locale)
+          .includes(query.trim().toLocaleLowerCase(locale))),
   );
 };
 
 export const ModelsSettings: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [switchingModelId, setSwitchingModelId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const { confirm, dialog } = useConfirm();
@@ -133,7 +137,12 @@ export const ModelsSettings: React.FC = () => {
 
   const { grouped, matches } = useMemo(() => {
     const visible = models.filter((model: ModelInfo) =>
-      matchesQuery(model, query, getTranslatedModelName(model, t)),
+      matchesQuery(
+        model,
+        query,
+        getTranslatedModelName(model, t),
+        i18n.language,
+      ),
     );
 
     const buckets: Record<GroupId, ModelInfo[]> = {
@@ -165,7 +174,15 @@ export const ModelsSettings: React.FC = () => {
     }
 
     return { grouped: buckets, matches: visible };
-  }, [models, query, t, currentModel, downloadingModels, extractingModels]);
+  }, [
+    models,
+    query,
+    t,
+    i18n.language,
+    currentModel,
+    downloadingModels,
+    extractingModels,
+  ]);
 
   // Only the first non-empty group starts expanded — normally "Installed", or
   // whatever comes first when the user has not downloaded anything yet.

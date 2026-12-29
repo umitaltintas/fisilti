@@ -8,7 +8,7 @@ import {
   getTranslatedModelDescription,
   getTranslatedModelName,
 } from "@/lib/utils/modelTranslation";
-import { LANGUAGES } from "@/lib/constants/languages";
+import { languageName } from "@/lib/constants/languages";
 import { isCloudModel } from "@/lib/utils/model";
 import { IconButton } from "@/components/ui/IconButton";
 
@@ -16,14 +16,11 @@ import { IconButton } from "@/components/ui/IconButton";
 const languageSummary = (
   model: ModelInfo,
   t: (key: string, options?: Record<string, unknown>) => string,
+  locale: string,
 ): string => {
   const langs = model.supported_languages;
   if (langs.length === 0) return "";
-  if (langs.length === 1) {
-    const label =
-      LANGUAGES.find((l) => l.value === langs[0])?.label ?? langs[0];
-    return label;
-  }
+  if (langs.length === 1) return languageName(langs[0], locale);
   if (langs.length > 40) return t("settings.models.groups.multilingualShort");
   return t("settings.models.languageCount", { count: langs.length });
 };
@@ -79,7 +76,7 @@ export const ModelRow: React.FC<ModelRowProps> = ({
   downloadProgress,
   downloadSpeed,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isCloud = isCloudModel(model);
   const isBusy =
     status === "downloading" ||
@@ -172,7 +169,7 @@ export const ModelRow: React.FC<ModelRowProps> = ({
         <div className="hidden shrink-0 items-center gap-3 md:flex">
           {model.supported_languages.length > 0 && (
             <span className="text-xs text-faint">
-              {languageSummary(model, t)}
+              {languageSummary(model, t, i18n.language)}
             </span>
           )}
           {model.accuracy_score > 0 && (

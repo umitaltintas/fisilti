@@ -15,7 +15,7 @@ import {
   getTranslatedModelDescription,
   getTranslatedModelName,
 } from "../../lib/utils/modelTranslation";
-import { LANGUAGES } from "../../lib/constants/languages";
+import { languageName } from "../../lib/constants/languages";
 import { isCloudModel } from "@/lib/utils/model";
 import Badge from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -24,12 +24,12 @@ import { Button } from "../ui/Button";
 const getLanguageDisplayText = (
   supportedLanguages: string[],
   t: (key: string, options?: Record<string, unknown>) => string,
+  locale: string,
 ): string => {
   if (supportedLanguages.length === 1) {
-    const langCode = supportedLanguages[0];
-    const langName =
-      LANGUAGES.find((l) => l.value === langCode)?.label || langCode;
-    return t("modelSelector.capabilities.languageOnly", { language: langName });
+    return t("modelSelector.capabilities.languageOnly", {
+      language: languageName(supportedLanguages[0], locale),
+    });
   }
   return t("modelSelector.capabilities.multiLanguage");
 };
@@ -72,7 +72,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
   downloadSpeed,
   showRecommended = true,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isFeatured = variant === "featured";
   const isCloud = isCloudModel(model);
   const isClickable =
@@ -214,7 +214,13 @@ const ModelCard: React.FC<ModelCardProps> = ({
             }
           >
             <Globe className="w-3.5 h-3.5" />
-            <span>{getLanguageDisplayText(model.supported_languages, t)}</span>
+            <span>
+              {getLanguageDisplayText(
+                model.supported_languages,
+                t,
+                i18n.language,
+              )}
+            </span>
           </div>
         )}
         {model.supports_translation && (

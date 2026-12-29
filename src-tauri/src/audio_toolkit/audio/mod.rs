@@ -42,6 +42,6 @@ pub use pulse::{
 pub use system_audio::{SystemAudioCapture, SystemAudioStream};
 #[cfg(windows)]
 pub use wasapi::{
-    detect_output_route, mic_usage_detection_available, recording_apps, window_titles_for,
-    OutputRoute, RecordingApp, SystemAudioCapture, SystemAudioStream,
+    detect_output_route, foreground_exe_stem, mic_usage_detection_available, recording_apps,
+    window_titles_for, OutputRoute, RecordingApp, SystemAudioCapture, SystemAudioStream,
 };

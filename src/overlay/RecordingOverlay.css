@@ -1,98 +1,139 @@
-.recording-overlay {
-  height: 36px;
-  width: 172px;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+/* Always dark: it floats over other apps, so it has to read on any of them. */
+.pill {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
   align-items: center;
-  padding: 6px;
-  background: #000000cc;
-  border-radius: 18px;
-  opacity: 0;
-  transition: opacity 300ms ease-out;
+  gap: 10px;
   box-sizing: border-box;
+  width: max-content;
+  max-width: 460px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 19px;
+  background: rgb(24 22 30 / 0.94);
+  color: #f6f4fb;
+  font-family: var(--font-app);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.4;
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.2),
+    0 2px 8px rgb(0 0 0 / 0.28);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 180ms ease-out;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
 }
-
-.overlay-left {
-  display: flex;
-  align-items: center;
-}
-
-.overlay-middle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.overlay-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.bars-container {
-  display: flex;
-  align-items: end;
-  justify-content: center;
-  gap: 3px;
-  padding-bottom: 0px;
-  height: 24px;
-  overflow: hidden;
-}
-
-.bar {
-  width: 6px;
-  background: #ddd6fe;
-  max-height: 20px;
-  border-radius: 2px;
-  transition: height 80ms linear;
-  min-height: 4px;
-}
-
-.recording-overlay.fade-in {
+.pill.visible {
   opacity: 1;
 }
-
-.transcribing-text {
-  color: white;
-  font-size: 12px;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  animation: transcribing-pulse 1.5s infinite ease-in-out;
+/* A fixed width while words come in, so the window does not resize with
+ * every word. */
+.pill.with-text {
+  width: 440px;
 }
 
-@keyframes transcribing-pulse {
-  0%,
-  100% {
-    opacity: 0.6;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.cancel-button {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: transparent;
-  border: none;
-  padding: 0;
-  color: inherit;
+.bars {
   display: flex;
+  flex: none;
   align-items: center;
-  justify-content: center;
+  gap: 2.5px;
+  height: 20px;
+}
+.bars i {
+  width: 3px;
+  height: 4px;
+  border-radius: 2px;
+  background: #b79cff;
+  transition: height 70ms linear;
+}
+.bars-working i {
+  animation: bars-working 1.1s ease-in-out infinite;
+}
+@keyframes bars-working {
+  0%,
+  60%,
+  100% {
+    height: 4px;
+  }
+  30% {
+    height: 11px;
+  }
+}
+
+/* The last two lines of what was said; older words scroll out at the top. */
+.live {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  max-height: 2.8em;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.one-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pending,
+.quiet {
+  color: #a9a3b8;
+}
+.pill svg {
+  flex: none;
+}
+.ok {
+  color: #5fdc8a;
+}
+.warn {
+  color: #ffb454;
+}
+
+.pill button {
+  flex: none;
+  border: 0;
+  background: rgb(255 255 255 / 0.13);
+  color: inherit;
+  font: inherit;
   cursor: pointer;
-  transition:
-    background-color 150ms ease-out,
-    transform 100ms ease-out;
-  flex-shrink: 0;
+  transition: background-color 120ms ease-out;
+}
+.pill button:hover {
+  background: rgb(255 255 255 / 0.24);
+}
+.pill button:active {
+  background: rgb(255 255 255 / 0.32);
+}
+.pill .action {
+  margin-inline-end: -4px;
+  padding: 2px 10px;
+  border-radius: 11px;
+  font-size: 12px;
+}
+.pill .round {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-inline-end: -4px;
+  padding: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #a9a3b8;
 }
 
-.cancel-button:hover {
-  background: #6d28d933;
-  transform: scale(1.05);
-}
-
-.cancel-button:active {
-  transform: scale(0.95);
+@media (prefers-reduced-motion: reduce) {
+  .pill,
+  .bars i {
+    transition: none;
+  }
+  .bars-working i {
+    animation: none;
+  }
 }

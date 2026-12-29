@@ -6,11 +6,14 @@
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import defaults from "./default-settings.json";
 
+// ?os=linux|windows|macos picks the platform (typeface, key names).
 const params = new URLSearchParams(location.search);
 const lang = params.get("lang") ?? "tr";
 const recording = params.get("state") === "recording";
 const firstRun = params.get("state") === "empty";
 const withInterrupted = params.get("state") === "interrupted";
+
+const os = params.get("os") ?? "macos";
 
 const en = lang === "en";
 const now = Date.now();
@@ -20,6 +23,10 @@ const settings = {
   ...defaults,
   app_language: lang,
   selected_model: "large-v3-turbo",
+  custom_words: firstRun ? [] : ["Kubernetes", "pull request", "Fısıltı"],
+  word_replacements: firstRun
+    ? []
+    : [{ from: "e-posta adresim", to: "ornek@fisilti.app" }],
 };
 
 const model = (
@@ -124,38 +131,77 @@ const meetings = firstRun
       },
     ];
 
+const dictation = (
+  id: number,
+  minutesAgo: number,
+  app_name: string | null,
+  heard: string,
+  corrected: string | null,
+  insert_ms: number | null,
+) => ({
+  id,
+  file_name: `${id}.wav`,
+  timestamp: Math.floor((now - minutesAgo * 60_000) / 1000),
+  saved: id === 3,
+  title: "",
+  transcription_text: heard,
+  post_processed_text: corrected,
+  post_process_prompt: null,
+  post_process_requested: corrected !== null,
+  app_name,
+  audio_ms: heard ? heard.length * 70 : 2400,
+  insert_ms,
+});
+
 const history = firstRun
   ? []
-  : [
-      {
-        id: 2,
-        file_name: "a.wav",
-        timestamp: Math.floor((now - 20 * 60_000) / 1000),
-        saved: false,
-        title: "",
-        transcription_text: en
-          ? "I'll share the meeting notes with the team by tomorrow morning — shout if anything's missing."
-          : "Toplantı notlarını yarın sabaha kadar ekiple paylaşıyorum eksik bişey varsa haber verin",
-        post_processed_text: en
-          ? null
-          : "Toplantı notlarını yarın sabaha kadar ekiple paylaşıyorum, eksik bir şey varsa haber verin.",
-        post_process_prompt: null,
-        post_process_requested: false,
-      },
-      {
-        id: 1,
-        file_name: "b.wav",
-        timestamp: Math.floor((now - 3 * 3600_000) / 1000),
-        saved: false,
-        title: "",
-        transcription_text: en
-          ? "Let's review the pricing proposal before Monday."
-          : "Fiyat teklifini pazartesiye kadar gözden geçirelim.",
-        post_processed_text: null,
-        post_process_prompt: null,
-        post_process_requested: false,
-      },
-    ];
+  : en
+    ? [
+        dictation(
+          4,
+          3,
+          "VS Code",
+          "please open a pool request against the mane branch and run the tests again",
+          "Please open a pull request against the main branch and run the tests again.",
+          1130,
+        ),
+        dictation(
+          3,
+          95,
+          "Mail",
+          "I'll share the meeting notes with the team by tomorrow morning.",
+          null,
+          410,
+        ),
+        dictation(2, 60 * 26, null, "", null, null),
+      ]
+    : [
+        dictation(
+          4,
+          3,
+          "VS Code",
+          "bu pul request'i mein branşa merge etmeden önce testleri bir daha çalıştır",
+          "Bu pull request'i main branch'e merge etmeden önce testleri bir daha çalıştır.",
+          1130,
+        ),
+        dictation(
+          3,
+          95,
+          "Thunderbird",
+          "Toplantı notlarını yarın sabaha kadar ekiple paylaşıyorum.",
+          null,
+          410,
+        ),
+        dictation(
+          2,
+          60 * 26,
+          "Konsole",
+          "webhook geldiğinde kuyuya bir event atıp worker'ın işlemesini bekliyoruz",
+          "Webhook geldiğinde queue'ya bir event atıp worker'ın işlemesini bekliyoruz.",
+          980,
+        ),
+        dictation(1, 60 * 27, null, "", null, null),
+      ];
 
 const segments = recording
   ? [
@@ -346,7 +392,15 @@ const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
   get_meeting_status: () => session.state,
   get_meeting_started_at: () => session.started_at_ms,
   get_meeting_transcript: () => segments.map((s) => s.text).join("\n"),
-  get_history_entries: () => ({ entries: history, has_more: false }),
+  get_history_entries: ({ query }) => ({
+    entries: history.filter((entry) =>
+      `${entry.transcription_text} ${entry.post_processed_text ?? ""}`
+        .toLocaleLowerCase("tr")
+        .includes(((query as string) ?? "").toLocaleLowerCase("tr")),
+    ),
+    has_more: false,
+  }),
+  get_audio_file_path: ({ fileName }) => `/tmp/${fileName as string}`,
   get_calendar_access_status: () => "authorized",
   get_transcription_location: () => ({ cloud_providers: [] }),
   get_supported_import_extensions: () => ["mp3", "m4a", "wav"],
@@ -364,8 +418,8 @@ function installTauriMock() {
   // plugin-os reads these synchronously.
   (window as unknown as Record<string, unknown>).__TAURI_OS_PLUGIN_INTERNALS__ =
     {
-      platform: "macos",
-      os_type: "macos",
+      platform: os,
+      os_type: os,
       family: "unix",
       arch: "aarch64",
       version: "15.0",

@@ -457,14 +457,6 @@
           "hour1": "1시간 후",
           "sec15": "15초 후 (디버그)"
         }
-      },
-      "customWords": {
-        "title": "사용자 정의 단어",
-        "description": "녹음 중 자주 잘못 들리거나 철자가 틀리는 단어를 추가하세요. 시스템이 유사한 소리의 단어를 목록과 일치하도록 자동으로 수정합니다.",
-        "placeholder": "단어 추가",
-        "add": "추가",
-        "remove": "{{word}} 제거",
-        "duplicate": "\"{{word}}\"이(가) 이미 존재합니다"
       }
     },
     "postProcessing": {
@@ -546,14 +538,11 @@
       "description": "붙여넣기 전에 AI 모델이 각 전사 결과를 다듬거나 형식을 바꾸거나 번역하도록 합니다."
     },
     "history": {
-      "title": "받아쓰기 기록",
       "openFolder": "녹음 폴더 열기",
       "loading": "히스토리 로딩 중...",
-      "empty": "아직 변환된 내용이 없습니다. 녹음을 시작하여 히스토리를 만드세요!",
       "copyToClipboard": "녹음 내용을 클립보드에 복사",
       "save": "변환된 텍스트 저장",
       "unsave": "저장에서 제거",
-      "delete": "항목 삭제",
       "deleteError": "항목 삭제에 실패했습니다. 다시 시도해주세요.",
       "retranscribe": "다시 전사",
       "retranscribeError": "다시 전사에 실패했습니다. 다시 시도해주세요.",

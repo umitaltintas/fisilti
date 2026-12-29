@@ -16,7 +16,8 @@ import AccessibilityPermissions from "./components/AccessibilityPermissions";
 import Onboarding, { AccessibilityOnboarding } from "./components/onboarding";
 import { Sidebar, type AppSection } from "./components/Sidebar";
 import { MeetingsPage } from "./components/settings/meeting/MeetingSettings";
-import { HistorySettings } from "./components/settings/history/HistorySettings";
+import { DictationsPage } from "./components/dictations/DictationsPage";
+import { DictionaryPage } from "./components/dictionary/DictionaryPage";
 import {
   SettingsPage,
   type SettingsTab,
@@ -33,9 +34,10 @@ type OnboardingStep = "accessibility" | "model" | "done";
 const NAVIGATION_TARGETS: Record<string, [AppSection, SettingsTab?]> = {
   meetings: ["meetings"],
   meeting: ["meetings"],
-  home: ["meetings"],
+  home: ["dictation"],
   dictation: ["dictation"],
   history: ["dictation"],
+  dictionary: ["dictionary"],
   settings: ["settings"],
   general: ["settings", "general"],
   advanced: ["settings", "general"],
@@ -70,7 +72,7 @@ function App() {
   // Track if this is a returning user who just needs to grant permissions
   // (vs a new user who needs full onboarding including model selection)
   const [isReturningUser, setIsReturningUser] = useState(false);
-  const [currentSection, setCurrentSection] = useState<AppSection>("meetings");
+  const [currentSection, setCurrentSection] = useState<AppSection>("dictation");
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
   // Narrow selectors: App re-renders for these values only, not for every
   // settings change anywhere in the app.
@@ -314,7 +316,8 @@ function App() {
               <div className="flex flex-col items-center gap-5 px-8 pt-7 pb-10">
                 <AccessibilityPermissions />
                 {currentSection === "meetings" && <MeetingsPage />}
-                {currentSection === "dictation" && <HistorySettings />}
+                {currentSection === "dictation" && <DictationsPage />}
+                {currentSection === "dictionary" && <DictionaryPage />}
                 {currentSection === "settings" && (
                   <SettingsPage
                     tab={settingsTab}

@@ -457,14 +457,6 @@
           "hour1": "1 小时后",
           "sec15": "15 秒后（调试）"
         }
-      },
-      "customWords": {
-        "title": "自定义词汇",
-        "description": "添加经常被误听或拼写错误的词汇。系统将自动将发音相似的词汇修正为您列表中的词汇。",
-        "placeholder": "添加词汇",
-        "add": "添加",
-        "remove": "删除 {{word}}",
-        "duplicate": "\"{{word}}\" 已存在"
       }
     },
     "postProcessing": {
@@ -546,14 +538,11 @@
       "description": "在粘贴之前，让 AI 模型整理、重新排版或翻译每一段转录。"
     },
     "history": {
-      "title": "听写记录",
       "openFolder": "打开录音文件夹",
       "loading": "加载历史记录中...",
-      "empty": "还没有转录记录。开始录制以建立您的历史记录！",
       "copyToClipboard": "复制转录到剪贴板",
       "save": "保存转录",
       "unsave": "从已保存中移除",
-      "delete": "删除条目",
       "deleteError": "删除条目失败，请重试。",
       "retranscribe": "重新转录",
       "retranscribeError": "重新转录失败。请重试。",

@@ -21,14 +21,10 @@
   --color-ok: #34c759;
   --color-text-stroke: #f6f6f6;
 
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI",
-    system-ui, sans-serif;
-  /* One typeface everywhere, as on macOS; `font-serif` is kept as an alias so
-   * older markup does not switch fonts. */
-  --font-serif:
-    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI",
-    system-ui, sans-serif;
+  /* One typeface everywhere (see fonts.css); `font-serif` is kept as an alias
+   * so older markup does not switch fonts. */
+  --font-sans: var(--font-app);
+  --font-serif: var(--font-app);
 }
 
 :root {
@@ -117,6 +113,24 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
+}
+
+/* Checkboxes, sliders and text selection follow the accent colour instead of
+ * the browser's blue. */
+:root {
+  accent-color: var(--color-logo-primary);
+}
+::selection {
+  background: color-mix(in srgb, var(--color-logo-primary) 28%, transparent);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  border: 0.5px solid rgb(0 0 0 / 0.12);
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
 }
 
 /* macOS - tint native overlay scrollbar thumb */

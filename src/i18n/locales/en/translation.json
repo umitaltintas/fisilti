@@ -22,7 +22,7 @@
   "mascot": {
     "label": "Fısıltı mascot",
     "cancel": "Cancel",
-    "history": "Dictation history",
+    "history": "Dictations",
     "meetings": "Meetings",
     "openApp": "Open Fısıltı",
     "hide": "Hide mascot"
@@ -32,7 +32,7 @@
     "models": "Models",
     "advanced": "Advanced",
     "postProcessing": "AI",
-    "history": "Dictation history",
+    "history": "Dictations",
     "debug": "Debug",
     "about": "About",
     "meeting": "Meetings",
@@ -42,7 +42,8 @@
     },
     "navigation": "Settings sections",
     "home": "Home",
-    "settings": "Settings"
+    "settings": "Settings",
+    "dictionary": "Dictionary"
   },
   "onboarding": {
     "subtitle": "To get started, choose a transcription model",
@@ -251,7 +252,7 @@
         "descriptionUnsupported": "Parakeet model automatically detects the language. No manual selection is needed.",
         "searchPlaceholder": "Search languages...",
         "noResults": "No languages found",
-        "auto": "Auto"
+        "auto": "Detect automatically"
       },
       "pushToTalk": {
         "label": "Push to talk",
@@ -371,7 +372,8 @@
       "clamshellMicrophone": {
         "title": "Clamshell microphone",
         "description": "Microphone to use when laptop lid is closed"
-      }
+      },
+      "systemDefault": "System default"
     },
     "advanced": {
       "title": "Advanced",
@@ -483,14 +485,6 @@
           "hour1": "After 1 hour",
           "sec15": "After 15 seconds (Debug)"
         }
-      },
-      "customWords": {
-        "title": "Custom words",
-        "description": "Add words that are often misheard or misspelled during transcription. The system will automatically correct similar-sounding words to match your list.",
-        "placeholder": "Add a word",
-        "add": "Add",
-        "remove": "Remove {{word}}",
-        "duplicate": "\"{{word}}\" already exists"
       }
     },
     "postProcessing": {
@@ -572,27 +566,22 @@
       "description": "Let an AI model clean up, reformat or translate each transcription before it is pasted."
     },
     "history": {
-      "title": "Dictation history",
-      "openFolder": "Open Recordings Folder",
-      "loading": "Loading history...",
-      "empty": "No transcriptions yet. Start recording to build your history!",
-      "copyToClipboard": "Copy transcription to clipboard",
-      "showOriginal": "Show the text before AI editing",
-      "showCorrected": "Show the edited text",
-      "save": "Save transcription",
-      "unsave": "Remove from saved",
-      "delete": "Delete entry",
-      "deleteError": "Failed to delete entry. Please try again.",
-      "retranscribe": "Re-transcribe",
-      "retranscribeError": "Failed to re-transcribe. Please try again.",
-      "transcribing": "Transcribing...",
-      "transcriptionFailed": "Transcription failed. You can re-transcribe using the retry icon.",
+      "openFolder": "Open recordings folder",
+      "loading": "Loading…",
+      "copyToClipboard": "Copy",
+      "save": "Keep",
+      "unsave": "Stop keeping",
+      "deleteError": "Couldn't delete this dictation",
+      "retranscribe": "Transcribe again",
+      "retranscribeError": "Couldn't transcribe again",
+      "transcribing": "Transcribing…",
+      "transcriptionFailed": "This dictation could not be transcribed.",
       "retentionSettings": "History settings",
-      "loadError": "Couldn't load your history",
-      "loadMoreError": "Couldn't load more history",
+      "loadError": "Couldn't load your dictations",
+      "loadMoreError": "Couldn't load more dictations",
       "saveError": "Couldn't update this entry",
-      "deleteConfirmTitle": "Delete this transcription?",
-      "deleteConfirmText": "The transcription and its recording will be deleted. This can't be undone.",
+      "deleteConfirmTitle": "Delete this dictation?",
+      "deleteConfirmText": "The text and its recording will be deleted. This can't be undone.",
       "openFolderError": "Couldn't open the recordings folder"
     },
     "debug": {
@@ -611,7 +600,7 @@
       },
       "wordCorrectionThreshold": {
         "title": "Word correction threshold",
-        "description": "Sensitivity for custom word corrections"
+        "description": "How different a word may sound and still be replaced by a dictionary term"
       },
       "historyLimit": {
         "title": "History limit",
@@ -783,9 +772,23 @@
     "description": "Change the language of the Fisilti interface"
   },
   "overlay": {
-    "transcribing": "Transcribing...",
-    "processing": "Processing...",
-    "cancel": "Cancel recording"
+    "transcribing": "Transcribing",
+    "processing": "Correcting",
+    "cancel": "Cancel recording",
+    "skipEdit": "Use as heard",
+    "done": "Inserted",
+    "doneCorrected": "Corrected and inserted",
+    "undo": "Undo",
+    "undoFailed": "Couldn't undo",
+    "error": {
+      "pasteClipboard": "Couldn't insert, the text is on the clipboard",
+      "paste": "Couldn't insert the text",
+      "transcription": "Couldn't transcribe, the recording is in Dictations",
+      "model_load": "Couldn't load the model",
+      "no_speech": "Didn't hear anything",
+      "recording": "Couldn't record",
+      "generic": "Dictation failed"
+    }
   },
   "meeting": {
     "title": "Meeting",
@@ -1078,5 +1081,43 @@
     "modelChosenDescription": "Larger models write better; smaller ones answer faster.",
     "notInstalled": "{{name}} (not installed)",
     "notInstalledDescription": "{{name}} is not installed on this computer. Install it and sign in, or pick another provider."
+  },
+  "dictations": {
+    "search": "Search dictations",
+    "noResults": "No dictation matches “{{query}}”.",
+    "empty": "No dictations yet",
+    "emptyHold": "Hold {{shortcut}} in any app and speak. What you said is typed there and kept here.",
+    "emptyPress": "Press {{shortcut}} in any app and speak, then press it again. What you said is typed there and kept here.",
+    "speech": "{{seconds}} s of speech",
+    "insertedIn": "inserted in {{seconds}} s",
+    "heard": "As heard",
+    "listen": "Listen",
+    "addToDictionary": "Add to dictionary",
+    "collapse": "Close",
+    "audioMissing": "Couldn't open the recording"
+  },
+  "dictionary": {
+    "added": "“{{term}}” is in the dictionary",
+    "remove": "Remove “{{term}}”",
+    "terms": {
+      "title": "Terms",
+      "description": "Names and technical words that are often misheard. Words that sound like them are written this way.",
+      "placeholder": "Word or phrase",
+      "search": "Search terms",
+      "noResults": "No term matches.",
+      "duplicate": "“{{term}}” is already there"
+    },
+    "developer": {
+      "title": "Developer terms",
+      "description": "pull request, deploy, endpoint, Kubernetes and the like.",
+      "add_one": "Add {{count}} term",
+      "add_other": "Add {{count}} terms"
+    },
+    "rules": {
+      "title": "Replacements",
+      "description": "Every time the first is heard, the second is written. For an email address, a signature or a stubborn mistake.",
+      "from": "Heard",
+      "to": "Written"
+    }
   }
 }

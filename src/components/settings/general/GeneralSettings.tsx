@@ -27,7 +27,6 @@ import { TypingToolSetting } from "../TypingTool";
 import { ClipboardHandlingSetting } from "../ClipboardHandling";
 import { AutoSubmit } from "../AutoSubmit";
 import { AppendTrailingSpace } from "../AppendTrailingSpace";
-import { CustomWords } from "../CustomWords";
 import { ModelUnloadTimeoutSetting } from "../ModelUnloadTimeout";
 import { AccelerationSelector } from "../AccelerationSelector";
 import { LazyStreamClose } from "../LazyStreamClose";
@@ -90,7 +89,6 @@ export const GeneralSettings: React.FC = () => {
         <MicrophoneSelector descriptionMode="inline" grouped={true} />
         <AudioFeedback descriptionMode="inline" grouped={true} />
         <PasteMethodSetting descriptionMode="inline" grouped={true} />
-        <CustomWords descriptionMode="inline" grouped />
       </SettingsGroup>
 
       <MeetingPreferences part="general" />

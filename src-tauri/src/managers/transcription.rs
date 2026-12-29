@@ -1315,7 +1315,7 @@ impl TranscriptionManager {
                                     anyhow::anyhow!("Zipformer transcription failed: {}", e)
                                 }),
                             LoadedEngine::TinyAsr(tiny_engine) => tiny_engine
-                                .transcribe(&audio, &validated_language)
+                                .transcribe(&audio, &validated_language, &settings.custom_words)
                                 .map_err(|e| {
                                     anyhow::anyhow!("TinyASR transcription failed: {}", e)
                                 }),

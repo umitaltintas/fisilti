@@ -9,11 +9,20 @@ fn main() {
 
     #[cfg(target_os = "linux")]
     {
-        // DMABUF renderer causes crashes on various GPU/display server configurations
-        // See: https://github.com/tauri-apps/tauri/issues/9394
-        // Set it to 0 yourself to try the faster path.
-        if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        // Sharing GPU buffers crashes WebKitGTK on various GPU/display server
+        // configurations (https://github.com/tauri-apps/tauri/issues/9394), so
+        // frames go through shared memory. Not WEBKIT_DISABLE_DMABUF_RENDERER:
+        // that selects the old drawing path, which leaves everything but the
+        // part that just changed blank in transparent windows (2.54).
+        // Setting either variable yourself wins.
+        if [
+            "WEBKIT_DISABLE_DMABUF_RENDERER",
+            "WEBKIT_DMABUF_RENDERER_FORCE_SHM",
+        ]
+        .iter()
+        .all(|name| std::env::var_os(name).is_none())
+        {
+            std::env::set_var("WEBKIT_DMABUF_RENDERER_FORCE_SHM", "1");
         }
     }
 

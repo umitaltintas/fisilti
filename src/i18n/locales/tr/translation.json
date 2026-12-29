@@ -7,7 +7,7 @@
     "modelsOnDevice": "Bu cihazda",
     "modelsCloud": "Bulut",
     "quit": "Fısıltı'dan Çık",
-    "cancel": "İptal",
+    "cancel": "İptal Et",
     "startDictation": "Dikteyi Başlat",
     "stopDictation": "Dikteyi Durdur",
     "startMeeting": "Toplantıyı Başlat",
@@ -22,7 +22,7 @@
   "mascot": {
     "label": "Fısıltı maskotu",
     "cancel": "İptal",
-    "history": "Dikte geçmişi",
+    "history": "Dikteler",
     "meetings": "Toplantılar",
     "openApp": "Fısıltı'yı aç",
     "hide": "Maskotu gizle"
@@ -32,8 +32,8 @@
     "models": "Modeller",
     "advanced": "Gelişmiş",
     "postProcessing": "Yapay zekâ",
-    "history": "Dikte geçmişi",
-    "debug": "Hata Ayıklama",
+    "history": "Dikteler",
+    "debug": "Hata ayıklama",
     "about": "Hakkında",
     "meeting": "Toplantılar",
     "groups": {
@@ -42,15 +42,16 @@
     },
     "navigation": "Ayar bölümleri",
     "home": "Ana sayfa",
-    "settings": "Ayarlar"
+    "settings": "Ayarlar",
+    "dictionary": "Sözlük"
   },
   "onboarding": {
-    "subtitle": "Başlamak için bir transkripsiyon modeli seçin",
+    "subtitle": "Başlamak için bir model seç",
     "recommended": "Önerilen",
     "download": "İndir",
     "downloading": "İndiriliyor...",
-    "customModelDescription": "Resmi olarak desteklenmiyor",
-    "downloadFailed": "İndirme başarısız oldu. Lütfen tekrar deneyin.",
+    "customModelDescription": "Resmî olarak desteklenmiyor",
+    "downloadFailed": "Model indirilemedi. Yeniden dene.",
     "modelCard": {
       "accuracy": "doğruluk",
       "speed": "hız"
@@ -140,26 +141,26 @@
     "errors": {
       "loadModels": "Mevcut modeller yüklenemedi",
       "downloadModel": "Model indirilemedi: {{error}}",
-      "selectModel": "Bu modele geçilemedi. Lütfen tekrar deneyin."
+      "selectModel": "Bu modele geçilemedi. Yeniden dene."
     },
     "permissions": {
-      "title": "İzinler Gerekli",
-      "description": "Fısıltı'nin düzgün çalışabilmesi için birkaç izne ihtiyacı var.",
+      "title": "İzin gerekiyor",
+      "description": "Fısıltı'nın seni duyabilmesi ve metni yazabilmesi için.",
       "microphone": {
-        "title": "Mikrofon Erişimi",
-        "description": "Sesinizi transkripsiyon için alabilmek için gereklidir."
+        "title": "Mikrofon",
+        "description": "Konuşmanı yazıya dökmek için."
       },
       "accessibility": {
-        "title": "Erişilebilirlik Erişimi",
-        "description": "Transkribe edilen metni uygulamalarınıza yazabilmek için gereklidir."
+        "title": "Erişilebilirlik",
+        "description": "Metni kullandığın uygulamaya yazmak için."
       },
-      "grant": "İzin Ver",
+      "grant": "İzin ver",
       "granted": "Verildi",
       "waiting": "Bekleniyor...",
       "allGranted": "Her şey hazır!",
       "errors": {
-        "checkFailed": "İzinler kontrol edilemedi. Lütfen tekrar deneyin.",
-        "requestFailed": "İzin isteği başarısız oldu. Lütfen tekrar deneyin."
+        "checkFailed": "İzinler kontrol edilemedi. Yeniden dene.",
+        "requestFailed": "İzin istenemedi. Yeniden dene."
       }
     }
   },
@@ -176,23 +177,23 @@
     "extractingGeneric": "Çıkarılıyor...",
     "downloading": "%{{percentage}} indiriliyor",
     "downloadingMultiple": "{{count}} model indiriliyor...",
-    "modelReady": "Model Hazır",
+    "modelReady": "Model hazır",
     "loading": "{{modelName}} yükleniyor...",
     "loadingGeneric": "Yükleniyor...",
-    "modelError": "Model Hatası",
-    "modelUnloaded": "Model Boşaltıldı",
-    "noModelDownloadRequired": "Model Yok – İndirme Gerekli",
-    "deleteModel": "{{modelName}} Sil",
+    "modelError": "Model hatası",
+    "modelUnloaded": "Model boşaltıldı",
+    "noModelDownloadRequired": "Model yok, indirmen gerekiyor",
+    "deleteModel": "{{modelName}} modelini sil",
     "downloadSpeed": "{{speed}} MB/s",
     "cancel": "İptal",
     "cancelDownload": "İndirmeyi iptal et",
     "capabilities": {
-      "languageSelection": "Birden fazla giriş dilini destekler",
+      "languageSelection": "Birden fazla dili destekler",
       "singleLanguage": "Yalnızca bu dili destekler",
       "multiLanguage": "Çok dilli",
       "languageOnly": "Yalnızca {{language}}",
-      "translation": "İngilizce'ye çevirebilir",
-      "translate": "İngilizce'ye çevir"
+      "translation": "İngilizceye çevirebilir",
+      "translate": "İngilizceye çevir"
     },
     "errors": {
       "statusFailed": "Model durumu kontrol edilemedi",
@@ -202,30 +203,30 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "{{model}} Ayarları",
-      "noSettingsNeeded": "Bu model yapılandırma gerektirmeden otomatik olarak çalışır."
+      "title": "{{model}} ayarları",
+      "noSettingsNeeded": "Bu modelin ayarı yok, kendiliğinden çalışır."
     },
     "general": {
       "title": "Genel",
       "shortcut": {
         "title": "Fısıltı kısayolları",
-        "description": "Sesle yazma kaydını başlatmak için klavye kısayollarını yapılandırın",
-        "loading": "Kısayollar yükleniyor...",
-        "none": "Kısayol yapılandırılmadı",
+        "description": "Dikteyi başlatan klavye kısayolları",
+        "loading": "Kısayollar yükleniyor…",
+        "none": "Kısayol ayarlanmamış",
         "notFound": "Kısayol bulunamadı",
-        "pressKeys": "Tuşlara basın...",
+        "pressKeys": "Tuşlara bas…",
         "bindings": {
           "transcribe": {
-            "name": "Transkripsiyon kısayolu",
-            "description": "Sesinizi kaydetmek ve metne dönüştürmek için klavye kısayolu."
+            "name": "Dikte kısayolu",
+            "description": "Söylediklerini bulunduğun uygulamaya yazar."
           },
           "cancel": {
             "name": "İptal kısayolu",
-            "description": "Mevcut kaydı iptal etmek için klavye kısayolu."
+            "description": "Süren kaydı iptal eder."
           },
           "transcribe_with_post_process": {
-            "name": "Son işlem kısayolu",
-            "description": "İsteğe bağlı: Transkripsiyonunuza her zaman AI son işleme uygulayan özel bir kısayol tuşu."
+            "name": "Yapay zekâ ile dikte kısayolu",
+            "description": "İsteğe bağlı: metni yazmadan önce her zaman yapay zekâya düzelttirir."
           },
           "toggle_meeting": {
             "name": "Toplantı kısayolu",
@@ -233,13 +234,13 @@
           }
         },
         "errors": {
-          "restore": "Orijinal kısayol geri yüklenemedi",
+          "restore": "Önceki kısayola dönülemedi",
           "set": "Kısayol ayarlanamadı: {{error}}",
-          "reset": "Kısayol orijinal değerine sıfırlanamadı"
+          "reset": "Kısayol varsayılana döndürülemedi"
         },
         "change": "Kısayolu değiştir: {{shortcut}}",
         "portal": {
-          "note": "Masaüstünüz tarafından yönetilir; sistem ayarlarından değiştirin.",
+          "note": "Bu kısayolu masaüstün yönetiyor; sistem ayarlarından değiştirebilirsin.",
           "configure": "Sistem ayarları",
           "notAssigned": "Atanmadı",
           "openFailed": "Sistemin kısayol ayarları açılamadı"
@@ -247,18 +248,18 @@
       },
       "language": {
         "title": "Dil",
-        "description": "Konuşma tanıma dilini seçin. 'Otomatik' seçeneği dili kendisi belirler, ancak belirli bir dil seçmek o dildeki doğruluğu artırabilir.",
-        "descriptionUnsupported": "Parakeet modeli dili otomatik algılar. Manuel seçim gerekmez.",
-        "searchPlaceholder": "Dil ara...",
+        "description": "Konuştuğun dil. Belirli bir dil seçmek, dili otomatik algılamaktan daha doğru sonuç verir.",
+        "descriptionUnsupported": "Parakeet dili kendisi algılar, seçim gerekmez.",
+        "searchPlaceholder": "Dil ara…",
         "noResults": "Dil bulunamadı",
-        "auto": "Otomatik"
+        "auto": "Otomatik algıla"
       },
       "pushToTalk": {
         "label": "Bas konuş",
-        "description": "Kaydetmek için basılı tutun, durdurmak için bırakın"
+        "description": "Kaydetmek için basılı tut, bitirmek için bırak"
       },
       "groups": {
-        "recording": "Kayıt",
+        "recording": "Dikte",
         "app": "Uygulama"
       },
       "appearance": {
@@ -270,32 +271,32 @@
       }
     },
     "models": {
-      "title": "Transkripsiyon modelleri",
-      "description": "Bir transkripsiyon modeli seçin veya ek modeller indirin. Farklı modeller değişen doğruluk ve hız seviyeleri sunar.",
+      "title": "Yazıya dökme modelleri",
+      "description": "Bir model seç ya da yenisini indir. Modellerin doğruluğu ve hızı farklıdır.",
       "yourModels": "İndirilen modeller",
       "availableModels": "İndirilebilir",
       "downloaded": "İndirildi",
       "available": "İndirilebilir",
-      "deleteConfirm": "{{modelName}} modelini silmek istediğinizden emin misiniz? Kullanmak için tekrar indirmeniz gerekecek.",
-      "deleteActiveConfirm": "{{modelName}} aktif modelinizdir. Silmek, yeni bir model seçene kadar transkripsiyonları durduracaktır. Emin misiniz?",
-      "deleteTitle": "Modeli Sil",
+      "deleteConfirm": "{{modelName}} silinsin mi? Yeniden kullanmak için tekrar indirmen gerekir.",
+      "deleteActiveConfirm": "Şu an {{modelName}} kullanılıyor. Silersen başka bir model seçene kadar dikte çalışmaz. Silinsin mi?",
+      "deleteTitle": "Modeli sil",
       "filters": {
         "all": "Tümü",
         "multiLanguage": "Çok dilli",
         "translation": "Çeviri",
-        "allLanguages": "Tüm Diller"
+        "allLanguages": "Tüm diller"
       },
       "noModelsMatch": "Bu filtreyle eşleşen model yok.",
       "cloud": {
-        "title": "Bulut transkripsiyon (OpenRouter)",
-        "description": "Bu model, OpenRouter üzerinden bulutta transkripsiyon yapar. Sesiniz OpenRouter'a gönderilir; kullanım dakika başına ücretlendirilir. Aynı OpenRouter API anahtarı hem bulut transkripsiyon hem de son işleme için kullanılır.",
+        "title": "Bulutta yazıya dökme (OpenRouter)",
+        "description": "Bu model bulutta çalışır: sesin OpenRouter'a gönderilir ve dakika başına ücretlendirilir. Yapay zekâ düzeltmesi de aynı OpenRouter anahtarını kullanır.",
         "apiKeyPlaceholder": "OpenRouter API anahtarı (sk-or-...)",
         "getKey": "API anahtarı al →",
-        "keyRequired": "Bulut transkripsiyonu kullanmak için OpenRouter API anahtarınızı girin.",
+        "keyRequired": "Bulut modellerini kullanmak için OpenRouter API anahtarını gir.",
         "modelLabel": "Model",
         "modelPlaceholder": "örn. openai/gpt-4o-mini-transcribe",
         "browseModels": "Modellere göz at →",
-        "modelRequired": "Bir OpenRouter model adı girin (örn. google/gemini-2.5-flash)."
+        "modelRequired": "Bir OpenRouter model adı gir (örn. google/gemini-2.5-flash)."
       },
       "meetingModel": {
         "title": "Toplantı modeli",
@@ -305,16 +306,16 @@
         "sameAsDictation": "Dikte modeliyle aynı",
         "sameAsDictationNamed": "Dikte modeliyle aynı ({{model}})",
         "languageLabel": "Toplantı dili",
-        "languageHint": "Otomatik, dili her cümlede ayrı algılar; karışık dilli görüşmeler sorunsuz çalışır. Bir dil seçerseniz başka dillerdeki konuşmalar o dile çevrilerek yazılır."
+        "languageHint": "Otomatik seçenek dili her cümlede ayrı algılar; karışık dilli görüşmelere uygundur. Bir dil seçersen başka dillerdeki konuşmalar o dile çevrilerek yazılır."
       },
       "keys": {
         "title": "API anahtarları",
-        "description": "Bulut modelleri ve bulutta sonradan işleme bunları kullanır. Anahtar tek bir modele değil hesabına aittir; hangi model seçili olursa olsun burada durur.",
+        "description": "Bulut modelleri ve buluttaki yapay zekâ düzeltmesi bunları kullanır. Anahtar tek bir modele değil hesabına aittir; hangi model seçili olursa olsun burada durur.",
         "openrouter": "OpenRouter",
-        "openrouterHint": "OpenRouter modelleri ve bulutta sonradan işleme tarafından kullanılır.",
+        "openrouterHint": "OpenRouter modelleri ve buluttaki yapay zekâ düzeltmesi kullanır.",
         "gemini": "Gemini",
-        "geminiHint": "Gemini modelleri, canlı toplantı transkripsiyonu ve konuşmacı tanıma tarafından kullanılır.",
-        "placeholder": "API anahtarınızı yapıştırın",
+        "geminiHint": "Gemini modelleri, canlı toplantı dökümü ve konuşmacı tanıma kullanır.",
+        "placeholder": "API anahtarını yapıştır",
         "getKey": "API anahtarı al →"
       },
       "activeModel": "Aktif model",
@@ -340,56 +341,57 @@
       "title": "Ses",
       "microphone": {
         "title": "Mikrofon",
-        "description": "Tercih ettiğiniz mikrofon cihazını seçin",
-        "placeholder": "Mikrofon seçin...",
-        "loading": "Yükleniyor..."
+        "description": "Diktede kullanılacak mikrofon",
+        "placeholder": "Mikrofon seç…",
+        "loading": "Yükleniyor…"
       },
       "audioFeedback": {
         "label": "Sesli geri bildirim",
         "description": "Kayıt başladığında ve bittiğinde ses çalar"
       },
       "outputDevice": {
-        "title": "Çıkış cihazı",
-        "description": "Geri bildirim sesleri için ses çıkış cihazını seçin",
-        "placeholder": "Çıkış cihazı seçin...",
-        "loading": "Yükleniyor..."
+        "title": "Çıkış aygıtı",
+        "description": "Başlama ve bitiş seslerinin çalacağı aygıt",
+        "placeholder": "Çıkış aygıtı seç…",
+        "loading": "Yükleniyor…"
       },
       "volume": {
         "title": "Ses seviyesi",
-        "description": "Sesli geri bildirimlerin ses seviyesini ayarlayın"
+        "description": "Başlama ve bitiş seslerinin yüksekliği"
       },
       "soundTheme": {
         "label": "Ses teması",
-        "description": "Kayıt başlangıç ve bitişi için sesli geri bildirim temasını seçin",
+        "description": "Kayıt başlarken ve biterken çalan sesler",
         "custom": "Özel",
         "preview": "Ses temasını dinle (önce başlangıç, sonra bitiş sesi çalar)"
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon her zaman açık",
-        "description": "Daha hızlı yanıt için mikrofonu aktif tutar"
+        "description": "Dikte daha çabuk başlasın diye mikrofonu açık tutar"
       },
       "clamshellMicrophone": {
-        "title": "Kapalı kapak mikrofonu",
-        "description": "Dizüstü bilgisayar kapağı kapalıyken kullanılacak mikrofon"
-      }
+        "title": "Kapak kapalıyken mikrofon",
+        "description": "Dizüstü bilgisayarın kapağı kapalıyken kullanılacak mikrofon"
+      },
+      "systemDefault": "Sistem varsayılanı"
     },
     "advanced": {
       "title": "Gelişmiş",
       "groups": {
         "app": "Uygulama",
         "output": "Çıktı",
-        "transcription": "Transkripsiyon",
+        "transcription": "Yazıya dökme",
         "history": "Geçmiş",
         "experimental": "Deneysel",
         "developer": "Geliştirici"
       },
       "experimentalToggle": {
         "label": "Deneysel özellikler",
-        "description": "Hala geliştirme aşamasında olan deneysel özellikleri etkinleştir."
+        "description": "Henüz geliştirilmekte olan özellikleri açar."
       },
       "lazyStreamClose": {
-        "label": "Transkripsiyonlar arasında mikrofonu açık tut",
-        "description": "Kayıt durdurulduktan sonra mikrofon akışını 30 saniye açık tutar, ardışık transkripsiyonlarda gecikmeyi azaltır. Etkinken Bluetooth ses kalitesini düşürebilir."
+        "label": "Dikteler arasında mikrofonu açık tut",
+        "description": "Mikrofonu dikteden sonra 30 saniye daha açık tutar; art arda dikteler daha çabuk başlar. Bluetooth kulaklıkta ses kalitesini düşürebilir."
       },
       "acceleration": {
         "whisper": {
@@ -398,7 +400,7 @@
         },
         "ort": {
           "title": "ONNX hızlandırma",
-          "description": "ONNX modelleri için donanım hızlandırma (Parakeet, Canary, Moonshine vb.). Windows'ta DirectML deneyseldir. Modeller transkripsiyon yapamayabilir."
+          "description": "ONNX modelleri (Parakeet, Canary, Moonshine vb.) için donanım hızlandırma. Windows'ta DirectML deneyseldir; bazı modeller çalışmayabilir."
         }
       },
       "startHidden": {
@@ -407,7 +409,7 @@
       },
       "autostart": {
         "label": "Başlangıçta çalıştır",
-        "description": "Bilgisayara giriş yaptığınızda Fısıltı otomatik olarak başlatılır."
+        "description": "Oturum açtığında Fısıltı kendiliğinden başlar."
       },
       "showTrayIcon": {
         "label": "Tepsi simgesini göster",
@@ -418,45 +420,45 @@
         "description": "Ekranında küçük bir karakter. İstediğin yere sürükle, hızlı işlemler için tıkla."
       },
       "overlay": {
-        "title": "Overlay konumu",
-        "description": "Kayıt ve transkripsiyon sırasında görsel geri bildirim kaplamasını gösterir. Linux'ta 'Yok' önerilir.",
+        "title": "Kayıt göstergesinin yeri",
+        "description": "Dikte sırasında ekranda duran küçük gösterge. Söylediklerini, düzeltmeyi ve sonucu gösterir.",
         "options": {
-          "none": "Yok",
-          "bottom": "Alt",
-          "top": "Üst"
+          "none": "Gösterme",
+          "bottom": "Altta",
+          "top": "Üstte"
         }
       },
       "pasteMethod": {
         "title": "Yapıştırma yöntemi",
-        "description": "Metnin nasıl ekleneceğini seçin. Doğrudan: sistem girişiyle yazmayı simüle eder. Yok: yapıştırmayı atlar, sadece geçmişi/panoyu günceller.",
+        "description": "Metin uygulamaya nasıl yazılsın? “Doğrudan” tuş tuş yazar; “Yok” yazmaz, metni yalnızca Dikteler sayfasında tutar.",
         "options": {
           "clipboard": "Pano ({{modifier}}+V)",
           "clipboardCtrlShiftV": "Pano (Ctrl+Shift+V)",
           "clipboardShiftInsert": "Pano (Shift+Insert)",
           "direct": "Doğrudan",
           "none": "Yok",
-          "externalScript": "Harici Betik"
+          "externalScript": "Harici betik"
         },
         "externalScriptPlaceholder": "/dosya/yolu/betik.sh"
       },
       "typingTool": {
         "title": "Yazma aracı",
-        "description": "Doğrudan yapıştırma yöntemi için hangi Linux yazma aracının kullanılacağını seçin. Auto, sisteminiz için mevcut en iyi aracı otomatik olarak algılar ve kullanır.",
+        "description": "“Doğrudan” yöntemi için kullanılacak Linux aracı. Otomatik, sistemindeki en uygun aracı seçer.",
         "options": {
-          "auto": "Auto (Önerilen)"
+          "auto": "Otomatik (önerilen)"
         }
       },
       "clipboardHandling": {
         "title": "Pano yönetimi",
-        "description": "Panoyu Değiştirme, transkripsiyon sonrası mevcut pano içeriğini korur. Panoya Kopyala ise yapıştırma işleminden sonra transkripsiyon sonucunu panoda bırakır.",
+        "description": "Dikteden sonra panoda ne kalsın: önceki içerik mi, dikte edilen metin mi?",
         "options": {
-          "dontModify": "Panoyu Değiştirme",
-          "copyToClipboard": "Panoya Kopyala"
+          "dontModify": "Önceki içerik",
+          "copyToClipboard": "Dikte edilen metin"
         }
       },
       "autoSubmit": {
         "title": "Otomatik gönder",
-        "description": "Metin eklendikten sonra seçilen tuş kombinasyonunu otomatik olarak gönderir. macOS'ta Cmd+Enter, Windows/Linux'ta Super+Enter geçerlidir.",
+        "description": "Metin yazıldıktan sonra seçtiğin tuşa basar. macOS'ta Cmd+Enter, Windows ve Linux'ta Super+Enter geçerlidir.",
         "options": {
           "off": "Kapalı",
           "enter": "Enter",
@@ -467,12 +469,12 @@
       },
       "translateToEnglish": {
         "label": "İngilizceye çevir",
-        "description": "Transkripsiyon sırasında diğer dillerden İngilizceye otomatik olarak çevirir.",
-        "descriptionUnsupported": "Çeviri {{model}} modeli tarafından desteklenmiyor."
+        "description": "Başka dilde söylediklerini İngilizce yazar.",
+        "descriptionUnsupported": "{{model}} çeviri yapamıyor."
       },
       "modelUnload": {
         "title": "Modeli boşalt",
-        "description": "Belirtilen süre boyunca kullanılmadığında modelin GPU/CPU belleğini otomatik olarak serbest bırakır.",
+        "description": "Bu süre kullanılmayan model bellekten çıkarılır.",
         "options": {
           "never": "Asla",
           "immediately": "Hemen",
@@ -481,26 +483,18 @@
           "min10": "10 dakika sonra",
           "min15": "15 dakika sonra",
           "hour1": "1 saat sonra",
-          "sec15": "15 saniye sonra (Debug)"
+          "sec15": "15 saniye sonra (hata ayıklama)"
         }
-      },
-      "customWords": {
-        "title": "Özel kelimeler",
-        "description": "Transkripsiyon sırasında sıkça yanlış duyulan veya yanlış yazılan kelimeleri ekleyin. Sistem, benzer sesli kelimeleri listenize göre otomatik olarak düzeltir.",
-        "placeholder": "Kelime ekle",
-        "add": "Ekle",
-        "remove": "{{word}} Kaldır",
-        "duplicate": "\"{{word}}\" zaten mevcut"
       }
     },
     "postProcessing": {
-      "title": "AI düzenleme",
+      "title": "Yapay zekâ düzeltmesi",
       "hotkey": {
         "title": "Kısayol tuşu"
       },
       "api": {
         "title": "Yapay zekâ sağlayıcısı",
-        "description": "Toplantı başlıkları, özetleri ve soruları da, AI düzenleme kapalıyken bile bu sağlayıcıyı ve modeli kullanır.",
+        "description": "Toplantı başlıkları, özetleri ve soruları da, yapay zekâ düzeltmesi kapalıyken bile bu sağlayıcıyı ve modeli kullanır.",
         "provider": {
           "title": "Sağlayıcı",
           "description": "OpenAI uyumlu bir API ya da kuruluysa Claude Code / Codex.",
@@ -514,7 +508,7 @@
         },
         "baseUrl": {
           "title": "Temel URL",
-          "description": "Seçili sağlayıcı için API temel URL'si. Yalnızca özel sağlayıcı düzenlenebilir.",
+          "description": "Seçili sağlayıcının API adresi. Yalnızca özel sağlayıcıda değiştirilebilir.",
           "placeholder": "https://api.openai.com/v1"
         },
         "apiKey": {
@@ -522,43 +516,43 @@
           "description": "Seçili sağlayıcı için API anahtarı.",
           "placeholder": "sk-...",
           "managedOnModels": "Modeller sayfasındaki anahtarı kullanır.",
-          "missingOnModels": "Henüz anahtar yok. Modeller sayfasından ekleyin.",
-          "openModels": "Modeller'i aç"
+          "missingOnModels": "Henüz anahtar yok. Modeller sayfasından ekle.",
+          "openModels": "Modelleri aç"
         },
         "model": {
           "title": "Model",
-          "descriptionApple": "İsteğe bağlı bir sayısal token sınırı belirleyin veya varsayılan cihaz içi ön ayarı kullanın.",
-          "descriptionCustom": "Özel uç noktanızın beklediği model tanımlayıcısını girin.",
-          "descriptionDefault": "Seçili sağlayıcının sunduğu bir modeli seçin.",
+          "descriptionApple": "İstersen bir token sınırı yaz ya da varsayılanı kullan.",
+          "descriptionCustom": "Kendi sunucunun beklediği model adını gir.",
+          "descriptionDefault": "Seçili sağlayıcının modellerinden birini seç.",
           "placeholderApple": "Apple Intelligence",
           "placeholderWithOptions": "Model ara veya seç",
-          "placeholderNoOptions": "Model adı yazın",
-          "refreshModels": "Modelleri Yenile"
+          "placeholderNoOptions": "Model adı yaz",
+          "refreshModels": "Modelleri yenile"
         },
         "descriptionMeetingsElsewhere": "Dikte bu sağlayıcıyı kullanır. Toplantılarda ise Ayarlar → Genel → Toplantılar'da seçilen {{name}} çalışır."
       },
       "prompts": {
         "title": "İstem",
         "selectedPrompt": {
-          "title": "Seçili prompt",
-          "description": "Transkripsiyonları iyileştirmek için bir şablon seçin veya yeni bir tane oluşturun. Yakalanan transkripte referans vermek için prompt metni içinde ${output} kullanın."
+          "title": "Seçili istem",
+          "description": "Metnin nasıl düzeltileceğini anlatır. Birini seç ya da kendin yaz; dikte edilen metin ${output} yerine gelir."
         },
-        "noPrompts": "Kullanılabilir prompt yok",
-        "selectPrompt": "Prompt Seç",
-        "createNew": "Yeni Prompt Oluştur",
-        "promptLabel": "Prompt Etiketi",
-        "promptLabelPlaceholder": "Prompt adı girin",
-        "promptInstructions": "Prompt Talimatları",
-        "promptInstructionsPlaceholder": "Transkripsiyondan sonra çalıştırılacak talimatları yazın. Örnek: Aşağıdaki metnin dilbilgisini ve açıklığını iyileştir: ${output}",
-        "promptTip": "İpucu: Transkribe edilen metni promptunuza eklemek için <code>${output}</code> kullanın.",
-        "updatePrompt": "Promptu Güncelle",
-        "deletePrompt": "Promptu Sil",
-        "createPrompt": "Prompt Oluştur",
+        "noPrompts": "Henüz istem yok",
+        "selectPrompt": "İstem seç",
+        "createNew": "Yeni istem",
+        "promptLabel": "Ad",
+        "promptLabelPlaceholder": "İstemin adı",
+        "promptInstructions": "Yönerge",
+        "promptInstructionsPlaceholder": "Metne ne yapılacağını yaz. Örnek: Aşağıdaki metnin yazımını düzelt ve daha anlaşılır yap: ${output}",
+        "promptTip": "Dikte edilen metin <code>${output}</code> yazdığın yere gelir.",
+        "updatePrompt": "Kaydet",
+        "deletePrompt": "İstemi sil",
+        "createPrompt": "Oluştur",
         "cancel": "İptal",
-        "selectToEdit": "Ayrıntılarını görüntülemek ve düzenlemek için yukarıdan bir prompt seçin.",
-        "createFirst": "İlk son işlem prompt'unuzu oluşturmak için yukarıdaki “Yeni Prompt Oluştur” seçeneğine tıklayın.",
+        "selectToEdit": "Görmek ve düzenlemek için yukarıdan bir istem seç.",
+        "createFirst": "İlk istemini oluşturmak için yukarıdaki “Yeni istem” düğmesine bas.",
         "unsavedTitle": "Kaydedilmemiş değişiklikler atılsın mı?",
-        "unsavedText": "Bu istemde yaptığınız değişiklikler kaydedilmedi.",
+        "unsavedText": "Bu istemde yaptığın değişiklikler kaydedilmedi.",
         "discardChanges": "Değişiklikleri at",
         "saved": "İstem kaydedildi",
         "deleteConfirmTitle": "Bu istem silinsin mi?",
@@ -569,41 +563,36 @@
           "delete": "İstem silinemedi"
         }
       },
-      "description": "Her transkripsiyon yapıştırılmadan önce bir AI modeliyle düzeltilsin, biçimlendirilsin veya çevrilsin."
+      "description": "Söylediklerin yazılmadan önce yapay zekâ ile düzeltilsin, biçimlendirilsin ya da çevrilsin."
     },
     "history": {
-      "title": "Dikte geçmişi",
-      "openFolder": "Kayıtlar Klasörünü Aç",
-      "loading": "Geçmiş yükleniyor...",
-      "empty": "Henüz transkripsiyon yok. Geçmişinizi oluşturmak için kayda başlayın!",
-      "copyToClipboard": "Transkripsiyonu panoya kopyala",
-      "showOriginal": "Düzeltmeden önceki hâlini göster",
-      "showCorrected": "Düzeltilmiş hâlini göster",
-      "save": "Transkripsiyonu kaydet",
-      "unsave": "Kaydedilenlerden kaldır",
-      "delete": "Kaydı sil",
-      "deleteError": "Kayıt silinemedi. Lütfen tekrar deneyin.",
+      "openFolder": "Kayıt klasörünü aç",
+      "loading": "Yükleniyor…",
+      "copyToClipboard": "Kopyala",
+      "save": "Sakla",
+      "unsave": "Saklamaktan vazgeç",
+      "deleteError": "Dikte silinemedi",
       "retranscribe": "Yeniden yazıya dök",
-      "retranscribeError": "Yeniden yazıya dökme başarısız oldu. Lütfen tekrar deneyin.",
-      "transcribing": "Yazıya döküyor...",
-      "transcriptionFailed": "Transkripsiyon başarısız oldu. Yeniden deneme simgesini kullanarak tekrar yazıya dökebilirsiniz.",
-      "retentionSettings": "Geçmiş ayarları",
-      "loadError": "Geçmiş yüklenemedi",
-      "loadMoreError": "Daha fazla geçmiş yüklenemedi",
-      "saveError": "Bu kayıt güncellenemedi",
-      "deleteConfirmTitle": "Bu transkripsiyon silinsin mi?",
-      "deleteConfirmText": "Transkripsiyon ve ses kaydı silinecek. Bu işlem geri alınamaz.",
-      "openFolderError": "Kayıtlar klasörü açılamadı"
+      "retranscribeError": "Yeniden yazıya dökülemedi",
+      "transcribing": "Yazıya dökülüyor…",
+      "transcriptionFailed": "Bu dikte yazıya dökülemedi.",
+      "retentionSettings": "Dikte ayarları",
+      "loadError": "Dikteler yüklenemedi",
+      "loadMoreError": "Diktelerin devamı yüklenemedi",
+      "saveError": "Dikte güncellenemedi",
+      "deleteConfirmTitle": "Bu dikte silinsin mi?",
+      "deleteConfirmText": "Metin ve ses kaydı silinecek. Bu işlem geri alınamaz.",
+      "openFolderError": "Kayıt klasörü açılamadı"
     },
     "debug": {
       "title": "Hata ayıklama",
       "logDirectory": {
-        "title": "Log dizini",
-        "description": "Log dosyalarının saklandığı konum"
+        "title": "Günlük klasörü",
+        "description": "Günlük dosyalarının durduğu yer"
       },
       "logLevel": {
-        "title": "Log seviyesi",
-        "description": "Loglamanın ayrıntı düzeyini ayarla"
+        "title": "Günlük düzeyi",
+        "description": "Günlüğe ne kadar ayrıntı yazılacağı"
       },
       "updateChecks": {
         "label": "Güncellemeleri kontrol et",
@@ -611,26 +600,26 @@
       },
       "wordCorrectionThreshold": {
         "title": "Kelime düzeltme eşiği",
-        "description": "Özel kelime düzeltmeleri için hassasiyet"
+        "description": "Bir kelimenin sözlükteki terimle değiştirilmesi için ne kadar farklı duyulabileceği"
       },
       "historyLimit": {
-        "title": "Geçmiş limiti",
-        "description": "Saklanacak maksimum geçmiş kaydı sayısı",
-        "entries": "kayıt"
+        "title": "Dikte sayısı",
+        "description": "En fazla kaç dikte tutulacağı",
+        "entries": "dikte"
       },
       "recordingRetention": {
         "title": "Kayıtları otomatik sil",
-        "description": "Alan tasarrufu için eski kayıtları otomatik olarak siler",
+        "description": "Yer açmak için eski ses kayıtlarını siler",
         "never": "Asla",
         "preserveLimit": "Son {{count}} kaydı tut",
         "days3": "3 gün sonra",
         "weeks2": "2 hafta sonra",
         "months3": "3 ay sonra",
-        "placeholder": "Saklama süresi seçin..."
+        "placeholder": "Süre seç…"
       },
       "postProcessingToggle": {
-        "label": "Son işlem",
-        "description": "Transkripsiyon sonrası yapay zekâ destekli metin iyileştirmeyi etkinleştirir"
+        "label": "Dikteleri düzelt",
+        "description": "Söylediklerini yazmadan önce yapay zekâya düzelttirir"
       },
       "muteWhileRecording": {
         "label": "Kayıt sırasında sessize al",
@@ -638,46 +627,46 @@
       },
       "appendTrailingSpace": {
         "label": "Sonuna boşluk ekle",
-        "description": "Yapıştırılan transkripsiyondan sonra boşluk ekler"
+        "description": "Yazılan metnin sonuna bir boşluk koyar"
       },
       "keyboardImplementation": {
-        "title": "Klavye uygulaması",
-        "description": "Klavye kısayolları için kullanılacak altyapıyı seçin.",
+        "title": "Kısayol altyapısı",
+        "description": "Klavye kısayollarını dinleyen altyapı.",
         "bindingsReset": "Klavye kısayolları uyumsuzdu ve varsayılan ayarlara sıfırlandı"
       },
       "paths": {
-        "appData": "Uygulama Verileri:",
+        "appData": "Uygulama verileri:",
         "models": "Modeller:",
         "settings": "Ayarlar:"
       },
       "pasteDelay": {
         "title": "Yapıştırma gecikmesi",
-        "description": "Yapıştırma tuşu göndermeden önce gecikme (milisaniye cinsinden). Yanlış metin yapıştırılıyorsa artırın."
+        "description": "Yapıştırmadan önce beklenecek süre (milisaniye). Yanlış metin yapıştırılıyorsa artır."
       },
       "recordingBuffer": {
-        "title": "Ekstra kayıt tamponu",
-        "description": "Tuşu bıraktıktan sonra arka plandaki sesi yakalamak için kaydı sürdürme süresi (milisaniye). 0 = ekstra tampon yok."
+        "title": "Bitişte ek kayıt",
+        "description": "Tuşu bıraktıktan sonra kaydın ne kadar süreceği (milisaniye). 0: hemen durur."
       }
     },
     "about": {
       "title": "Hakkında",
       "version": {
         "title": "Sürüm",
-        "description": "Fısıltı'nin mevcut sürümü"
+        "description": "Fısıltı'nın sürümü"
       },
       "appDataDirectory": {
-        "title": "Uygulama veri dizini",
-        "description": "Fısıltı'nin verilerini sakladığı konum"
+        "title": "Uygulama verileri",
+        "description": "Fısıltı'nın verilerini sakladığı yer"
       },
       "sourceCode": {
         "title": "Kaynak kodu",
         "description": "Kaynak kodunu görüntüle ve katkıda bulun",
-        "button": "GitHub'da Görüntüle"
+        "button": "GitHub'da gör"
       },
       "supportDevelopment": {
         "title": "Geliştirmeyi destekle",
-        "description": "Fısıltı'yi geliştirmeye devam etmemize yardımcı olun",
-        "button": "Bağış Yap"
+        "description": "Fısıltı'nın gelişmesine katkıda bulun",
+        "button": "Bağış yap"
       },
       "acknowledgments": {
         "title": "Teşekkürler",
@@ -704,9 +693,9 @@
     "updateAvailable": "Güncelleme mevcut: {{version}}",
     "updateAvailableShort": "Güncelleme mevcut",
     "upToDate": "Güncel",
-    "downloadUpdate": "Güncellemeyi İndir",
-    "restart": "Yeniden Başlat",
-    "updateCheckingDisabled": "Güncelleme Kontrolü Devre Dışı",
+    "downloadUpdate": "Güncellemeyi indir",
+    "restart": "Yeniden başlat",
+    "updateCheckingDisabled": "Güncelleme denetimi kapalı",
     "downloading": "İndiriliyor... %{{progress}}",
     "installing": "Yükleniyor...",
     "preparing": "Hazırlanıyor...",
@@ -727,7 +716,7 @@
     "open": "Aç",
     "default": "Varsayılan",
     "enabled": "Etkin",
-    "disabled": "Devre Dışı",
+    "disabled": "Devre dışı",
     "on": "Açık",
     "off": "Kapalı",
     "yes": "Evet",
@@ -740,19 +729,19 @@
     "retry": "Tekrar dene"
   },
   "accessibility": {
-    "permissionsRequired": "Erişilebilirlik İzinleri Gerekli",
-    "permissionsDescription": "Fısıltı, transkribe edilen metni yazabilmek için erişilebilirlik izinlerine ihtiyaç duyar.",
-    "openSettings": "Sistem Ayarlarını Aç",
+    "permissionsRequired": "Erişilebilirlik izni gerekiyor",
+    "permissionsDescription": "Fısıltı, metni başka uygulamalara yazabilmek için bu izne ihtiyaç duyar.",
+    "openSettings": "Sistem Ayarları'nı aç",
     "dismiss": "Yoksay"
   },
   "errors": {
     "loadDirectory": "Dizin yüklenirken hata oluştu: {{error}}",
     "micPermissionDeniedTitle": "Mikrofon erişimi reddedildi",
     "micPermissionDenied": {
-      "generic": "Mikrofon erişimi işletim sistemi tarafından reddedildi. Lütfen sistem ayarlarından mikrofon iznini verin.",
-      "windows": "Ayarlar → Gizlilik ve güvenlik → Mikrofon (masaüstü uygulama erişimi dahil) bölümünden mikrofon erişimini etkinleştirin.",
-      "macos": "Sistem Ayarları → Gizlilik ve Güvenlik → Mikrofon bölümünden mikrofon erişimini verin.",
-      "linux": "Sisteminizin ses veya gizlilik ayarlarından mikrofon erişimini verin."
+      "generic": "İşletim sistemi mikrofona izin vermiyor. Sistem ayarlarından izin ver.",
+      "windows": "Ayarlar → Gizlilik ve güvenlik → Mikrofon bölümünden izin ver (masaüstü uygulamaları dahil).",
+      "macos": "Sistem Ayarları → Gizlilik ve Güvenlik → Mikrofon bölümünden izin ver.",
+      "linux": "Sisteminin ses ya da gizlilik ayarlarından izin ver."
     },
     "recordingFailed": "Kayıt başlatılamadı: {{error}}",
     "modelLoadFailed": "Model yüklenemedi: {{model}}",
@@ -770,39 +759,53 @@
       "extractFailed": "İndirilen model açılamadı"
     },
     "dictation": {
-      "transcription": "Yazıya dökme başarısız oldu",
-      "paste": "Metin yapıştırılamadı",
-      "model_load": "Transkripsiyon modeli yüklenemedi",
-      "no_speech": "Konuşma algılanmadı",
-      "recording": "Kayıt başarısız oldu",
-      "generic": "Dikte başarısız oldu"
+      "transcription": "Yazıya dökülemedi",
+      "paste": "Metin yazılamadı",
+      "model_load": "Model yüklenemedi",
+      "no_speech": "Konuşma duyulmadı",
+      "recording": "Ses kaydedilemedi",
+      "generic": "Dikte tamamlanamadı"
     }
   },
   "appLanguage": {
     "title": "Uygulama dili",
-    "description": "Fısıltı arayüzünün dilini değiştirin"
+    "description": "Fısıltı arayüzünün dili"
   },
   "overlay": {
-    "transcribing": "Transkribe ediliyor...",
-    "processing": "İşleniyor...",
-    "cancel": "Kaydı iptal et"
+    "transcribing": "Yazıya dökülüyor",
+    "processing": "Düzeltiliyor",
+    "cancel": "Kaydı iptal et",
+    "skipEdit": "Ham metni yaz",
+    "done": "Yazıldı",
+    "doneCorrected": "Düzeltilip yazıldı",
+    "undo": "Geri al",
+    "undoFailed": "Geri alınamadı",
+    "error": {
+      "pasteClipboard": "Yazılamadı, metin panoda",
+      "paste": "Metin yazılamadı",
+      "transcription": "Yazıya dökülemedi, kaydın Dikteler'de",
+      "model_load": "Model yüklenemedi",
+      "no_speech": "Konuşma duyulmadı",
+      "recording": "Ses kaydedilemedi",
+      "generic": "Dikte tamamlanamadı"
+    }
   },
   "meeting": {
     "title": "Toplantı",
     "recording": "Kayıtta",
     "startMeeting": "Toplantı başlat",
     "stopMeeting": "Bitir",
-    "transcript": "Transkript",
-    "transcriptEmpty": "Henüz transkript yok. Canlı sesi yakalamak için bir toplantı başlat.",
+    "transcript": "Döküm",
+    "transcriptEmpty": "Henüz döküm yok. Söylenenleri görmek için bir toplantı başlat.",
     "transcriptionFailed": "Yazıya dökme başarısız oldu, bu yüzden bu toplantının metni yok. Ses kaydedildi ve kayıt korundu. Sebep: {{error}}",
     "liveTranslateTargetLabel": "Şu dile çevir",
     "liveTranslateTargetDescription": "Canlı konuşmanın çevrileceği dil.",
     "listening": "Dinleniyor…",
-    "cloudLivePreviewOff": "Kayıt sürüyor… bulut model: metin, toplantıyı durdurduğunuzda oluşturulur.",
+    "cloudLivePreviewOff": "Kayıt sürüyor. Metin, toplantıyı bitirdiğinde bulutta oluşturulacak.",
     "notes": "Notlar",
     "summarize": "Özetle",
     "summarizing": "Özetleniyor…",
-    "copyTranscript": "Transkripti kopyala",
+    "copyTranscript": "Dökümü kopyala",
     "copyNotes": "Notları kopyala",
     "copied": "Kopyalandı",
     "pastMeetings": "Geçmiş toplantılar",
@@ -810,7 +813,7 @@
     "pastMeetingsError": "Geçmiş toplantılar yüklenemedi",
     "empty": {
       "title": "Henüz toplantı yok",
-      "description": "Canlı transkript, notların ve özet tek yerde olsun diye bir toplantı başlat ya da elindeki bir kaydı içe aktar. Ses dosyasını bu pencereye sürükleyip bırakman da yeterli."
+      "description": "Canlı döküm, notların ve özet tek yerde olsun diye bir toplantı başlat ya da elindeki bir kaydı içe aktar. Ses dosyasını bu pencereye sürükleyip bırakman da yeterli."
     },
     "hasSummary": "Özeti var",
     "untitledMeeting": "Adsız toplantı",
@@ -832,7 +835,7 @@
       "clear": "Sohbeti temizle",
       "thinking": "Düşünüyor…",
       "empty": "Bu toplantı hakkında her şeyi sorabilirsin: ne karar verildi, kim neyi üstlendi, bir konuda ne konuşuldu.",
-      "noTranscript": "Bu toplantının soru sorulabilecek bir transkripti yok.",
+      "noTranscript": "Bu toplantının soru sorulabilecek bir dökümü yok.",
       "copyAnswer": "Cevabı kopyala",
       "you": "Sen",
       "thinkingWith": "{{name}} soruluyor…",
@@ -842,7 +845,7 @@
     "signal": "Sinyal",
     "speakerYou": "Sen",
     "speakerOthers": "Karşı taraf",
-    "finalizing": "Transkript sonlandırılıyor…",
+    "finalizing": "Döküm tamamlanıyor…",
     "livePreview": "Canlı önizleme",
     "autoSummarize": "Toplantı bitince otomatik özetle",
     "audio": "Ses",
@@ -858,7 +861,7 @@
     "customPromptPlaceholder": "İsteğe bağlı: notların nasıl çıkarılmasını istediğini yaz…",
     "regenerate": "Yeniden oluştur",
     "regenerating": "Yeniden oluşturuluyor…",
-    "generateFromNotes": "Notlarımdan ve transkriptten özet çıkar",
+    "generateFromNotes": "Notlarımdan ve dökümden özet çıkar",
     "search": "Ara",
     "searchPlaceholder": "Toplantılarda ara…",
     "searchNoResults": "Aramanla eşleşen toplantı yok.",
@@ -871,7 +874,7 @@
     "exporting": "Dışa aktarılıyor…",
     "exportError": "Toplantı dışa aktarılamadı.",
     "recoverTitle": "Yarım kalmış bir toplantı bulundu",
-    "recoverDescription": "Bir toplantı düzgün bitmemiş. Transkripti geri getirmek için kurtar.",
+    "recoverDescription": "Bir toplantı düzgün bitmemiş. Dökümünü geri getirmek için kurtar.",
     "recover": "Kurtar",
     "recovering": "Kurtarılıyor…",
     "discard": "Sil",
@@ -882,37 +885,37 @@
     "summaryCloud": "Özet {{provider}} ile çıkarılır, cihazından çıkar",
     "summaryNoProvider": "Özet için bir sağlayıcı ayarlanmamış",
     "autoDetectSection": "Otomatik toplantı algılama",
-    "autoDetectToggle": "Toplantıları algıla ve transkripsiyon başlatmayı öner",
-    "autoDetectDescription": "Bir toplantı uygulaması (Zoom, Teams, Meet…) mikrofonu kullanmaya başladığında transkripsiyonu başlatmak için bir istem gösterilir.",
+    "autoDetectToggle": "Toplantıları algıla ve kaydetmeyi öner",
+    "autoDetectDescription": "Zoom, Teams, Meet gibi bir uygulama mikrofonu kullanmaya başladığında toplantıyı başlatmak isteyip istemediğin sorulur.",
     "autoEndToggle": "Uzun süreli sessizlikte bitirmeyi öner",
-    "autoEndDescription": "Seçilen süre boyunca konuşma algılanmazsa toplantıyı bitirmek isteyip istemediğiniz sorulur; yanıt vermezseniz toplantı otomatik olarak bitirilir.",
+    "autoEndDescription": "Seçilen süre boyunca kimse konuşmazsa toplantıyı bitirmek isteyip istemediğin sorulur; yanıt vermezsen kendiliğinden biter.",
     "silenceTimeoutLabel": "Sormadan önceki sessizlik süresi",
-    "silenceTimeoutDescription": "Bitirmek isteyip istemediğinizin sorulması için toplantının ne kadar süre sessiz kalması gerektiği.",
+    "silenceTimeoutDescription": "Sorunun gelmesi için toplantının ne kadar sessiz kalması gerektiği.",
     "autoEndGraceLabel": "Yanıtsız kalırsa otomatik bitir",
-    "autoEndGraceDescription": "Toplantı kendiliğinden bitmeden önce bu sorunun yanıt için ne kadar bekleyeceği.",
+    "autoEndGraceDescription": "Yanıt vermezsen toplantının ne kadar sonra biteceği.",
     "durationMinutes": "{{count}} dk",
     "durationSeconds": "{{count}} sn",
     "tabSession": "Oturum",
     "tabHistory": "Geçmiş",
     "tabSettings": "Ayarlar",
     "idleTitle": "Hazır olduğunda başla",
-    "idleDescription": "Canlı transkript ve notlar için bir toplantı başlat.",
+    "idleDescription": "Canlı döküm ve notlar için bir toplantı başlat.",
     "recentMeetings": "Son toplantılar",
     "viewAllMeetings": "Tümü",
     "lastSession": "Son oturum",
     "newMeeting": "Yeni toplantı",
     "summaryOptions": "Özet seçenekleri",
     "generateSummary": "Özet çıkar",
-    "generateSummaryHint": "Notların ve transkript birlikte kullanılır.",
+    "generateSummaryHint": "Notların ve döküm birlikte kullanılır.",
     "today": "Bugün",
     "yesterday": "Dün",
     "autoSummarizeDescription": "Toplantı biter bitmez özet kendiliğinden çıkarılsın.",
     "generalSection": "Genel",
     "calendarNamesToggle": "Toplantıları takvimden adlandır",
-    "calendarNamesDescription": "Yeni oturumlar, o sırada devam eden takvim etkinliğinin adını alır. Etkinleştirince takvim erişimi istenir.",
-    "calendarAccessDenied": "Takvim erişimi reddedildi. Sistem Ayarları → Gizlilik ve Güvenlik → Takvimler bölümünden izin verebilirsiniz.",
-    "geminiSection": "Canlı transkripsiyon (Gemini)",
-    "geminiNeedsKey": "Canlı transkripsiyon ve konuşmacı tanıma için Gemini API anahtarı gerekiyor.",
+    "calendarNamesDescription": "Yeni toplantılar, o sırada süren takvim etkinliğinin adını alır. Açtığında takvim erişimi istenir.",
+    "calendarAccessDenied": "Takvim erişimi reddedildi. Sistem Ayarları → Gizlilik ve Güvenlik → Takvimler bölümünden izin verebilirsin.",
+    "geminiSection": "Canlı döküm (Gemini)",
+    "geminiNeedsKey": "Canlı döküm ve konuşmacı tanıma için Gemini API anahtarı gerekiyor.",
     "geminiOpenModels": "Modelleri aç",
     "identifySpeakers": {
       "title": "Konuşmacıları ayır",
@@ -933,13 +936,13 @@
     "liveModeTranscribe": "Canlı yazıya dök",
     "liveModeTranslate": "Canlı çevir",
     "liveModeNote": {
-      "off": "Ses, yalnızca siz toplantıyı durdurduktan sonra ve yukarıdaki seçenek açıksa Google'a gönderilir.",
-      "transcribe": "Metin, insanlar konuştukça belirir. Canlı çeviriden yaklaşık dört kat daha ucuzdur. Toplantı bittiğinde konuşmacı adlarını almak için yukarıdaki seçeneği açık bırakın.",
-      "translate": "Metin, insanlar konuştukça her satırın altında çevirisiyle birlikte belirir. En pahalı seçenektir ve konuşmacı adlarını alamayan tek seçenektir — ikinci bir geçiş çeviriyi kaybettirirdi."
+      "off": "Ses, yalnızca toplantıyı bitirdikten sonra ve yukarıdaki seçenek açıksa Google'a gönderilir.",
+      "transcribe": "Metin, insanlar konuştukça belirir. Canlı çeviriden yaklaşık dört kat ucuzdur. Toplantı bitince konuşmacı adlarını da istiyorsan yukarıdaki seçeneği açık bırak.",
+      "translate": "Metin, konuşuldukça altında çevirisiyle belirir. En pahalı seçenek budur ve konuşmacı adlarını veremez."
     },
     "transcriptSpeakerUnknown": "Konuşmacı",
     "subtitlesToggle": "Ekranda canlı altyazı göster",
-    "subtitlesDescription": "Toplantı sürerken diğer katılımcıların söylediklerini ekranınızın altına yakın bir yerde gösterir; böylece görüşmeden ayrılmadan takip edebilirsiniz. Tıklamaları alttaki pencereye geçirir, ekran paylaşımında ve kayıtlarda görünmez.",
+    "subtitlesDescription": "Diğer katılımcıların söylediklerini ekranının altında gösterir; görüşmeden ayrılmadan takip edebilirsin. Tıklamaları engellemez, ekran paylaşımında ve kayıtlarda görünmez.",
     "stillProcessing": "Yazıya dökülüyor",
     "costEstimate": "~${{amount}}",
     "costTooltip": "API'nin bildirdiği token sayılarından, herkese açık fiyatların bir anlık görüntüsüne göre hesaplanır. Önizleme fiyat değişiklikleri ile ücretsiz kota ve faturalandırma indirimleri hesaba katılmaz, bu yüzden faturayla birebir uyuşmaz. Sondaki + işareti, bir modelin yayımlanmış fiyatı olmadığını ve gerçek maliyetin daha yüksek olduğunu gösterir.",
@@ -950,7 +953,7 @@
       "busyMeeting": "Devam eden toplantı bitince kullanılabilir.",
       "choose": "Dosya seç",
       "dropHere": "Yazıya dökmek için bırak",
-      "unsupported": "Bu dosya türü desteklenmiyor. m4a, mp3, wav, flac veya ogg deneyin.",
+      "unsupported": "Bu dosya türü desteklenmiyor. m4a, mp3, wav, flac ya da ogg dene.",
       "fileFilter": "Ses kayıtları",
       "stage": {
         "decoding": "Ses okunuyor",
@@ -981,13 +984,13 @@
     "durationHoursMinutes": "{{hours}} sa {{minutes}} dk",
     "recovered": "Toplantı kurtarıldı",
     "discardConfirmTitle": "Bu toplantı atılsın mı?",
-    "discardConfirmWithAudio": "Kaydedilen ses ve yarım kalan transkript silinecek. Bu işlem geri alınamaz.",
-    "discardConfirmText": "Yarım kalan transkript silinecek. Bu işlem geri alınamaz.",
+    "discardConfirmWithAudio": "Kaydedilen ses ve yarım kalan döküm silinecek. Bu işlem geri alınamaz.",
+    "discardConfirmText": "Yarım kalan döküm silinecek. Bu işlem geri alınamaz.",
     "recoverTitleUnfinished": "Bu toplantının işlenmesi tamamlanmadı",
     "recoverTitleInterrupted": "Bu toplantı yarıda kesildi",
-    "recoverDescriptionWithAudio": "Ses kaydı saklandı. Sesi yeniden yazıya döküp normal bir toplantı olarak kaydetmek için kurtarın.",
-    "recoverDescriptionPartial": "Ses kaydı artık mevcut değil. Kurtarma, toplantı sürerken kaydedilen yarım transkripti korur.",
-    "confirmDeleteText": "\"{{title}}\" ile birlikte transkripti, notları, özeti ve ses kaydı silinecek. Bu işlem geri alınamaz.",
+    "recoverDescriptionWithAudio": "Ses kaydı duruyor. Yeniden yazıya döküp normal bir toplantı olarak kaydetmek için kurtar.",
+    "recoverDescriptionPartial": "Ses kaydı artık yok. Kurtarırsan toplantı sırasında yazılan yarım döküm saklanır.",
+    "confirmDeleteText": "“{{title}}” dökümü, notları, özeti ve ses kaydıyla birlikte silinecek. Bu işlem geri alınamaz.",
     "deleteNamed": "\"{{title}}\" toplantısını sil",
     "markdownFilter": "Markdown",
     "exported": "Toplantı dışa aktarıldı",
@@ -996,7 +999,7 @@
       "stopFailed": "Toplantı düzgün şekilde durdurulamadı: {{error}}",
       "summaryFailed": "Özet oluşturulamadı: {{error}}",
       "askFailed": "Cevap verilemedi: {{error}}",
-      "notesSaveFailed": "Notlarınız kaydedilemedi: {{error}}",
+      "notesSaveFailed": "Notların kaydedilemedi: {{error}}",
       "recoverFailed": "Bu toplantı kurtarılamadı: {{error}}",
       "discardFailed": "Bu toplantı atılamadı: {{error}}",
       "renameFailed": "Toplantı yeniden adlandırılamadı: {{error}}",
@@ -1014,14 +1017,14 @@
       "descriptionLlm": "Özetleri ve başlıkları yazar, toplantılarla ilgili sorularını yanıtlar; Yapay zekâ sekmesindeki sağlayıcıyı ve modeli kullanır.",
       "descriptionCli": "Özetleri ve başlıkları yazar, toplantılarla ilgili sorularını {{name}} ile yanıtlar; onun kendi oturumunu ve modelini kullanır.",
       "missingDescription": "{{name}} artık kurulu değil. Yeniden kur ya da başka bir seçenek seç.",
-      "llm": "AI sağlayıcı",
+      "llm": "Yapay zekâ sağlayıcısı",
       "llmNamed": "Yapay zekâ sekmesindeki ({{name}})"
     }
   },
   "meetingPrompt": {
     "startTitle": "Toplantı algılandı",
-    "startBody": "{{app}} bir toplantıda görünüyor. Transkripsiyon başlatılsın mı?",
-    "startBodyGeneric": "Bir toplantı başlamış görünüyor. Transkripsiyon başlatılsın mı?",
+    "startBody": "{{app}} mikrofonu kullanıyor. Toplantı yazıya dökülsün mü?",
+    "startBodyGeneric": "Bir toplantı başlamış görünüyor. Yazıya dökülsün mü?",
     "start": "Başlat",
     "dismiss": "Yoksay",
     "endTitleSilence": "Sessizlik algılandı",
@@ -1059,7 +1062,7 @@
     },
     "meeting": {
       "title": "Toplantı",
-      "description": "Mikrofonunu ve görüşmeyi kaydeder, notların transkriptin yanında durur.",
+      "description": "Mikrofonunu ve görüşmeyi kaydeder, notların dökümün yanında durur.",
       "start": "Başlat",
       "import": "İçe aktar",
       "recording": "Kayıtta",
@@ -1078,5 +1081,43 @@
     "modelChosenDescription": "Büyük modeller daha iyi yazar, küçük modeller daha hızlı yanıt verir.",
     "notInstalled": "{{name}} (kurulu değil)",
     "notInstalledDescription": "{{name}} bu bilgisayarda kurulu değil. Kurup oturum aç ya da başka bir sağlayıcı seç."
+  },
+  "dictations": {
+    "search": "Diktelerde ara",
+    "noResults": "“{{query}}” ile eşleşen dikte yok.",
+    "empty": "Henüz dikte yok",
+    "emptyHold": "Herhangi bir uygulamada {{shortcut}} kısayolunu basılı tutup konuş. Söylediklerin oraya yazılır, bir kopyası burada durur.",
+    "emptyPress": "Herhangi bir uygulamada {{shortcut}} kısayoluna basıp konuş, bitince yeniden bas. Söylediklerin oraya yazılır, bir kopyası burada durur.",
+    "speech": "{{seconds}} sn konuşma",
+    "insertedIn": "{{seconds}} sn'de yazıldı",
+    "heard": "Duyulan",
+    "listen": "Dinle",
+    "addToDictionary": "Sözlüğe ekle",
+    "collapse": "Kapat",
+    "audioMissing": "Ses kaydı açılamadı"
+  },
+  "dictionary": {
+    "added": "“{{term}}” sözlüğe eklendi",
+    "remove": "“{{term}}” öğesini kaldır",
+    "terms": {
+      "title": "Terimler",
+      "description": "Sık yanlış duyulan adlar ve teknik kelimeler. Benzer duyulan kelimeler buradaki gibi yazılır, aldıkları ekler korunur.",
+      "placeholder": "Kelime ya da söz öbeği",
+      "search": "Terimlerde ara",
+      "noResults": "Eşleşen terim yok.",
+      "duplicate": "“{{term}}” zaten var"
+    },
+    "developer": {
+      "title": "Yazılımcı terimleri",
+      "description": "pull request, deploy, endpoint, Kubernetes ve benzerleri.",
+      "add_one": "{{count}} terimi ekle",
+      "add_other": "{{count}} terimi ekle"
+    },
+    "rules": {
+      "title": "Değiştirmeler",
+      "description": "Soldaki her duyulduğunda sağdaki yazılır. E-posta adresi, imza ya da inatçı bir hata için.",
+      "from": "Duyulan",
+      "to": "Yazılacak"
+    }
   }
 }

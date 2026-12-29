@@ -1,0 +1,11 @@
+/* One typeface on every desktop. macOS keeps its own (San Francisco), so it
+ * never loads these files; the browser only fetches the scripts it needs. */
+@import "@fontsource-variable/inter/wght.css";
+
+:root {
+  --font-app: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+}
+:root[data-platform="macos"] {
+  --font-app:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}

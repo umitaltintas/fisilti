@@ -2,6 +2,9 @@ use crate::input;
 use crate::settings;
 use crate::settings::OverlayPosition;
 use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(not(target_os = "linux"))]
+use std::sync::Mutex;
+use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize};
 
 #[cfg(not(target_os = "macos"))]
@@ -29,8 +32,30 @@ tauri_panel! {
     })
 }
 
-const OVERLAY_WIDTH: f64 = 172.0;
-const OVERLAY_HEIGHT: f64 = 36.0;
+/// Size before the page has asked for the one it needs (see
+/// [`resize_recording_overlay`]).
+#[cfg(not(target_os = "linux"))]
+const INITIAL_SIZE: (f64, f64) = (200.0, 64.0);
+/// Linux keeps one size, large enough for everything the page shows: a resize
+/// has to go through the compositor and would cut the content off meanwhile.
+/// Clicks outside the content are let through instead.
+#[cfg(target_os = "linux")]
+const INITIAL_SIZE: (f64, f64) = (480.0, 80.0);
+/// Bounds for what the page may ask for.
+#[cfg(not(target_os = "linux"))]
+const MIN_SIZE: (f64, f64) = (80.0, 40.0);
+#[cfg(not(target_os = "linux"))]
+const MAX_SIZE: (f64, f64) = (640.0, 160.0);
+
+#[cfg(not(target_os = "linux"))]
+static OVERLAY_SIZE: Mutex<(f64, f64)> = Mutex::new(INITIAL_SIZE);
+
+fn overlay_size() -> (f64, f64) {
+    #[cfg(target_os = "linux")]
+    return INITIAL_SIZE;
+    #[cfg(not(target_os = "linux"))]
+    *OVERLAY_SIZE.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 #[cfg(target_os = "macos")]
 const OVERLAY_TOP_OFFSET: f64 = 46.0;
@@ -48,8 +73,8 @@ const OVERLAY_BOTTOM_OFFSET: f64 = 40.0;
 #[cfg(target_os = "linux")]
 fn layer_edges(position: OverlayPosition) -> &'static [(Edge, i32)] {
     match position {
-        OverlayPosition::Top => &[(Edge::Top, 8)],
-        OverlayPosition::Bottom | OverlayPosition::None => &[(Edge::Bottom, 12)],
+        OverlayPosition::Top => &[(Edge::Top, 0)],
+        OverlayPosition::Bottom | OverlayPosition::None => &[(Edge::Bottom, 4)],
     }
 }
 
@@ -161,11 +186,12 @@ fn calculate_overlay_position(app_handle: &AppHandle) -> Option<(f64, f64)> {
 
     let settings = settings::get_settings(app_handle);
 
-    let x = monitor_x + (monitor_width - OVERLAY_WIDTH) / 2.0;
+    let (width, height) = overlay_size();
+    let x = monitor_x + (monitor_width - width) / 2.0;
     let y = match settings.overlay_position {
         OverlayPosition::Top => monitor_y + OVERLAY_TOP_OFFSET,
         OverlayPosition::Bottom | OverlayPosition::None => {
-            monitor_y + monitor_height - OVERLAY_HEIGHT - OVERLAY_BOTTOM_OFFSET
+            monitor_y + monitor_height - height - OVERLAY_BOTTOM_OFFSET
         }
     };
 
@@ -195,7 +221,7 @@ pub fn create_recording_overlay(app_handle: &AppHandle) {
     )
     .title("Recording")
     .resizable(false)
-    .inner_size(OVERLAY_WIDTH, OVERLAY_HEIGHT)
+    .inner_size(INITIAL_SIZE.0, INITIAL_SIZE.1)
     .shadow(false)
     .maximizable(false)
     .minimizable(false)
@@ -223,11 +249,7 @@ pub fn create_recording_overlay(app_handle: &AppHandle) {
             #[cfg(target_os = "linux")]
             {
                 let position = settings::get_settings(app_handle).overlay_position;
-                if crate::layer_shell::pin(
-                    &window,
-                    (OVERLAY_WIDTH, OVERLAY_HEIGHT),
-                    layer_edges(position),
-                ) {
+                if crate::layer_shell::pin(&window, INITIAL_SIZE, layer_edges(position)) {
                     debug!("Recording overlay pinned with layer shell");
                 } else {
                     debug!("No layer shell; the recording overlay is a regular window");
@@ -254,8 +276,8 @@ pub fn create_recording_overlay(app_handle: &AppHandle) {
             .position(tauri::Position::Logical(tauri::LogicalPosition { x, y }))
             .level(PanelLevel::Status)
             .size(tauri::Size::Logical(tauri::LogicalSize {
-                width: OVERLAY_WIDTH,
-                height: OVERLAY_HEIGHT,
+                width: INITIAL_SIZE.0,
+                height: INITIAL_SIZE.1,
             }))
             .has_shadow(false)
             .transparent(true)
@@ -289,13 +311,30 @@ fn hide_is_current(scheduled: u64, now: u64) -> bool {
     scheduled == now
 }
 
-fn show_overlay_state(app_handle: &AppHandle, state: &str) {
-    OVERLAY_GENERATION.fetch_add(1, Ordering::SeqCst);
+/// What the overlay shows.
+#[derive(Clone, Debug, Default, serde::Serialize)]
+pub struct OverlayUpdate {
+    /// "recording" | "transcribing" | "processing" | "done" | "error"
+    pub state: &'static str,
+    /// done: the app the text went into.
+    pub app: Option<String>,
+    /// done: the AI edit changed something.
+    pub corrected: bool,
+    /// done: one Ctrl+Z takes the text back.
+    pub can_undo: bool,
+    /// error: the stage of [`crate::utils::DictationStage`].
+    pub stage: Option<&'static str>,
+    /// error: the text is on the clipboard instead.
+    pub on_clipboard: bool,
+}
+
+fn show_overlay(app_handle: &AppHandle, update: OverlayUpdate) -> u64 {
+    let generation = OVERLAY_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
 
     // Check if overlay should be shown based on position setting
     let settings = settings::get_settings(app_handle);
     if settings.overlay_position == OverlayPosition::None {
-        return;
+        return generation;
     }
 
     update_overlay_position(app_handle);
@@ -307,7 +346,77 @@ fn show_overlay_state(app_handle: &AppHandle, state: &str) {
         #[cfg(target_os = "windows")]
         force_overlay_topmost(&overlay_window);
 
-        let _ = overlay_window.emit("show-overlay", state);
+        let _ = overlay_window.emit("show-overlay", update);
+    }
+    generation
+}
+
+fn show_overlay_state(app_handle: &AppHandle, state: &'static str) {
+    show_overlay(
+        app_handle,
+        OverlayUpdate {
+            state,
+            ..Default::default()
+        },
+    );
+}
+
+/// Show how a dictation ended, for `visible`, then hide.
+pub fn show_overlay_result(app_handle: &AppHandle, update: OverlayUpdate, visible: Duration) {
+    let shown = show_overlay(app_handle, update);
+    let app = app_handle.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(visible);
+        if hide_is_current(shown, OVERLAY_GENERATION.load(Ordering::SeqCst)) {
+            hide_recording_overlay(&app);
+        }
+    });
+}
+
+/// Show the words heard so far. Ignored by the page unless it is recording.
+pub fn show_live_text(app_handle: &AppHandle, settled: &str, pending: &str) {
+    #[derive(Clone, serde::Serialize)]
+    struct LiveText<'a> {
+        settled: &'a str,
+        pending: &'a str,
+    }
+    if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
+        let _ = overlay_window.emit("overlay-text", LiveText { settled, pending });
+    }
+}
+
+/// Make the window as large as its content, keeping it centred.
+#[cfg(not(target_os = "linux"))]
+pub fn resize_recording_overlay(app_handle: &AppHandle, width: f64, height: f64) {
+    if !(width.is_finite() && height.is_finite()) {
+        return;
+    }
+    let size = (
+        width.ceil().clamp(MIN_SIZE.0, MAX_SIZE.0),
+        height.ceil().clamp(MIN_SIZE.1, MAX_SIZE.1),
+    );
+    {
+        let mut current = OVERLAY_SIZE.lock().unwrap_or_else(|e| e.into_inner());
+        if *current == size {
+            return;
+        }
+        *current = size;
+    }
+    let Some(window) = app_handle.get_webview_window("recording_overlay") else {
+        return;
+    };
+    let _ = window.set_size(tauri::Size::Logical(tauri::LogicalSize {
+        width: size.0,
+        height: size.1,
+    }));
+    update_overlay_position(app_handle);
+}
+
+/// Let clicks through everywhere but on the content, which the page centres.
+#[cfg(target_os = "linux")]
+pub fn resize_recording_overlay(app_handle: &AppHandle, width: f64, height: f64) {
+    if let Some(window) = app_handle.get_webview_window("recording_overlay") {
+        crate::layer_shell::accept_clicks_in_centre(&window, INITIAL_SIZE, (width, height));
     }
 }
 

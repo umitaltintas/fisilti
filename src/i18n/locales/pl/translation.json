@@ -457,14 +457,6 @@
           "hour1": "Po 1 godzinie",
           "sec15": "Po 15 sekundach (Debug)"
         }
-      },
-      "customWords": {
-        "title": "Własne słowa",
-        "description": "Dodaj słowa, które często są źle rozpoznawane lub zapisywane podczas transkrypcji. System automatycznie poprawi podobnie brzmiące słowa, aby pasowały do Twojej listy.",
-        "placeholder": "Dodaj słowo",
-        "add": "Dodaj",
-        "remove": "Usuń {{word}}",
-        "duplicate": "\"{{word}}\" już istnieje"
       }
     },
     "postProcessing": {
@@ -546,14 +538,11 @@
       "description": "Pozwól modelowi AI poprawić, sformatować lub przetłumaczyć każdą transkrypcję przed wklejeniem."
     },
     "history": {
-      "title": "Historia dyktowania",
       "openFolder": "Otwórz folder nagrań",
       "loading": "Wczytywanie historii...",
-      "empty": "Brak transkrypcji. Rozpocznij nagrywanie, aby zbudować historię!",
       "copyToClipboard": "Kopiuj transkrypcję do schowka",
       "save": "Zapisz transkrypcję",
       "unsave": "Usuń z zapisanych",
-      "delete": "Usuń wpis",
       "deleteError": "Nie udało się usunąć wpisu. Spróbuj ponownie.",
       "retranscribe": "Transkrybuj ponownie",
       "retranscribeError": "Nie udało się ponownie transkrybować. Spróbuj ponownie.",

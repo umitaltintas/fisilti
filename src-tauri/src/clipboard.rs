@@ -153,7 +153,7 @@ fn paste_via_clipboard(
     app_handle: &AppHandle,
     paste_method: PasteMethod,
     paste_delay_ms: u64,
-    on_inserted: &dyn Fn(),
+    on_inserted: &dyn Fn(bool),
 ) -> Result<(), String> {
     let saved = SavedClipboard::capture(app_handle);
 
@@ -185,7 +185,7 @@ fn paste_via_clipboard(
             _ => Err("Invalid paste method for clipboard paste".into()),
         })?;
     }
-    on_inserted();
+    on_inserted(true);
 
     Ok(())
 }
@@ -746,12 +746,12 @@ fn paste_direct(
     app_handle: &AppHandle,
     text: &str,
     #[cfg(target_os = "linux")] typing_tool: TypingTool,
-    on_inserted: &dyn Fn(),
+    on_inserted: &dyn Fn(bool),
 ) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
         if try_direct_typing_linux(text, typing_tool)? {
-            on_inserted();
+            on_inserted(false);
             return Ok(());
         }
         // No typing tool on Wayland: enigo would only reach XWayland windows.
@@ -778,7 +778,7 @@ fn paste_direct(
     with_enigo_on_main(app_handle, move |enigo| {
         input::paste_text_direct(enigo, &text)
     })?;
-    on_inserted();
+    on_inserted(false);
     Ok(())
 }
 
@@ -838,8 +838,14 @@ fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool
 ///
 /// `on_inserted` runs as soon as the text was sent to the app. Returning can
 /// take longer: a borrowed clipboard is only given back once the app had time
-/// to read it. Not called for `None` and external scripts.
-pub fn paste(text: String, app_handle: AppHandle, on_inserted: impl Fn()) -> Result<(), String> {
+/// to read it. Not called for `None` and external scripts. It is told whether
+/// the text went in as one paste, which one Ctrl+Z takes back; typed text may
+/// need many.
+pub fn paste(
+    text: String,
+    app_handle: AppHandle,
+    on_inserted: impl Fn(bool),
+) -> Result<(), String> {
     let settings = get_settings(&app_handle);
     let paste_method = settings.paste_method;
     let paste_delay_ms = settings.paste_delay_ms;
@@ -912,6 +918,20 @@ fn finish_paste(
         write_clipboard_text(app_handle, text, false)?;
     }
     Ok(())
+}
+
+/// Press Ctrl+Z / Cmd+Z in the focused app.
+pub fn send_undo(app_handle: &AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    if is_wayland() {
+        return crate::portal_input::send_undo(app_handle);
+    }
+    with_enigo_on_main(app_handle, input::send_undo)
+}
+
+/// Leave `text` on the clipboard, for a dictation that could not be inserted.
+pub fn keep_on_clipboard(app_handle: &AppHandle, text: &str) -> bool {
+    write_clipboard_text(app_handle, text, false).is_ok()
 }
 
 /// Press the auto-submit key on Wayland, where enigo only reaches X11 apps.

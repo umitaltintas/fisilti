@@ -1,5 +1,6 @@
 pub mod agent_cli;
 pub mod audio;
+pub mod dictation;
 pub mod history;
 pub mod meeting;
 pub mod models;

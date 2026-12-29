@@ -360,8 +360,9 @@ const system = (() => {
   const name = (
     navigator.userAgentData?.platform ?? navigator.platform
   ).toLowerCase();
-  if (/iphone|ipad|android/.test(navigator.userAgent.toLowerCase()))
-    return null;
+  const agent = navigator.userAgent.toLowerCase();
+  if (agent.includes("android")) return "android";
+  if (/iphone|ipad/.test(agent)) return null;
   if (name.includes("mac")) return "mac";
   if (name.includes("win")) return "win";
   return name.includes("linux") ? "linux" : null;

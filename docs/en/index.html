@@ -27,7 +27,8 @@
         <a class="name" href="#">Fısıltı</a>
         <a href="#dikte" class="inner">Dictation</a>
         <a href="#toplanti" class="inner">Meetings</a>
-        <a href="#modeller" class="inner">Models</a>
+        <a href="#android" class="inner">Android</a>
+        <a href="#modeller">Models</a>
         <a href="#indir">Download</a>
         <a href="https://github.com/umitaltintas/fisilti">GitHub</a>
         <a href="../" hreflang="tr" lang="tr">Türkçe</a>
@@ -82,6 +83,18 @@
         </picture>
       </section>
 
+      <section class="band phone" id="android">
+        <div>
+          <h2>On your phone it is the keyboard</h2>
+          <p>Fısıltı for Android is a keyboard. Typing and speaking happen in the same place.</p>
+          <ul class="points"><li><h3>Type Turkish without its letters</h3><p>Type calisiyorum and get çalışıyorum. Hitting the key next to the right one is fine too.</p></li><li><h3>No language to switch</h3><p>Turkish and English can share a sentence, down to English terms with Turkish endings.</p></li><li><h3>Or say it</h3><p>Hold the space bar and speak. It writes Turkish speech without the internet.</p></li></ul>
+        </div>
+        <picture>
+          <source srcset="../screens/keyboard-en-dark.webp" media="(prefers-color-scheme: dark)" />
+          <img class="shot" src="../screens/keyboard-en-light.webp" width="1080" height="1028" loading="lazy" alt="The Fısıltı keyboard: typing &#34;calisiyorum&#34; suggests &#34;çalışıyorum&#34;." />
+        </picture>
+      </section>
+
       <section class="band tint" id="modeller">
         <h2>A 33 MB model close to the 1.1 GB Whisper</h2>
         <p>We compared five local models for Turkish on the same recordings. The numbers are the percentage of words written wrong, so lower is better. TinyASR is suggested on first launch for Turkish; a bigger one is a click away.</p>
@@ -101,7 +114,7 @@
       </section>
 
       <section class="band private">
-        <h2>Your voice stays on your computer</h2>
+        <h2>What you say and type stays on your device</h2>
         <p>No account, no usage tracking. Fısıltı goes online to download models, to check for updates, and for cloud features you turn on. Cloud models are off by default and use your own API key.</p>
       </section>
 
@@ -112,6 +125,11 @@
           <section data-os="mac"><h3>macOS</h3><p>Apple silicon, macOS 14.4 or later. Signed and notarized by Apple.</p><a class="button" href="https://github.com/umitaltintas/fisilti/releases/latest">Download <small></small></a></section>
           <section data-os="win"><h3>Windows</h3><p>Windows 10 and 11, 64-bit. Not code-signed yet; if SmartScreen asks, choose More info, then Run anyway.</p><a class="button" href="https://github.com/umitaltintas/fisilti/releases/latest">Download <small></small></a></section>
           <section data-os="linux"><h3>Linux</h3><p>No package yet, so you build it from source. Tested on KDE Plasma with Wayland.</p><a class="button" href="https://github.com/umitaltintas/fisilti/blob/main/BUILD.md">Build guide <small></small></a></section>
+          <section data-os="android"><h3>Android (beta)</h3><p>Android 9 or later, 64-bit. Installs as a keyboard. The steps are below.</p><a class="button" href="https://github.com/umitaltintas/fisilti/releases/download/android-v0.2.0/Fisilti_0.2.0_android.apk">Download <small>0.2.0, 64 MB</small></a></section>
+        </div>
+        <div class="install">
+          <h3>Installing on Android</h3>
+          <ol><li>Download the APK on your phone and open it. If Android asks, allow your browser to install apps.</li><li>Open Fısıltı and go through its three steps: allow the microphone, turn the keyboard on, switch to Fısıltı.</li><li>Android will say that the keyboard may collect what you type. It shows this for every new keyboard. Fısıltı sends nothing you type anywhere.</li><li>The app tells you when there is a new version. The file you download installs over the old one and your settings stay.</li></ol>
         </div>
         <p class="build">Rust and Bun are all you need to build it yourself:</p>
         <pre>git clone https://github.com/umitaltintas/fisilti

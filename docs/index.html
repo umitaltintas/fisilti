@@ -27,7 +27,8 @@
         <a class="name" href="#">Fısıltı</a>
         <a href="#dikte" class="inner">Dikte</a>
         <a href="#toplanti" class="inner">Toplantılar</a>
-        <a href="#modeller" class="inner">Modeller</a>
+        <a href="#android" class="inner">Android</a>
+        <a href="#modeller">Modeller</a>
         <a href="#indir">İndir</a>
         <a href="https://github.com/umitaltintas/fisilti">GitHub</a>
         <a href="en/" hreflang="en" lang="en">English</a>
@@ -82,6 +83,18 @@
         </picture>
       </section>
 
+      <section class="band phone" id="android">
+        <div>
+          <h2>Telefonda klavyenin kendisi</h2>
+          <p>Fısıltı'nın Android sürümü bir klavye. Yazarken de konuşurken de aynı klavyeden çıkmazsın.</p>
+          <ul class="points"><li><h3>Türkçe harflere basmadan yazarsın</h3><p>calisiyorum yazarsın, çalışıyorum çıkar. Komşu tuşa basmak da sorun olmaz.</p></li><li><h3>Dil değiştirmezsin</h3><p>Türkçe ve İngilizce aynı cümlede geçebilir. commitlediğim, GitHub'a gibi ekli terimleri de tanır.</p></li><li><h3>Konuşarak da yazarsın</h3><p>Boşluk tuşunu basılı tutup konuş. Türkçe konuşmanı internet olmadan yazar.</p></li></ul>
+        </div>
+        <picture>
+          <source srcset="screens/keyboard-tr-dark.webp" media="(prefers-color-scheme: dark)" />
+          <img class="shot" src="screens/keyboard-tr-light.webp" width="1080" height="1028" loading="lazy" alt="Fısıltı klavyesi: &#34;calisiyorum&#34; yazılınca önerilerde &#34;çalışıyorum&#34; çıkıyor." />
+        </picture>
+      </section>
+
       <section class="band tint" id="modeller">
         <h2>33 MB'lık model, 1,1 GB'lık Whisper'a yakın</h2>
         <p>Türkçe için beş yerel modeli aynı kayıtlarda karşılaştırdık. Sayılar yanlış yazılan kelimelerin yüzdesi, düşük olan iyi. İlk açılışta TinyASR önerilir; daha büyüğünü tek tıkla seçebilirsin.</p>
@@ -101,7 +114,7 @@
       </section>
 
       <section class="band private">
-        <h2>Sesin bilgisayarında kalır</h2>
+        <h2>Sesin ve yazdıkların cihazında kalır</h2>
         <p>Hesap yok, kullanım verisi toplanmaz. Fısıltı ağa model indirirken, güncelleme denetlerken ve senin açtığın bulut özelliklerinde çıkar. Bulut modelleri kapalı gelir, kendi API anahtarınla çalışır.</p>
       </section>
 
@@ -112,6 +125,11 @@
           <section data-os="mac"><h3>macOS</h3><p>Apple Silicon, macOS 14.4 ve üstü. İmzalı ve Apple tarafından onaylı.</p><a class="button" href="https://github.com/umitaltintas/fisilti/releases/latest">İndir <small></small></a></section>
           <section data-os="win"><h3>Windows</h3><p>Windows 10 ve 11, 64 bit. Kod imzası henüz yok; SmartScreen sorarsa Ek bilgi, sonra Yine de çalıştır.</p><a class="button" href="https://github.com/umitaltintas/fisilti/releases/latest">İndir <small></small></a></section>
           <section data-os="linux"><h3>Linux</h3><p>Hazır paket yok, kaynaktan derlenir. KDE Plasma ve Wayland'de deneniyor.</p><a class="button" href="https://github.com/umitaltintas/fisilti/blob/main/BUILD.md">Derleme kılavuzu <small></small></a></section>
+          <section data-os="android"><h3>Android (beta)</h3><p>Android 9 ve üstü, 64 bit. Klavye olarak kurulur. Kurulum adımları aşağıda.</p><a class="button" href="https://github.com/umitaltintas/fisilti/releases/download/android-v0.2.0/Fisilti_0.2.0_android.apk">İndir <small>0.2.0, 64 MB</small></a></section>
+        </div>
+        <div class="install">
+          <h3>Android'e kurmak</h3>
+          <ol><li>APK dosyasını telefonunda indir ve aç. Android sorarsa tarayıcına uygulama yükleme izni ver.</li><li>Fısıltı'yı aç, üç adımı sırayla tamamla: mikrofona izin ver, klavyeyi aç, Fısıltı'ya geç.</li><li>Android, klavyenin yazdıklarını toplayabileceğini söyler. Bu uyarıyı her yeni klavyede gösterir. Fısıltı yazdıklarını hiçbir yere göndermez.</li><li>Yeni sürüm çıkınca uygulama haber verir. İndirdiğin dosya eskisinin üzerine kurulur, ayarların kalır.</li></ol>
         </div>
         <p class="build">Kaynaktan derlemek için Rust ve Bun yeterli:</p>
         <pre>git clone https://github.com/umitaltintas/fisilti

@@ -9,6 +9,12 @@ const DOCS = `${import.meta.dir}/../docs`;
 const SITE = "https://umitaltintas.github.io/fisilti/";
 const REPO = "https://github.com/umitaltintas/fisilti";
 
+/** The Android app has releases of its own (tag android-v<version>). The app
+ * reads docs/android.json to learn of a newer one, so publish the release
+ * before the site. */
+const ANDROID = { version: "0.2.0", megabytes: 64 };
+const APK = `${REPO}/releases/download/android-v${ANDROID.version}/Fisilti_${ANDROID.version}_android.apk`;
+
 /** What TinyASR hears by itself, and with the developer terms in the
  * dictionary. Real output of docs/assets/tinyasr-*.wasm. */
 const PAIRS = [
@@ -45,6 +51,7 @@ const tr = {
   nav: [
     ["#dikte", "Dikte"],
     ["#toplanti", "Toplantılar"],
+    ["#android", "Android"],
     ["#modeller", "Modeller"],
     ["#indir", "İndir"],
   ],
@@ -127,6 +134,25 @@ const tr = {
       ],
     ],
   },
+  android: {
+    title: "Telefonda klavyenin kendisi",
+    text: "Fısıltı'nın Android sürümü bir klavye. Yazarken de konuşurken de aynı klavyeden çıkmazsın.",
+    alt: 'Fısıltı klavyesi: "calisiyorum" yazılınca önerilerde "çalışıyorum" çıkıyor.',
+    points: [
+      [
+        "Türkçe harflere basmadan yazarsın",
+        "calisiyorum yazarsın, çalışıyorum çıkar. Komşu tuşa basmak da sorun olmaz.",
+      ],
+      [
+        "Dil değiştirmezsin",
+        "Türkçe ve İngilizce aynı cümlede geçebilir. commitlediğim, GitHub'a gibi ekli terimleri de tanır.",
+      ],
+      [
+        "Konuşarak da yazarsın",
+        "Boşluk tuşunu basılı tutup konuş. Türkçe konuşmanı internet olmadan yazar.",
+      ],
+    ],
+  },
   models: {
     title: "33 MB'lık model, 1,1 GB'lık Whisper'a yakın",
     text: "Türkçe için beş yerel modeli aynı kayıtlarda karşılaştırdık. Sayılar yanlış yazılan kelimelerin yüzdesi, düşük olan iyi. İlk açılışta TinyASR önerilir; daha büyüğünü tek tıkla seçebilirsin.",
@@ -135,7 +161,7 @@ const tr = {
       "Kısa cümle: 150 Common Voice kaydı. Okunan metin: 120 FLEURS kaydı. Yayın: 120 yayın kesiti. Aralık 2026.",
   },
   privacy: {
-    title: "Sesin bilgisayarında kalır",
+    title: "Sesin ve yazdıkların cihazında kalır",
     text: "Hesap yok, kullanım verisi toplanmaz. Fısıltı ağa model indirirken, güncelleme denetlerken ve senin açtığın bulut özelliklerinde çıkar. Bulut modelleri kapalı gelir, kendi API anahtarınla çalışır.",
   },
   download: {
@@ -163,7 +189,23 @@ const tr = {
         "Derleme kılavuzu",
         `${REPO}/blob/main/BUILD.md`,
       ],
+      [
+        "android",
+        "Android (beta)",
+        "Android 9 ve üstü, 64 bit. Klavye olarak kurulur. Kurulum adımları aşağıda.",
+        "İndir",
+        APK,
+      ],
     ],
+    install: {
+      title: "Android'e kurmak",
+      steps: [
+        "APK dosyasını telefonunda indir ve aç. Android sorarsa tarayıcına uygulama yükleme izni ver.",
+        "Fısıltı'yı aç, üç adımı sırayla tamamla: mikrofona izin ver, klavyeyi aç, Fısıltı'ya geç.",
+        "Android, klavyenin yazdıklarını toplayabileceğini söyler. Bu uyarıyı her yeni klavyede gösterir. Fısıltı yazdıklarını hiçbir yere göndermez.",
+        "Yeni sürüm çıkınca uygulama haber verir. İndirdiğin dosya eskisinin üzerine kurulur, ayarların kalır.",
+      ],
+    },
     build: "Kaynaktan derlemek için Rust ve Bun yeterli:",
   },
   footer: [
@@ -185,6 +227,7 @@ const en: typeof tr = {
   nav: [
     ["#dikte", "Dictation"],
     ["#toplanti", "Meetings"],
+    ["#android", "Android"],
     ["#modeller", "Models"],
     ["#indir", "Download"],
   ],
@@ -266,6 +309,25 @@ const en: typeof tr = {
       ],
     ],
   },
+  android: {
+    title: "On your phone it is the keyboard",
+    text: "Fısıltı for Android is a keyboard. Typing and speaking happen in the same place.",
+    alt: 'The Fısıltı keyboard: typing "calisiyorum" suggests "çalışıyorum".',
+    points: [
+      [
+        "Type Turkish without its letters",
+        "Type calisiyorum and get çalışıyorum. Hitting the key next to the right one is fine too.",
+      ],
+      [
+        "No language to switch",
+        "Turkish and English can share a sentence, down to English terms with Turkish endings.",
+      ],
+      [
+        "Or say it",
+        "Hold the space bar and speak. It writes Turkish speech without the internet.",
+      ],
+    ],
+  },
   models: {
     title: "A 33 MB model close to the 1.1 GB Whisper",
     text: "We compared five local models for Turkish on the same recordings. The numbers are the percentage of words written wrong, so lower is better. TinyASR is suggested on first launch for Turkish; a bigger one is a click away.",
@@ -274,7 +336,7 @@ const en: typeof tr = {
       "Short sentences: 150 Common Voice clips. Read text: 120 FLEURS clips. Broadcast: 120 clips. December 2026.",
   },
   privacy: {
-    title: "Your voice stays on your computer",
+    title: "What you say and type stays on your device",
     text: "No account, no usage tracking. Fısıltı goes online to download models, to check for updates, and for cloud features you turn on. Cloud models are off by default and use your own API key.",
   },
   download: {
@@ -302,7 +364,23 @@ const en: typeof tr = {
         "Build guide",
         `${REPO}/blob/main/BUILD.md`,
       ],
+      [
+        "android",
+        "Android (beta)",
+        "Android 9 or later, 64-bit. Installs as a keyboard. The steps are below.",
+        "Download",
+        APK,
+      ],
     ],
+    install: {
+      title: "Installing on Android",
+      steps: [
+        "Download the APK on your phone and open it. If Android asks, allow your browser to install apps.",
+        "Open Fısıltı and go through its three steps: allow the microphone, turn the keyboard on, switch to Fısıltı.",
+        "Android will say that the keyboard may collect what you type. It shows this for every new keyboard. Fısıltı sends nothing you type anywhere.",
+        "The app tells you when there is a new version. The file you download installs over the old one and your settings stay.",
+      ],
+    },
     build: "Rust and Bun are all you need to build it yourself:",
   },
   footer: [
@@ -417,6 +495,18 @@ function page(t: typeof tr): string {
         ${shot("meeting", t.meetings.alt)}
       </section>
 
+      <section class="band phone" id="android">
+        <div>
+          <h2>${escape(t.android.title)}</h2>
+          <p>${escape(t.android.text)}</p>
+          ${points(t.android.points)}
+        </div>
+        <picture>
+          <source srcset="${root}screens/keyboard-${t.lang}-dark.webp" media="(prefers-color-scheme: dark)" />
+          <img class="shot" src="${root}screens/keyboard-${t.lang}-light.webp" width="1080" height="1028" loading="lazy" alt="${escape(t.android.alt)}" />
+        </picture>
+      </section>
+
       <section class="band tint" id="modeller">
         <h2>${escape(t.models.title)}</h2>
         <p>${escape(t.models.text)}</p>
@@ -449,9 +539,13 @@ function page(t: typeof tr): string {
           ${t.download.os
             .map(
               ([os, name, text, action, href]) =>
-                `<section data-os="${os}"><h3>${name}</h3><p>${escape(text)}</p><a class="button" href="${href}">${escape(action)} <small></small></a></section>`,
+                `<section data-os="${os}"><h3>${name}</h3><p>${escape(text)}</p><a class="button" href="${href}">${escape(action)} <small>${os === "android" ? `${ANDROID.version}, ${ANDROID.megabytes} MB` : ""}</small></a></section>`,
             )
             .join("\n          ")}
+        </div>
+        <div class="install">
+          <h3>${escape(t.download.install.title)}</h3>
+          <ol>${t.download.install.steps.map((step) => `<li>${escape(step)}</li>`).join("")}</ol>
         </div>
         <p class="build">${escape(t.download.build)}</p>
         <pre>git clone ${REPO}
@@ -472,6 +566,11 @@ bun run tauri build</pre>
 
 for (const t of [tr, en])
   await Bun.write(`${DOCS}/${t.path}index.html`, page(t));
+
+await Bun.write(
+  `${DOCS}/android.json`,
+  JSON.stringify({ version: ANDROID.version, url: APK }) + "\n",
+);
 
 // The demo marks changed words the way the app does.
 const diff = await Bun.file(`${import.meta.dir}/../src/lib/wordDiff.ts`).text();

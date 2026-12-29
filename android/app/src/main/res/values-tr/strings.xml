@@ -69,5 +69,5 @@
     <string name="forget">Öğrenilen kelimeleri sil</string>
     <string name="forget_title">Öğrenilen kelimeler silinsin mi?</string>
     <string name="forget_text">Klavye, yazdıklarından öğrendiği kelimeleri unutur. Sözlüğün kalır.</string>
-    <string name="thanks">Telegram\'ın TinyASR modeli ve Android\'in kelime listeleri (Apache 2.0), tatoeba.org cümleleri (CC BY 2.0) ve Lucide simgeleri (ISC) kullanıldı.</string>
+    <string name="thanks">Telegram\'ın TinyASR modeli ve Android\'in kelime listeleri (Apache 2.0), tatoeba.org cümleleri (CC BY 2.0), FineWeb-2\'deki kelime sayıları (ODC-BY 1.0) ve Lucide simgeleri (ISC) kullanıldı.</string>
 </resources>

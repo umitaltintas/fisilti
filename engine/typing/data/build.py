@@ -7,11 +7,13 @@ Sources (downloaded into the cache dir once):
 - word lists with frequencies of Android's own keyboard (AOSP LatinIME, Apache 2.0)
 - sentences of tatoeba.org (CC BY 2.0), for the words of everyday speech and
   for which word follows which
+- counts from Turkish web pages (FineWeb-2, ODC-BY 1.0), made by web.py: there
+  is little Turkish in Tatoeba, all of it short and simple
 
 Every 50th Tatoeba sentence is left out and written to <cache dir>/heldout-*.txt
 for `evaluate`.
 """
-import base64, bz2, collections, gzip, math, os, re, struct, sys, urllib.request
+import base64, bz2, collections, gzip, math, os, pickle, re, struct, sys, urllib.request
 
 CACHE, OUT = sys.argv[1], sys.argv[2]
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,6 +24,9 @@ LEAST = tuple(map(int, os.environ.get("LEAST", "3,6").split(",")))
 # How much an ending seen after other stems counts, the least it takes, and how
 # likely a verb's stem is next to its infinitive and a known slip next to a word.
 SHARED, RARE, VERB, TYPO = 1, 1, 0.3, 0.02
+# The web's part in how common a word is and in what follows it, and how often it
+# has to have a word or a pair.
+WEB, WEB_PAIRS, WEB_WORD, WEB_PAIR = 0.35, 0.1, 15, 8
 CAST = set("tom mary sami leyla layla fadıl fadil john boston ziri yanni skura mennad dan bill jim ken jack emily tom'un mike bob linda alice jane".split())
 WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
 APART = re.compile("(bir|her|hiçbir|çok|başka|hiç|bazı|aynı|öyle|böyle|şöyle)şey|yada$|yinede$|yanısıra$")
@@ -103,6 +108,9 @@ class Language:
                     previous = "<s>"
         total = sum(count.values())
         self.count, self.pairs, self.total = count, pairs, total
+        self.before = collections.Counter()
+        for (first, _), n in pairs.items():
+            self.before[first] += n
 
         # One spelling per lower-case word, with the capitals it usually has.
         spelling = {}
@@ -150,6 +158,51 @@ class Language:
                         spelling[key] = word
         self.spelling = spelling
         print(lang, "tokens", total, "words", len(self.p), "listed", len(listed))
+
+
+def add_web(turkish, english):
+    with open(os.path.join(CACHE, "web.pickle"), "rb") as file:
+        web = pickle.load(file)
+    for word in turkish.p:
+        turkish.p[word] *= 1 - WEB
+    # Many write "birsey", "herzaman" and "degil": what is far more often two
+    # words, or the same letters with their marks, is not a word of its own.
+    marked = collections.Counter()
+    for word, (n, _, _) in web["words"].items():
+        marked[fold(word)] = max(marked[fold(word)], n)
+    apart = collections.Counter()
+    for (first, second), n in web["pairs"].items():
+        apart[fold(first) + fold(second)] = max(apart[fold(first) + fold(second)], n)
+
+    def careless(word, n):
+        return marked[fold(word)] > 5 * n or apart[fold(word)] > 2 * n
+
+    new = 0
+    for word, (n, upper, inner) in web["words"].items():
+        if word in CAST or APART.match(word) or not fold(word) or len(word) == 1 and word != "o":
+            continue
+        if word not in turkish.p:
+            if n < WEB_WORD or not any(c in VOWELS for c in word) or careless(word, n):
+                continue
+            # "server" stays English: its endings follow how it is said.
+            if word in english.p:
+                continue
+            new += 1
+            if inner >= 4 and upper / inner > 0.8:
+                turkish.spelling[word] = {"i": "İ", "ı": "I"}.get(word[0], word[0].upper()) + word[1:]
+        turkish.p[word] = turkish.p.get(word, 0) + WEB * n / web["total"]
+        turkish.count[word] += int(WEB * n)
+    before = collections.Counter()
+    for (first, _), n in turkish.pairs.items():
+        before[first] += n
+    for first, n in web["before"].items():
+        before[first] += WEB_PAIRS * n
+    pairs = {pair: n for pair, n in turkish.pairs.items() if n > 1}
+    for pair, n in web["pairs"].items():
+        if n >= WEB_PAIR or pair in pairs:
+            pairs[pair] = pairs.get(pair, 0) + WEB_PAIRS * n
+    turkish.pairs, turkish.before = pairs, before
+    print("web: new words", new, "pairs", len(pairs))
 
 
 def harmony(stem):
@@ -336,6 +389,7 @@ def q(cost):
 def main():
     turkish = Language("tr", "tr", "tur", 1.1e-7, 2)
     english = Language("en", "en_US", "eng", 3e-7, 5)
+    add_web(turkish, english)
     for stem, p in verbs(turkish).items():
         turkish.p[stem] = max(turkish.p.get(stem, 0), VERB * p)
     typos(turkish)
@@ -377,15 +431,13 @@ def main():
         struct.pack(f"<{len(tail_nodes)}I", *tail_nodes), bytes(q(c) for c in tail_low),
         b"".join(struct.pack("<IBBBB", o, n, k, c, 0) for o, n, k, c in tail_entries), bytes(tail_text),
     ]
-    for language, least in ((turkish, 2), (english, 5)):
+    for language, least in ((turkish, 0), (english, 5)):
         table = collections.defaultdict(list)
-        before = collections.Counter()
-        for (a, _), n in language.pairs.items():
-            before[a] += n
+        before = language.before
         for (a, b), n in language.pairs.items():
             if n < least or b not in language.p or (a != "<s>" and a not in language.p):
                 continue
-            p = (n - 0.5) / before[a]
+            p = max(n - 0.5, 0.7 * n) / before[a]
             # Not worth its place when the word alone says as much.
             if p < 1.5 * language.p[b]:
                 continue

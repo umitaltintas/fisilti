@@ -728,7 +728,7 @@ the engines are Rust. No emoji panel (the user does not want one).
 - **Wild fingers.** `Touch` learns from every written word how far this user
   lands from the keys and to which side, and is saved with the learned words;
   the decoder trusts the keys accordingly. With 21 / 35 / 46 % of the letters on
-  the wrong key 95 / 92 / 88 % of everyday words are right (92 / 84 / 68 % with a
+  the wrong key 94 / 92 / 88 % of everyday words are right (92 / 84 / 68 % with a
   fixed spread; `NOISE=0.35 / 0.45 / 0.55 evaluate`). `Tuning::aim` makes the hits count
   more against the words as the fingers get wilder; it changes nothing for tidy ones. Around the letters the word
   decides too (`KeyboardView.keyMeant`): `means_space` between the last row and
@@ -740,16 +740,21 @@ the engines are Rust. No emoji panel (the user does not want one).
   "yarım saat"; backspace brings both back. With 21–35 % wrong keys it repairs
   0.4–0.8 % of all words and breaks a sixth as many; never a word the user chose.
 - **`engine/typing/data/typing.bin`** comes from `data/build.py` (AOSP word
-  lists, Apache 2.0; Tatoeba sentences, CC BY 2.0). Android's Turkish list lacks
-  everyday forms ("üç", "söylemedin"), which is why Tatoeba is in it. An ending
+  lists, Apache 2.0; Tatoeba sentences, CC BY 2.0; word and pair counts of 47 M
+  words of Turkish web pages, FineWeb-2, ODC-BY, made first by `data/web.py`).
+  Android's Turkish list lacks everyday forms ("üç", "söylemedin"), which is why
+  Tatoeba is in it; the web brought current web text from 85.8 to 92.4 % with 21 %
+  wrong keys. New web words are taken only when they are not English, not two
+  words ("birsey") and not a word without its marks. An ending
   seen after one kind of stem is made for the others by the rules (`general` /
   `after`: "yapabilmeli" → "seçebilmeli"), and slips in the lists ("bilgisyar")
   count as such. No language model: Gemma 3 270M gave 1–1.5 points more for
   300 MB, and the user does not want one. After a
   change to either, run `evaluate typing.bin sentences.txt [terms]`: words
   right without Turkish letters / with a sloppy finger as well (Dec 2026):
-  everyday sentences 98.9 / 95.6 %, Common Voice 97.8 / 94.0 %, developer
-  sentences 98.7 / 88 %, English 99.0 / 96.7 %. 0.35 ms a key on a Galaxy A54.
+  everyday sentences 99.0 / 96.6 %, Common Voice 98.8 / 95.8 %, web pages
+  98.2 / 94.8 %, developer sentences 99.1 / 95.2 %, English 98.9 / 97.6 %
+  (`AGAIN=2.5` counts the second thought too). 0.35 ms a key on a Galaxy A54.
 - **Keyboard**: `KeyboardView` draws and follows fingers, `FisiltiKeyboard`
   decides. The word stays composing until a space or mark; backspace right
   after a correction restores what was typed and learns it. Hold the space bar

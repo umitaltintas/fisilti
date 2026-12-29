@@ -70,5 +70,5 @@
     <string name="forget">Delete learned words</string>
     <string name="forget_title">Delete learned words?</string>
     <string name="forget_text">The keyboard forgets the words it learned from your typing. Your dictionary stays.</string>
-    <string name="thanks">Made with TinyASR by Telegram and Android\'s word lists (Apache 2.0), sentences from tatoeba.org (CC BY 2.0) and Lucide icons (ISC).</string>
+    <string name="thanks">Made with TinyASR by Telegram and Android\'s word lists (Apache 2.0), sentences from tatoeba.org (CC BY 2.0), word counts from FineWeb-2 (ODC-BY 1.0) and Lucide icons (ISC).</string>
 </resources>

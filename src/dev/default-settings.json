@@ -1,5 +1,12 @@
 {
   "bindings": {
+    "fix_selection": {
+      "id": "fix_selection",
+      "name": "Correct Selected Text",
+      "description": "Corrects the spelling of the selected text in any app.",
+      "default_binding": "",
+      "current_binding": ""
+    },
     "toggle_meeting": {
       "id": "toggle_meeting",
       "name": "Start/Stop Meeting",

@@ -10,17 +10,17 @@ import remarkGfm from "remark-gfm";
 // (text/mid-gray/logo-primary) rather than relying on a prose plugin.
 const components: Components = {
   h1: ({ children }) => (
-    <h1 className="font-serif text-[17px] font-semibold text-text mt-3 mb-1.5 first:mt-0 break-words">
+    <h1 className="text-[17px] font-semibold text-text mt-3 mb-1.5 first:mt-0 break-words">
       {children}
     </h1>
   ),
   h2: ({ children }) => (
-    <h2 className="font-serif text-[15.5px] font-semibold text-text mt-3 mb-1.5 first:mt-0 break-words">
+    <h2 className="text-[15.5px] font-semibold text-text mt-3 mb-1.5 first:mt-0 break-words">
       {children}
     </h2>
   ),
   h3: ({ children }) => (
-    <h3 className="font-serif text-[15px] font-semibold text-text mt-2.5 mb-1 first:mt-0 break-words">
+    <h3 className="text-[15px] font-semibold text-text mt-2.5 mb-1 first:mt-0 break-words">
       {children}
     </h3>
   ),
@@ -30,17 +30,20 @@ const components: Components = {
     </h4>
   ),
   p: ({ children }) => (
-    <p className="font-serif text-[14.5px] text-text leading-relaxed my-1.5 break-words">
+    <p className="text-[14.5px] text-text leading-relaxed my-1.5 break-words">
       {children}
     </p>
   ),
-  ul: ({ children }) => (
-    <ul className="list-disc ps-5 my-1.5 space-y-1 font-serif text-[14.5px] text-text marker:text-faint">
+  // GFM marks lists of tasks: their checkbox replaces the bullet.
+  ul: ({ children, className }) => (
+    <ul
+      className={`${className?.includes("contains-task-list") ? "list-none" : "list-disc ps-5"} my-1.5 space-y-1 text-[14.5px] text-text marker:text-faint`}
+    >
       {children}
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className="list-decimal ps-5 my-1.5 space-y-1 font-serif text-[14.5px] text-text marker:text-faint">
+    <ol className="list-decimal ps-5 my-1.5 space-y-1 text-[14.5px] text-text marker:text-faint">
       {children}
     </ol>
   ),

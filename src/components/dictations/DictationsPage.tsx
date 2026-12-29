@@ -5,10 +5,11 @@ import { FolderOpen, Loader2, Mic } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { commands, events, type HistoryEntry } from "@/bindings";
+import { useDictationShortcut } from "@/hooks/useDictationShortcut";
 import { useOsType } from "@/hooks/useOsType";
 import { groupByDay } from "@/lib/dayGroups";
 import { errorMessage } from "@/lib/utils/errors";
-import { formatKeyCombination } from "@/lib/utils/keyboard";
+import { useDictationsStore } from "@/stores/dictationsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { SectionHeading } from "../settings/meeting/shared";
 import { Button } from "../ui/Button";
@@ -23,10 +24,7 @@ const SEARCH_DELAY_MS = 200;
 /** What this page will hold and how to fill it. */
 const FirstRun: React.FC = () => {
   const { t } = useTranslation();
-  const osType = useOsType();
-  const binding = useSettingsStore(
-    (s) => s.settings?.bindings.transcribe?.current_binding,
-  );
+  const shortcut = useDictationShortcut();
   const pushToTalk = useSettingsStore((s) => s.settings?.push_to_talk ?? true);
   return (
     <div className="card flex flex-col items-center gap-2 px-6 py-10 text-center">
@@ -34,10 +32,10 @@ const FirstRun: React.FC = () => {
         <Mic width={18} height={18} aria-hidden />
       </span>
       <h2 className="text-[15px] font-semibold">{t("dictations.empty")}</h2>
-      {binding && (
+      {shortcut && (
         <p className="max-w-sm text-[13px] text-sub">
           {t(pushToTalk ? "dictations.emptyHold" : "dictations.emptyPress", {
-            shortcut: formatKeyCombination(binding, osType),
+            shortcut,
           })}
         </p>
       )}
@@ -65,6 +63,17 @@ export const DictationsPage: React.FC = () => {
     const timer = setTimeout(() => setSearch(query.trim()), SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
   }, [query]);
+
+  // The command menu asks for a dictation: show it among what was searched.
+  const openRequest = useDictationsStore((s) => s.openRequest);
+  const clearOpenRequest = useDictationsStore((s) => s.clearOpenRequest);
+  useEffect(() => {
+    if (!openRequest) return;
+    clearOpenRequest();
+    setQuery(openRequest.query);
+    setSearch(openRequest.query);
+    setOpenId(openRequest.id);
+  }, [openRequest, clearOpenRequest]);
 
   const loadPage = useCallback(
     async (cursor: number | null) => {

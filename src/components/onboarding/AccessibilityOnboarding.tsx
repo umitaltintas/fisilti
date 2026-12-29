@@ -10,11 +10,14 @@ import {
 import { toast } from "sonner";
 import { commands } from "@/bindings";
 import { useSettingsStore } from "@/stores/settingsStore";
-import FisiltiWordmark from "../icons/FisiltiWordmark";
-import { Keyboard, Mic, Check, Loader2 } from "lucide-react";
+import { Button } from "../ui/Button";
+import { OnboardingFrame } from "./OnboardingFrame";
+import { Check, Keyboard, Loader2, Mic, type LucideIcon } from "lucide-react";
 
 interface AccessibilityOnboardingProps {
   onComplete: () => void;
+  /** Nothing follows: the app is set up, only a permission is missing. */
+  onlyStep?: boolean;
 }
 
 type PermissionStatus = "checking" | "needed" | "waiting" | "granted";
@@ -27,6 +30,7 @@ interface PermissionsState {
 
 const AccessibilityOnboarding: React.FC<AccessibilityOnboardingProps> = ({
   onComplete,
+  onlyStep = false,
 }) => {
   const { t } = useTranslation();
   const refreshAudioDevices = useSettingsStore(
@@ -302,112 +306,72 @@ const AccessibilityOnboarding: React.FC<AccessibilityOnboardingProps> = ({
     );
   }
 
-  // All permissions granted - show success briefly
-  if (allGranted) {
+  const permissionRow = (
+    icon: LucideIcon,
+    name: "microphone" | "accessibility",
+    onGrant: () => Promise<void>,
+  ) => {
+    const Icon = icon;
+    const status = permissions[name];
     return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center gap-4">
-        <div className="p-4 rounded-full bg-emerald-500/20">
-          <Check className="w-12 h-12 text-emerald-400" />
+      <div className="flex items-center gap-3 px-4 py-3">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-text">
+          <Icon width={17} height={17} aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[13px] font-medium">
+            {t(`onboarding.permissions.${name}.title`)}
+          </h2>
+          <p className="text-xs text-sub">
+            {t(`onboarding.permissions.${name}.description`)}
+          </p>
         </div>
-        <p className="text-lg font-medium text-text">
-          {t("onboarding.permissions.allGranted")}
-        </p>
+        {status === "granted" ? (
+          <span className="flex items-center gap-1.5 text-[13px] text-ok">
+            <Check width={15} height={15} aria-hidden />
+            {t("onboarding.permissions.granted")}
+          </span>
+        ) : status === "waiting" ? (
+          <span
+            className="flex items-center gap-1.5 text-[13px] text-sub"
+            role="status"
+          >
+            <Loader2
+              width={14}
+              height={14}
+              className="animate-spin"
+              aria-hidden
+            />
+            {t("onboarding.permissions.waiting")}
+          </span>
+        ) : (
+          <Button onClick={() => void onGrant()}>
+            {isWindows
+              ? t("accessibility.openSettings")
+              : t("onboarding.permissions.grant")}
+          </Button>
+        )}
       </div>
     );
-  }
+  };
 
-  // Show permissions request screen
   return (
-    <div className="h-screen w-screen flex flex-col p-6 gap-6 items-center justify-center">
-      <div className="flex flex-col items-center gap-2">
-        <FisiltiWordmark />
+    <OnboardingFrame
+      step={onlyStep ? undefined : "permissions"}
+      title={
+        allGranted
+          ? t("onboarding.permissions.allGranted")
+          : t("onboarding.permissions.title")
+      }
+      description={t("onboarding.permissions.description")}
+    >
+      <div className="card divide-y divide-line">
+        {showMicrophonePermission &&
+          permissionRow(Mic, "microphone", handleGrantMicrophone)}
+        {showAccessibilityPermission &&
+          permissionRow(Keyboard, "accessibility", handleGrantAccessibility)}
       </div>
-
-      <div className="max-w-md w-full flex flex-col items-center gap-4">
-        <div className="text-center mb-2">
-          <h2 className="text-xl font-semibold text-text mb-2">
-            {t("onboarding.permissions.title")}
-          </h2>
-          <p className="text-sub">{t("onboarding.permissions.description")}</p>
-        </div>
-
-        {/* Microphone Permission Card */}
-        {showMicrophonePermission && (
-          <div className="w-full p-4 rounded-lg bg-white/5 border border-line">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-full bg-logo-primary/20 shrink-0">
-                <Mic className="w-6 h-6 text-logo-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-medium text-text">
-                  {t("onboarding.permissions.microphone.title")}
-                </h3>
-                <p className="text-sm text-sub mb-3">
-                  {t("onboarding.permissions.microphone.description")}
-                </p>
-                {permissions.microphone === "granted" ? (
-                  <div className="flex items-center gap-2 text-emerald-400 text-sm">
-                    <Check className="w-4 h-4" />
-                    {t("onboarding.permissions.granted")}
-                  </div>
-                ) : permissions.microphone === "waiting" ? (
-                  <div className="flex items-center gap-2 text-sub text-sm">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    {t("onboarding.permissions.waiting")}
-                  </div>
-                ) : (
-                  <button
-                    onClick={handleGrantMicrophone}
-                    className="px-4 py-2 rounded-lg bg-logo-primary hover:bg-logo-primary/90 text-white text-sm font-medium transition-colors"
-                  >
-                    {isWindows
-                      ? t("accessibility.openSettings")
-                      : t("onboarding.permissions.grant")}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Accessibility Permission Card */}
-        {showAccessibilityPermission && (
-          <div className="w-full p-4 rounded-lg bg-white/5 border border-line">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-full bg-logo-primary/20 shrink-0">
-                <Keyboard className="w-6 h-6 text-logo-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-medium text-text">
-                  {t("onboarding.permissions.accessibility.title")}
-                </h3>
-                <p className="text-sm text-sub mb-3">
-                  {t("onboarding.permissions.accessibility.description")}
-                </p>
-                {permissions.accessibility === "granted" ? (
-                  <div className="flex items-center gap-2 text-emerald-400 text-sm">
-                    <Check className="w-4 h-4" />
-                    {t("onboarding.permissions.granted")}
-                  </div>
-                ) : permissions.accessibility === "waiting" ? (
-                  <div className="flex items-center gap-2 text-sub text-sm">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    {t("onboarding.permissions.waiting")}
-                  </div>
-                ) : (
-                  <button
-                    onClick={handleGrantAccessibility}
-                    className="px-4 py-2 rounded-lg bg-logo-primary hover:bg-logo-primary/90 text-white text-sm font-medium transition-colors"
-                  >
-                    {t("onboarding.permissions.grant")}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+    </OnboardingFrame>
   );
 };
 

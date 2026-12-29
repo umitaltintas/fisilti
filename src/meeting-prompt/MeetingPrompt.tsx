@@ -3,6 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n, { getLanguageDirection, syncLanguageFromSettings } from "@/i18n";
+import { Button } from "@/components/ui/Button";
+import { applyTheme, getThemePreference } from "@/lib/utils/theme";
 import {
   MEETING_PROMPT_UPDATE_EVENT,
   MEETING_PROMPT_READY_EVENT,
@@ -34,7 +36,9 @@ const MeetingPrompt: React.FC = () => {
     const unlistenPromise = listen<MeetingPromptPayload>(
       MEETING_PROMPT_UPDATE_EVENT,
       (event) => {
-        // Match the app's current language each time a prompt is shown.
+        // Match the app's current theme and language each time a prompt is
+        // shown.
+        applyTheme(getThemePreference());
         void syncLanguageFromSettings().then(() => {
           setSubmitted(false);
           setPayload(event.payload);
@@ -63,13 +67,6 @@ const MeetingPrompt: React.FC = () => {
   }, [payload]);
 
   if (!payload) return null;
-
-  const primaryClass =
-    "bg-violet-600 hover:bg-violet-500 text-white focus:ring-violet-400";
-  const secondaryClass =
-    "bg-neutral-200 hover:bg-neutral-300 text-neutral-800 dark:bg-neutral-700 dark:hover:bg-neutral-600 dark:text-neutral-100 focus:ring-neutral-400";
-  const buttonClass =
-    "flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed";
 
   let title: string;
   let body: string;
@@ -114,37 +111,34 @@ const MeetingPrompt: React.FC = () => {
   return (
     <div
       dir={direction}
-      className="flex h-full w-full flex-col justify-between rounded-2xl border border-neutral-200 bg-white/95 p-4 text-neutral-900 shadow-lg backdrop-blur dark:border-neutral-700 dark:bg-neutral-900/95 dark:text-neutral-100"
+      className="flex h-full w-full flex-col justify-between rounded-2xl border border-line bg-surface p-4 text-text"
     >
       <div className="min-h-0">
         <h1 className="text-sm font-semibold">{title}</h1>
-        <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
-          {body}
-        </p>
+        <p className="mt-1 text-xs text-sub">{body}</p>
         {payload.kind === "end" && (
-          <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-500">
+          <p className="mt-1 text-[11px] text-sub tabular-nums">
             {t("meetingPrompt.autoEndIn", { seconds })}
           </p>
         )}
       </div>
 
       <div className="mt-3 flex gap-2">
-        <button
-          type="button"
+        <Button
           disabled={submitted}
           onClick={handle(onPrimary)}
-          className={`${buttonClass} ${primaryClass}`}
+          className="flex-1"
         >
           {primaryLabel}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
           disabled={submitted}
           onClick={handle(onSecondary)}
-          className={`${buttonClass} ${secondaryClass}`}
+          className="flex-1"
         >
           {secondaryLabel}
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -10,6 +10,8 @@ interface SearchFieldProps {
   /** Accessible name. */
   label: string;
   className?: string;
+  /** For a field that opens on request. */
+  autoFocus?: boolean;
 }
 
 /** The one search box: magnifier, field and a clear button. */
@@ -19,6 +21,7 @@ export const SearchField: React.FC<SearchFieldProps> = ({
   placeholder,
   label,
   className = "",
+  autoFocus = false,
 }) => {
   const { t } = useTranslation();
   return (
@@ -35,6 +38,8 @@ export const SearchField: React.FC<SearchFieldProps> = ({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={label}
+        // eslint-disable-next-line jsx-a11y/no-autofocus
+        autoFocus={autoFocus}
         className="w-full rounded-lg border-0 bg-chip py-1.5 ps-9 pe-8 text-[13px] text-text placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-logo-primary/40 [&::-webkit-search-cancel-button]:hidden"
       />
       {value.length > 0 && (

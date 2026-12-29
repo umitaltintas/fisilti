@@ -1,5 +1,13 @@
 //! The app that has the keyboard focus: where a dictation is about to land.
 
+use std::time::{Duration, Instant};
+
+use tauri::{AppHandle, Manager};
+
+/// How long to wait for another app to get the focus.
+const FOCUS_TIMEOUT: Duration = Duration::from_millis(800);
+const FOCUS_POLL: Duration = Duration::from_millis(60);
+
 /// An app as the desktop knows it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FocusedApp {
@@ -86,6 +94,41 @@ pub fn current() -> Option<FocusedApp> {
     let id = crate::audio_toolkit::audio::foreground_exe_stem()?;
     let name = readable_name(&id);
     Some(FocusedApp { id, name })
+}
+
+/// Hide the main window and wait until the app behind it has the focus.
+pub fn return_focus(app: &AppHandle) {
+    let own = current();
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(window) = handle.get_webview_window("main") {
+            let _ = window.hide();
+        }
+        // Without a window the app would still be the active one.
+        #[cfg(target_os = "macos")]
+        let _ = handle.hide();
+    });
+    let started = Instant::now();
+    while started.elapsed() < FOCUS_TIMEOUT {
+        std::thread::sleep(FOCUS_POLL);
+        if own.is_some() && current().map(|a| a.id) != own.as_ref().map(|a| a.id.clone()) {
+            break;
+        }
+    }
+    // Hiding the app also hid the overlay; this brings it back without taking
+    // the focus. The main window stays closed.
+    #[cfg(target_os = "macos")]
+    let _ = app.run_on_main_thread(|| {
+        use objc2::runtime::AnyObject;
+        use objc2::{class, msg_send};
+        // SAFETY: standard NSApplication calls on the main thread.
+        unsafe {
+            let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+            let _: () = msg_send![app, unhideWithoutActivation];
+        }
+    });
+    // The app needs a moment to put the focus back into its text field.
+    std::thread::sleep(FOCUS_POLL);
 }
 
 /// "org.kde.kate" → "Kate", "google-chrome" → "Google Chrome".

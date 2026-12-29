@@ -505,6 +505,39 @@ async retryLastInsert() : Promise<void> {
     await TAURI_INVOKE("retry_last_insert");
 },
 /**
+ * Insert an earlier dictation into the app the user was in before this one.
+ */
+async insertDictationAgain(id: number) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("insert_dictation_again", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Words the AI edit corrected again and again, for the dictionary.
+ */
+async getTermSuggestions() : Promise<Result<TermSuggestion[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_term_suggestions") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Do not suggest `term` for the dictionary again.
+ */
+async dismissTermSuggestion(term: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dismiss_term_suggestion", { term }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Temporarily unregister a binding while the user is editing it in the UI.
  * This avoids firing the action while keys are being recorded.
  */
@@ -1620,7 +1653,11 @@ export type AppSettings = { bindings: Partial<{ [key in string]: ShortcutBinding
 /**
  * "When I say this, write that", applied to every dictation.
  */
-word_replacements?: WordReplacement[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; 
+word_replacements?: WordReplacement[]; 
+/**
+ * Suggested terms the user did not want in the dictionary.
+ */
+dismissed_terms?: string[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; 
 /**
  * Set once [`migrate_history_limit`] has run.
  */
@@ -2114,6 +2151,15 @@ meeting_id: number | null;
  * Final transcript text.
  */
 transcript: string }
+export type TermSuggestion = { term: string; 
+/**
+ * What the model heard instead, most recently.
+ */
+heard: string; 
+/**
+ * Dictations it was corrected in.
+ */
+count: number }
 /**
  * A single transcribed speech segment with its (relative) start timestamp.
  */

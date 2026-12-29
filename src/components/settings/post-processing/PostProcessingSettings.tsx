@@ -128,7 +128,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
                   className={
                     state.hasKeyFromModels
                       ? "text-xs text-sub"
-                      : "text-xs text-amber-500"
+                      : "text-xs text-warn"
                   }
                 >
                   {state.hasKeyFromModels

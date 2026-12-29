@@ -303,7 +303,9 @@ export const NativeKeysShortcutInput: React.FC<
             className="px-2.5 py-1 text-[13px] bg-chip border border-transparent hover:bg-mid-gray/20 rounded-md cursor-pointer font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/50"
             onClick={() => void startRecording()}
           >
-            {formatKeyCombination(binding.current_binding, osType)}
+            {binding.current_binding
+              ? formatKeyCombination(binding.current_binding, osType)
+              : t("settings.general.shortcut.set")}
           </button>
         )}
         <ResetButton

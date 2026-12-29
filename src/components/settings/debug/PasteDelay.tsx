@@ -30,7 +30,7 @@ export const PasteDelay: React.FC<PasteDelayProps> = ({
       description={t("settings.debug.pasteDelay.description")}
       descriptionMode={descriptionMode}
       grouped={grouped}
-      formatValue={(v) => `${v}ms`}
+      formatValue={(v) => `${v} ms`}
     />
   );
 };

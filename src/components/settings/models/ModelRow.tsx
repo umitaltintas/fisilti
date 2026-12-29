@@ -2,7 +2,6 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Cloud, Download, Loader2, Trash2, X } from "lucide-react";
 import type { ModelInfo } from "@/bindings";
-import type { ModelCardStatus } from "@/components/onboarding";
 import { formatModelSize } from "@/lib/utils/format";
 import {
   getTranslatedModelDescription,
@@ -11,6 +10,15 @@ import {
 import { languageName } from "@/lib/constants/languages";
 import { isCloudModel } from "@/lib/utils/model";
 import { IconButton } from "@/components/ui/IconButton";
+
+export type ModelStatus =
+  | "downloadable"
+  | "downloading"
+  | "verifying"
+  | "extracting"
+  | "switching"
+  | "active"
+  | "available";
 
 /** Short, human summary of what languages a model covers. */
 const languageSummary = (
@@ -52,7 +60,7 @@ const Meter: React.FC<{ label: string; value: number }> = ({
 
 interface ModelRowProps {
   model: ModelInfo;
-  status: ModelCardStatus;
+  status: ModelStatus;
   onSelect: (modelId: string) => void;
   onDownload: (modelId: string) => void;
   onDelete: (modelId: string) => void;

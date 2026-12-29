@@ -95,7 +95,7 @@ export const ApiKeyField: React.FC<ApiKeyFieldProps> = React.memo(
           )}
           {state === "saved" && (
             <Check
-              className="h-3.5 w-3.5 text-emerald-500"
+              className="h-3.5 w-3.5 text-ok"
               aria-label={t("settings.apiKey.saved")}
             />
           )}

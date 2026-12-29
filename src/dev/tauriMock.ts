@@ -1,8 +1,10 @@
 // Browser preview of the main window with a fake Tauri backend, for design
 // work without building the app: `bun run dev:preview`, then open
-// http://localhost:1420/?lang=tr&state=idle|recording
+// http://localhost:1420/?lang=tr&state=idle|recording|empty|
+// interrupted|onboarding
 // Never bundled into the app: vite.config.ts only injects it when
 // VITE_TAURI_MOCK=1, ahead of main.tsx.
+import { emit } from "@tauri-apps/api/event";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import defaults from "./default-settings.json";
 
@@ -10,7 +12,8 @@ import defaults from "./default-settings.json";
 const params = new URLSearchParams(location.search);
 const lang = params.get("lang") ?? "tr";
 const recording = params.get("state") === "recording";
-const firstRun = params.get("state") === "empty";
+const onboarding = params.get("state") === "onboarding";
+const firstRun = onboarding || params.get("state") === "empty";
 const withInterrupted = params.get("state") === "interrupted";
 
 const os = params.get("os") ?? "macos";
@@ -86,6 +89,25 @@ const models = [
     0,
     true,
   ),
+];
+
+// The first run starts without a model; the download is played back.
+let onboardingModels = [
+  model(
+    "tinyasr-tr-az",
+    "TinyASR Turkish (Telegram)",
+    "Turkish and Azerbaijani.",
+    "TinyAsr",
+    62,
+    false,
+    { supported_languages: ["tr", "az"] },
+  ),
+  model("bitig-large-v1.0", "Bitig Large", "Turkish.", "Whisper", 1080, false, {
+    supported_languages: ["tr"],
+  }),
+  model("turbo", "Whisper Turbo", "Balanced.", "Whisper", 1600, false),
+  model("large", "Whisper Large", "Accurate.", "Whisper", 3100, false),
+  model("small", "Whisper Small", "Light.", "Whisper", 487, false),
 ];
 
 const meetings = firstRun
@@ -299,9 +321,26 @@ const meetingRecord = (id: number) => {
 const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
   get_app_settings: () => settings,
   get_default_settings: () => defaults,
-  get_available_models: () => models,
+  get_available_models: () => (onboarding ? onboardingModels : models),
+  download_model: async ({ modelId }) => {
+    const total = 62e6;
+    for (let step = 1; step <= 10; step++) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await emit("model-download-progress", {
+        model_id: modelId,
+        downloaded: (total * step) / 10,
+        total,
+        percentage: step * 10,
+      });
+    }
+    onboardingModels = onboardingModels.map((m) =>
+      m.id === modelId ? { ...m, is_downloaded: true } : m,
+    );
+    await emit("model-download-complete", modelId);
+    return null;
+  },
   get_current_model: () => settings.selected_model,
-  has_any_models_available: () => true,
+  has_any_models_available: () => !onboarding,
   has_any_models_or_downloads: () => true,
   get_transcription_model_status: () => settings.selected_model,
   get_mascot_status: () => ({
@@ -327,7 +366,12 @@ const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
   is_recording: () => false,
   is_laptop: () => true,
   get_clamshell_microphone: () => "Default",
-  list_meetings: () => meetings,
+  list_meetings: ({ query }) =>
+    meetings.filter((m) =>
+      `${m.title} ${m.transcript_preview}`
+        .toLocaleLowerCase("tr")
+        .includes(((query as string) ?? "").toLocaleLowerCase("tr")),
+    ),
   list_interrupted_meetings: () =>
     withInterrupted
       ? [
@@ -400,6 +444,15 @@ const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
     ),
     has_more: false,
   }),
+  get_term_suggestions: () =>
+    firstRun
+      ? []
+      : [
+          { term: "webhook", heard: "veb huk", count: 4 },
+          { term: "queue", heard: en ? "cue" : "kuyu", count: 2 },
+        ],
+  dismiss_term_suggestion: () => null,
+  insert_dictation_again: () => null,
   get_audio_file_path: ({ fileName }) => `/tmp/${fileName as string}`,
   get_calendar_access_status: () => "authorized",
   get_transcription_location: () => ({ cloud_providers: [] }),

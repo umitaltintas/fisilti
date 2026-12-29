@@ -87,7 +87,7 @@ export const MeetingModelPanel: React.FC<MeetingModelPanelProps> = ({
   return (
     <SettingsGroup title={t("settings.models.meetingModel.title")}>
       <div className="flex items-center gap-3 px-4 py-3">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-logo-primary/15 text-logo-primary">
+        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-text">
           <Radio className="h-4 w-4" />
         </div>
         <p className="text-xs text-sub">

@@ -1,19 +1,19 @@
 {
   "tray": {
     "settings": "Ayarlar…",
-    "copyLastTranscript": "Son Dikteyi Kopyala",
+    "copyLastTranscript": "Son dikteyi kopyala",
     "unloadModel": "Modeli boşalt",
     "model": "Model",
     "modelsOnDevice": "Bu cihazda",
     "modelsCloud": "Bulut",
-    "quit": "Fısıltı'dan Çık",
-    "cancel": "İptal Et",
-    "startDictation": "Dikteyi Başlat",
-    "stopDictation": "Dikteyi Durdur",
-    "startMeeting": "Toplantıyı Başlat",
-    "stopMeeting": "Toplantıyı Durdur",
+    "quit": "Fısıltı'dan çık",
+    "cancel": "İptal et",
+    "startDictation": "Dikteyi başlat",
+    "stopDictation": "Dikteyi durdur",
+    "startMeeting": "Toplantıyı başlat",
+    "stopMeeting": "Toplantıyı durdur",
     "recordingIndicator": "Fısıltı — Kaydediliyor…",
-    "open": "Fısıltı'yı Aç",
+    "open": "Fısıltı'yı aç",
     "statusDictating": "Dikte kaydediliyor…",
     "statusTranscribing": "Yazıya dökülüyor…",
     "statusMeeting": "Toplantı kaydediliyor",
@@ -162,6 +162,28 @@
         "checkFailed": "İzinler kontrol edilemedi. Yeniden dene.",
         "requestFailed": "İzin istenemedi. Yeniden dene."
       }
+    },
+    "step": "Adım {{current}}/{{total}}",
+    "continue": "Devam et",
+    "model": {
+      "title": "Modelini seç",
+      "description": "Konuşmanı bu bilgisayarda yazıya döker, sesin dışarı gitmez. Bir kez indirilir.",
+      "language": "Konuştuğun dil",
+      "languageHint": "Uygun modeller buna göre listelenir. Sonradan değiştirebilirsin.",
+      "download": "İndir ve devam et",
+      "more_one": "{{count}} model daha",
+      "more_other": "{{count}} model daha"
+    },
+    "try": {
+      "title": "Bir dene",
+      "hold": "{{shortcut}} kısayolunu basılı tut, bir şey söyle, sonra bırak.",
+      "press": "{{shortcut}} kısayoluna bas, bir şey söyle, sonra yeniden bas.",
+      "noShortcut": "Aşağıdan bir kısayol ayarla, sonra onunla bir şey söyle.",
+      "placeholder": "Söylediklerin burada görünür",
+      "worked": "Oldu",
+      "workedText": "Her uygulamada böyle çalışır: metin, imlecin olduğu yere yazılır.",
+      "finish": "Fısıltı’yı kullanmaya başla",
+      "skip": "Şimdilik geç"
     }
   },
   "modelSelector": {
@@ -244,7 +266,8 @@
           "configure": "Sistem ayarları",
           "notAssigned": "Atanmadı",
           "openFailed": "Sistemin kısayol ayarları açılamadı"
-        }
+        },
+        "set": "Ayarla"
       },
       "language": {
         "title": "Dil",
@@ -726,7 +749,8 @@
     "confirm": "Onayla",
     "moreInfo": "Daha fazla bilgi",
     "copyFailed": "Panoya kopyalanamadı",
-    "retry": "Tekrar dene"
+    "retry": "Tekrar dene",
+    "choose": "Seç…"
   },
   "accessibility": {
     "permissionsRequired": "Erişilebilirlik izni gerekiyor",
@@ -863,7 +887,7 @@
     "regenerating": "Yeniden oluşturuluyor…",
     "generateFromNotes": "Notlarımdan ve dökümden özet çıkar",
     "search": "Ara",
-    "searchPlaceholder": "Toplantılarda ara…",
+    "searchPlaceholder": "Toplantılarda ara",
     "searchNoResults": "Aramanla eşleşen toplantı yok.",
     "rename": "Yeniden adlandır",
     "renameTitle": "Toplantıyı yeniden adlandır",
@@ -1094,7 +1118,10 @@
     "listen": "Dinle",
     "addToDictionary": "Sözlüğe ekle",
     "collapse": "Kapat",
-    "audioMissing": "Ses kaydı açılamadı"
+    "audioMissing": "Ses kaydı açılamadı",
+    "insertAgain": "Yeniden yapıştır",
+    "insertAgainHint": "Fısıltı’yı gizler, metni arkadaki pencerede imlecin olduğu yere yazar",
+    "insertAgainError": "Metin yapıştırılamadı"
   },
   "dictionary": {
     "added": "“{{term}}” sözlüğe eklendi",
@@ -1118,6 +1145,25 @@
       "description": "Soldaki her duyulduğunda sağdaki yazılır. E-posta adresi, imza ya da inatçı bir hata için.",
       "from": "Duyulan",
       "to": "Yazılacak"
+    },
+    "suggestions": {
+      "title": "Öneriler",
+      "description": "Yapay zekânın birkaç diktede düzelttiği kelimeler. Eklersen baştan doğru yazılırlar.",
+      "heard_one": "“{{heard}}” diye duyuldu, {{count}} diktede düzeltildi",
+      "heard_other": "“{{heard}}” diye duyuldu, {{count}} diktede düzeltildi",
+      "add": "“{{term}}” terimini sözlüğe ekle",
+      "dismiss": "“{{term}}” terimini bir daha önerme"
     }
+  },
+  "commandMenu": {
+    "open": "Ara",
+    "title": "Arama ve komutlar",
+    "placeholder": "Dikte, toplantı ya da ayar ara",
+    "pages": "Sayfalar",
+    "actions": "Eylemler",
+    "stopMeeting": "Toplantıyı bitir",
+    "copyLast": "Son dikteyi kopyala",
+    "lastCopied": "Son dikte kopyalandı",
+    "noResults": "“{{query}}” için bir şey bulunamadı."
   }
 }

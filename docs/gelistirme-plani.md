@@ -81,10 +81,11 @@ Gerçek sesle oranlar daha düşük çıkar; sıralamanın değişmesi beklenmez
 - **İlk açılış:** mikrofon testi, kısayol denemesi, donanıma ve dile göre model.
 - Ctrl K komut menüsü, tam klavye kullanımı.
 
-**Durum (29 Aralık 2026):** gösterge, Dikteler ve Sözlük sayfaları, yazı tipi
-ve Türkçe metinler yapıldı. Kalanlar: dikteyi yeniden yapıştırma, uzun
-diktede konuşurken çözme (canlı metin şimdilik yalnızca gösterim),
-düzeltmelerden kelime önerisi, ilk açılış, Ctrl K menüsü.
+**Durum (29 Aralık 2026):** tamamlandı: gösterge, Dikteler ve Sözlük
+sayfaları, yazı tipi, Türkçe metinler, simge, yönlendirmeli ilk açılış,
+Ctrl K menüsü, dikteyi yeniden yapıştırma ve düzeltmelerden kelime önerisi.
+Kalan tek iş ekranla ilgili değil: uzun diktede konuşurken çözme (canlı metin
+şimdilik yalnızca gösterim).
 
 ## Aşama 3 — Akıllı dikte
 

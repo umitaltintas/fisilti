@@ -748,6 +748,19 @@ impl HistoryManager {
         self.recordings_dir.join(file_name)
     }
 
+    /// The (heard, written) texts the AI edit changed, newest first.
+    pub fn corrected_texts(&self) -> Result<Vec<(String, String)>> {
+        let conn = self.get_connection()?;
+        let mut stmt = conn.prepare(
+            "SELECT transcription_text, post_processed_text FROM transcription_history
+             WHERE post_processed_text IS NOT NULL ORDER BY id DESC LIMIT 1000",
+        )?;
+        let texts = stmt
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        Ok(texts)
+    }
+
     pub async fn get_entry_by_id(&self, id: i64) -> Result<Option<HistoryEntry>> {
         let conn = self.get_connection()?;
         let mut stmt = conn.prepare(

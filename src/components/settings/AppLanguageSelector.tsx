@@ -4,6 +4,7 @@ import { Dropdown } from "../ui/Dropdown";
 import { SettingContainer } from "../ui/SettingContainer";
 import { SUPPORTED_LANGUAGES, type SupportedLanguageCode } from "../../i18n";
 import { useSettings } from "@/hooks/useSettings";
+import { languageName } from "@/lib/constants/languages";
 
 interface AppLanguageSelectorProps {
   descriptionMode?: "inline" | "tooltip";
@@ -18,10 +19,18 @@ export const AppLanguageSelector: React.FC<AppLanguageSelectorProps> =
     const currentLanguage = (settings?.app_language ||
       i18n.language) as SupportedLanguageCode;
 
-    const languageOptions = SUPPORTED_LANGUAGES.map((lang) => ({
-      value: lang.code,
-      label: `${lang.nativeName} (${lang.name})`,
-    }));
+    // Its own name, so it can be found in an interface nobody here can read,
+    // and the name in the current language.
+    const languageOptions = SUPPORTED_LANGUAGES.map((lang) => {
+      const localized = languageName(lang.code, i18n.language);
+      const same =
+        localized.toLocaleLowerCase(i18n.language) ===
+        lang.nativeName.toLocaleLowerCase(i18n.language);
+      return {
+        value: lang.code,
+        label: same ? lang.nativeName : `${lang.nativeName} (${localized})`,
+      };
+    });
 
     const handleLanguageChange = (langCode: string) => {
       void i18n.changeLanguage(langCode);

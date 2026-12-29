@@ -649,6 +649,13 @@ pub fn retry_last_insert(app: &AppHandle) {
     }
 }
 
+/// Insert `text` into the app that had the focus before our own window, which
+/// steps aside for it.
+pub fn insert_again(app: &AppHandle, text: String) {
+    focused_app::return_focus(app);
+    insert_text(app, text, focused_app::current(), false, || {});
+}
+
 /// Set while the overlay offers to skip the AI edit.
 static AI_EDITING: AtomicBool = AtomicBool::new(false);
 static SKIP_AI_EDIT: Lazy<tokio::sync::Notify> = Lazy::new(tokio::sync::Notify::new);

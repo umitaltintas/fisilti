@@ -1,4 +1,5 @@
 use crate::actions::process_transcription_output;
+use crate::audio_toolkit::{suggest_terms, TermSuggestion};
 use crate::managers::{
     history::{HistoryManager, PaginatedHistory},
     transcription::TranscriptionManager,
@@ -19,6 +20,26 @@ pub async fn get_history_entries(
         .get_history_entries(cursor, limit, query.as_deref())
         .await
         .map_err(|e| e.to_string())
+}
+
+/// Words the AI edit corrected again and again, for the dictionary.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_term_suggestions(
+    app: AppHandle,
+    history_manager: State<'_, Arc<HistoryManager>>,
+) -> Result<Vec<TermSuggestion>, String> {
+    let settings = crate::settings::get_settings(&app);
+    let mut skip = settings.custom_words;
+    skip.extend(settings.word_replacements.into_iter().map(|r| r.to));
+    skip.extend(settings.dismissed_terms);
+    let texts = history_manager
+        .corrected_texts()
+        .map_err(|e| e.to_string())?;
+    Ok(suggest_terms(
+        texts.iter().map(|(h, w)| (h.as_str(), w.as_str())),
+        &skip,
+    ))
 }
 
 #[tauri::command]

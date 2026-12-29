@@ -417,7 +417,7 @@ just finished opens by itself after finalize.
   shown only when Gemini is in use) live on Models.
 - **One set of primitives.** `SettingsGroup` + `SettingContainer` /
   `ToggleSwitch` / `Dropdown`; tabs are `ui/SegmentedControl.tsx`, search is
-  `ui/SearchField.tsx`. No serif type: tokens in `App.css` are macOS neutral
+  `ui/SearchField.tsx`. No serif type: tokens in `theme.css` are macOS neutral
   greys with the purple only as the accent.
 - **One typeface.** `lib/typography.ts` is the first import of every window:
   it loads `fonts.css` (Inter, bundled; macOS keeps San Francisco) and sets
@@ -668,9 +668,33 @@ the finished meeting's detail.
   applied last to every dictation). The developer pack is
   `src/lib/developerTerms.ts`. The page and "Add to dictionary" on a
   dictation share `hooks/useDictionary.ts`.
+- **Insert again** (`insert_dictation_again` → `actions::insert_again`): the
+  main window hides, `focused_app::return_focus` waits for the app behind it to
+  get the focus, then the text goes in like a dictation.
+- **Term suggestions** (`audio_toolkit/term_suggestions.rs`): words the AI edit
+  corrected to the same sound-alike term in ≥ 2 dictations. Only words that sound
+  alike count, so rephrasing is not suggested. A dismissed one goes to
+  `dismissed_terms` and never comes back.
 - **TinyASR gets the terms while decoding** (`set_context_phrases`, score
   1.3): terms 53 → 79 %, with the corrector 86 %; ordinary sentences do not
   get worse (WER 7.84 → 7.62). A higher score hurts them (2.5: 8.16).
+
+## First Run and Command Menu
+
+- **First run** (`components/onboarding/`, one `OnboardingFrame`): permissions
+  (macOS / Windows only) → language and model → a real dictation into a field
+  on the page (`TryDictation`). Shortcuts are registered from the last step on.
+  `PICKS` in `Onboarding.tsx` holds the suggested local models per language
+  (Turkish: TinyASR first, because it runs anywhere). No cloud models here: they
+  need a key first.
+- **Command menu** (`components/CommandMenu.tsx`, Cmd/Ctrl+K or the sidebar's
+  search): pages, actions, the always-visible settings, dictations and meetings.
+  A result opens through a request in `dictationsStore` / `meetingStore` that the
+  page takes. Add a new visible setting to its `SETTINGS` list. Cmd/Ctrl+1–3 open
+  the pages.
+- **Palette**: `src/theme.css`, shared by the main window and the meeting prompt.
+  Overlay, subtitles and mascot are dark glass in both themes. No raw Tailwind
+  colours (`red-500`, `neutral-200`); use the tokens.
 
 ## Desktop Mascot
 

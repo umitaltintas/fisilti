@@ -37,7 +37,7 @@ const ApiKeyRow: React.FC<ApiKeyRowProps> = ({
       title={title}
       description={description}
       descriptionMode="inline"
-      layout="horizontal"
+      layout="stacked"
       grouped
     >
       <div className="flex items-center gap-2">
@@ -51,7 +51,7 @@ const ApiKeyRow: React.FC<ApiKeyRowProps> = ({
         <button
           type="button"
           onClick={() => void openUrl(consoleUrl)}
-          className="cursor-pointer whitespace-nowrap text-xs text-logo-primary hover:underline"
+          className="cursor-pointer whitespace-nowrap text-xs text-brand-text hover:underline"
         >
           {t("settings.models.keys.getKey")}
         </button>
@@ -83,7 +83,7 @@ export const CloudKeysPanel: React.FC = () => {
   return (
     <SettingsGroup title={t("settings.models.keys.title")}>
       <div className="flex items-center gap-3 px-4 py-3">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-logo-primary/15 text-logo-primary">
+        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-text">
           <KeyRound className="h-4 w-4" />
         </div>
         <p className="text-xs text-sub">

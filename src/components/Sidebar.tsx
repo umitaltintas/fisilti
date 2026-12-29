@@ -5,10 +5,12 @@ import {
   Loader2,
   Mic,
   Radio,
+  Search,
   Settings,
   type LucideIcon,
 } from "lucide-react";
 import { useMeetingStore } from "@/stores/meetingStore";
+import { useCommandKey } from "./CommandMenu";
 import FisiltiMark from "./icons/FisiltiMark";
 import UpdateChecker from "./update-checker";
 import { formatElapsed } from "./settings/meeting/shared";
@@ -79,20 +81,23 @@ const SidebarItem: React.FC<{
 interface SidebarProps {
   activeSection: AppSection;
   onSectionChange: (section: AppSection) => void;
+  onSearch: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activeSection,
   onSectionChange,
+  onSearch,
 }) => {
   const { t } = useTranslation();
+  const commandKey = useCommandKey();
 
   return (
     <nav
       aria-label={t("sidebar.navigation")}
       className="flex h-full w-[196px] shrink-0 flex-col border-e border-line bg-sidebar px-2.5 pt-4 pb-2.5"
     >
-      <div className="flex items-center gap-2 px-2 pb-5">
+      <div className="flex items-center gap-2 px-2 pb-4">
         <span className="grid h-[22px] w-[22px] place-items-center rounded-[6px] bg-gradient-to-br from-[#9a6bff] to-[#4a1fc4] text-white shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.25)]">
           <FisiltiMark width={15} height={15} className="!text-white" />
         </span>
@@ -101,6 +106,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
           Fısıltı
         </span>
       </div>
+      <button
+        type="button"
+        onClick={onSearch}
+        aria-keyshortcuts="Meta+K Control+K"
+        className="mb-3 flex w-full cursor-pointer items-center gap-2 rounded-[7px] bg-mid-gray/12 px-2.5 py-[5px] text-start text-[13px] text-sub transition-colors hover:bg-mid-gray/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/50"
+      >
+        <Search width={14} height={14} className="shrink-0" aria-hidden />
+        <span className="truncate">{t("commandMenu.open")}</span>
+        <kbd className="ms-auto font-sans text-[11px] text-sub">
+          {`${commandKey}K`}
+        </kbd>
+      </button>
       <div className="flex flex-col gap-0.5">
         <SidebarItem
           icon={Mic}

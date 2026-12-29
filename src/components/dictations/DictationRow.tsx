@@ -6,13 +6,14 @@ import {
   Check,
   ChevronUp,
   Copy,
+  CornerDownLeft,
   Loader2,
   Play,
   RotateCcw,
   Star,
   Trash2,
 } from "lucide-react";
-import type { HistoryEntry } from "@/bindings";
+import { commands, type HistoryEntry } from "@/bindings";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { errorMessage } from "@/lib/utils/errors";
 import { changedWords } from "@/lib/wordDiff";
@@ -112,6 +113,15 @@ export const DictationRow: React.FC<DictationRowProps> = ({
       });
     } finally {
       setRetrying(false);
+    }
+  };
+
+  const insertAgain = async () => {
+    const result = await commands.insertDictationAgain(entry.id);
+    if (result.status === "error") {
+      toast.error(t("dictations.insertAgainError"), {
+        description: errorMessage(result.error),
+      });
     }
   };
 
@@ -240,6 +250,18 @@ export const DictationRow: React.FC<DictationRowProps> = ({
           <AddToDictionary heard={teaching} onClose={() => setTeaching(null)} />
         )}
         <div className="flex flex-wrap gap-1.5">
+          {!failed && (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={retrying}
+              title={t("dictations.insertAgainHint")}
+              onClick={() => void insertAgain()}
+            >
+              <CornerDownLeft width={13} height={13} aria-hidden />
+              {t("dictations.insertAgain")}
+            </Button>
+          )}
           {!audioUrl && (
             <Button variant="secondary" size="sm" onClick={() => void play()}>
               <Play width={13} height={13} aria-hidden />

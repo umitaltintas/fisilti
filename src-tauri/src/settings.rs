@@ -402,6 +402,9 @@ pub struct AppSettings {
     /// "When I say this, write that", applied to every dictation.
     #[serde(default)]
     pub word_replacements: Vec<crate::audio_toolkit::WordReplacement>,
+    /// Suggested terms the user did not want in the dictionary.
+    #[serde(default)]
+    pub dismissed_terms: Vec<String>,
     #[serde(default)]
     pub model_unload_timeout: ModelUnloadTimeout,
     #[serde(default = "default_word_correction_threshold")]
@@ -1255,6 +1258,7 @@ pub fn get_default_settings() -> AppSettings {
         log_level: default_log_level(),
         custom_words: Vec::new(),
         word_replacements: Vec::new(),
+        dismissed_terms: Vec::new(),
         model_unload_timeout: ModelUnloadTimeout::default(),
         word_correction_threshold: default_word_correction_threshold(),
         history_limit: default_history_limit(),

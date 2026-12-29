@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Search, X } from "lucide-react";
-import type { ModelCardStatus } from "@/components/onboarding";
 import { useModelStore } from "@/stores/modelStore";
 import { CollapsibleGroup } from "@/components/ui/CollapsibleGroup";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -11,7 +10,7 @@ import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { ActiveModelPanel } from "./ActiveModelPanel";
 import { CloudKeysPanel } from "./CloudKeysPanel";
 import { MeetingModelPanel } from "./MeetingModelPanel";
-import { ModelRow } from "./ModelRow";
+import { ModelRow, type ModelStatus } from "./ModelRow";
 import { isCloudModel } from "@/lib/utils/model";
 import { MeetingPreferences } from "../meeting/MeetingPreferences";
 
@@ -92,7 +91,7 @@ export const ModelsSettings: React.FC = () => {
 
   const currentModelInfo = models.find((m: ModelInfo) => m.id === currentModel);
 
-  const getModelStatus = (modelId: string): ModelCardStatus => {
+  const getModelStatus = (modelId: string): ModelStatus => {
     if (modelId in extractingModels) return "extracting";
     if (modelId in verifyingModels) return "verifying";
     if (modelId in downloadingModels) return "downloading";

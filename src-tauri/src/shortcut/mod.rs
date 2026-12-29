@@ -870,6 +870,14 @@ pub fn update_custom_words(app: AppHandle, words: Vec<String>) -> Result<(), Str
     Ok(())
 }
 
+/// Do not suggest `term` for the dictionary again.
+#[tauri::command]
+#[specta::specta]
+pub fn dismiss_term_suggestion(app: AppHandle, term: String) -> Result<(), String> {
+    settings::update_settings(&app, |settings| settings.dismissed_terms.push(term));
+    Ok(())
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn update_word_replacements(

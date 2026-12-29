@@ -13,7 +13,11 @@ import {
 } from "./lib/types/events";
 import "./App.css";
 import AccessibilityPermissions from "./components/AccessibilityPermissions";
-import Onboarding, { AccessibilityOnboarding } from "./components/onboarding";
+import Onboarding, {
+  AccessibilityOnboarding,
+  TryDictation,
+} from "./components/onboarding";
+import { CommandMenu } from "./components/CommandMenu";
 import { Sidebar, type AppSection } from "./components/Sidebar";
 import { MeetingsPage } from "./components/settings/meeting/MeetingSettings";
 import { DictationsPage } from "./components/dictations/DictationsPage";
@@ -27,7 +31,7 @@ import { useTauriEvent } from "./hooks/useTauriEvent";
 import { commands } from "@/bindings";
 import { getLanguageDirection, initializeRTL } from "@/lib/utils/rtl";
 
-type OnboardingStep = "accessibility" | "model" | "done";
+type OnboardingStep = "accessibility" | "model" | "try" | "done";
 
 /** Where a `navigate-section` request lands. The names come from the backend
  * (tray, mascot) and from links inside pages, some from the old sidebar. */
@@ -45,6 +49,13 @@ const NAVIGATION_TARGETS: Record<string, [AppSection, SettingsTab?]> = {
   models: ["settings", "models"],
   postprocessing: ["settings", "ai"],
   ai: ["settings", "ai"],
+};
+
+/** Cmd/Ctrl and a digit open a page. */
+const PAGES_BY_DIGIT: Record<string, AppSection> = {
+  "1": "dictation",
+  "2": "meetings",
+  "3": "dictionary",
 };
 
 /** Mounted once for the whole app, so toasts raised during onboarding (or
@@ -74,6 +85,7 @@ function App() {
   const [isReturningUser, setIsReturningUser] = useState(false);
   const [currentSection, setCurrentSection] = useState<AppSection>("dictation");
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
+  const [menuOpen, setMenuOpen] = useState(false);
   // Narrow selectors: App re-renders for these values only, not for every
   // settings change anywhere in the app.
   const debugMode = useSettingsStore((s) => s.settings?.debug_mode ?? false);
@@ -94,7 +106,8 @@ function App() {
 
   // Initialize Enigo, shortcuts, and refresh audio devices when main app loads
   useEffect(() => {
-    if (onboardingStep === "done" && !hasCompletedPostOnboardingInit.current) {
+    const ready = onboardingStep === "try" || onboardingStep === "done";
+    if (ready && !hasCompletedPostOnboardingInit.current) {
       hasCompletedPostOnboardingInit.current = true;
       Promise.all([
         commands.initializeEnigo(),
@@ -137,10 +150,34 @@ function App() {
         return;
       }
 
-      // Cmd/Ctrl+, opens Settings, as in every Mac app.
-      if (event.key === "," && (event.metaKey || event.ctrlKey)) {
+      // The rest belongs to the main view, not to the first run or a dialog.
+      const command =
+        platform() === "macos"
+          ? event.metaKey && !event.ctrlKey
+          : event.ctrlKey && !event.metaKey;
+      if (
+        !command ||
+        event.altKey ||
+        event.shiftKey ||
+        onboardingStep !== "done"
+      ) {
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (key === "k") {
         event.preventDefault();
-        setCurrentSection("settings");
+        setMenuOpen(
+          (open) =>
+            !open && document.querySelector('[aria-modal="true"]') === null,
+        );
+        return;
+      }
+      // Cmd/Ctrl+, opens Settings, as in every Mac app.
+      const page = key === "," ? "settings" : PAGES_BY_DIGIT[key];
+      if (page) {
+        event.preventDefault();
+        setMenuOpen(false);
+        setCurrentSection(page);
       }
     };
 
@@ -148,7 +185,7 @@ function App() {
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [debugMode, updateSetting]);
+  }, [debugMode, updateSetting, onboardingStep]);
 
   // Recording errors from the backend become a toast.
   useTauriEvent<RecordingErrorEvent>(
@@ -284,9 +321,15 @@ function App() {
   }, [isReturningUser]);
 
   const handleModelSelected = useCallback(() => {
-    // Transition to main app - the chosen model is downloaded and selected
-    setOnboardingStep("done");
+    // The chosen model is downloaded and selected.
+    setOnboardingStep("try");
   }, []);
+
+  const navigate = useCallback((section: AppSection, tab?: SettingsTab) => {
+    setCurrentSection(section);
+    if (tab) setSettingsTab(tab);
+  }, []);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   let content: React.ReactNode;
   if (onboardingStep === null) {
@@ -294,21 +337,28 @@ function App() {
     content = null;
   } else if (onboardingStep === "accessibility") {
     content = (
-      <AccessibilityOnboarding onComplete={handleAccessibilityComplete} />
+      <AccessibilityOnboarding
+        onComplete={handleAccessibilityComplete}
+        onlyStep={isReturningUser}
+      />
     );
   } else if (onboardingStep === "model") {
     content = <Onboarding onModelSelected={handleModelSelected} />;
+  } else if (onboardingStep === "try") {
+    content = <TryDictation onDone={() => setOnboardingStep("done")} />;
   } else {
     content = (
       <div
         dir={direction}
         className="h-screen flex flex-col select-none cursor-default"
       >
+        {menuOpen && <CommandMenu onClose={closeMenu} onNavigate={navigate} />}
         {/* Main content area that takes remaining space */}
         <div className="flex-1 flex overflow-hidden">
           <Sidebar
             activeSection={currentSection}
             onSectionChange={setCurrentSection}
+            onSearch={() => setMenuOpen(true)}
           />
           {/* Scrollable content area */}
           <main className="flex-1 flex flex-col overflow-hidden">

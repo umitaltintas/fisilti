@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ArrowRight, Trash2, X } from "lucide-react";
+import { ArrowRight, Plus, Trash2, X } from "lucide-react";
+import { commands, type TermSuggestion } from "@/bindings";
 
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
@@ -9,6 +10,7 @@ import { Input } from "../ui/Input";
 import { SearchField } from "../ui/SearchField";
 import { MAX_TERM_LENGTH, useDictionary } from "@/hooks/useDictionary";
 import { DEVELOPER_TERMS } from "@/lib/developerTerms";
+import { errorMessage } from "@/lib/utils/errors";
 
 /** Below this a list is quicker to read than to search. */
 const SEARCHABLE_FROM = 15;
@@ -26,6 +28,61 @@ const Section: React.FC<{
     <div className="card divide-y divide-line">{children}</div>
   </section>
 );
+
+/** Words the AI edit keeps correcting. As terms they come out right at once,
+ * also without the edit. */
+const Suggestions: React.FC = () => {
+  const { t } = useTranslation();
+  const { hasWord, addWords } = useDictionary();
+  const [suggestions, setSuggestions] = useState<TermSuggestion[]>([]);
+
+  useEffect(() => {
+    void commands.getTermSuggestions().then((result) => {
+      if (result.status === "ok") setSuggestions(result.data);
+    });
+  }, []);
+
+  const dismiss = async (term: string) => {
+    setSuggestions((all) => all.filter((s) => s.term !== term));
+    const result = await commands.dismissTermSuggestion(term);
+    if (result.status === "error") toast.error(errorMessage(result.error));
+  };
+
+  const shown = suggestions.filter(({ term }) => !hasWord(term));
+  if (shown.length === 0) return null;
+  return (
+    <Section
+      title={t("dictionary.suggestions.title")}
+      description={t("dictionary.suggestions.description")}
+    >
+      {shown.map(({ term, heard, count }) => (
+        <div key={term} className="flex items-center gap-2 py-1.5 ps-4 pe-2">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-medium">{term}</p>
+            <p className="truncate text-xs text-sub">
+              {t("dictionary.suggestions.heard", { heard, count })}
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-label={t("dictionary.suggestions.add", { term })}
+            onClick={() => void addWords([term])}
+          >
+            <Plus width={13} height={13} aria-hidden />
+            {t("common.add")}
+          </Button>
+          <IconButton
+            label={t("dictionary.suggestions.dismiss", { term })}
+            onClick={() => void dismiss(term)}
+          >
+            <X width={15} height={15} />
+          </IconButton>
+        </div>
+      ))}
+    </Section>
+  );
+};
 
 const Terms: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -223,6 +280,7 @@ export const DictionaryPage: React.FC = () => {
       <h1 className="text-[26px] leading-tight font-bold tracking-tight">
         {t("sidebar.dictionary")}
       </h1>
+      <Suggestions />
       <Terms />
       <Rules />
     </div>

@@ -63,7 +63,7 @@ export function SegmentedControl<T extends string>({
             onKeyDown={handleKeyDown}
             className={`min-w-24 cursor-pointer rounded-[7px] px-3.5 py-1 text-[13px] font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/50 ${
               selected
-                ? "bg-surface text-text shadow-[0_1px_2px_rgb(0_0_0/0.12),0_0_0_0.5px_rgb(0_0_0/0.04)]"
+                ? "bg-raised text-text shadow-[0_1px_2px_rgb(0_0_0/0.12),0_0_0_0.5px_rgb(0_0_0/0.04)]"
                 : "text-sub hover:text-text"
             }`}
           >

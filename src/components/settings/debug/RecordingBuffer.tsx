@@ -30,7 +30,7 @@ export const RecordingBuffer: React.FC<RecordingBufferProps> = ({
       description={t("settings.debug.recordingBuffer.description")}
       descriptionMode={descriptionMode}
       grouped={grouped}
-      formatValue={(v) => `${v}ms`}
+      formatValue={(v) => `${v} ms`}
     />
   );
 };

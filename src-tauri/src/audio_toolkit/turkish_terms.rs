@@ -76,7 +76,7 @@ const OTHER_START_PENALTY: f64 = 0.05;
 const MAX_WINDOW: usize = 3;
 
 /// Lowercase the Turkish way (`I` → `ı`, `İ` → `i`).
-fn lower(s: &str) -> String {
+pub(super) fn lower(s: &str) -> String {
     s.chars()
         .map(|c| match c {
             'I' => 'ı',
@@ -88,7 +88,7 @@ fn lower(s: &str) -> String {
 }
 
 /// How a word sounds, roughly: lowercase ASCII without doubled letters.
-fn sound_key(s: &str) -> String {
+pub(super) fn sound_key(s: &str) -> String {
     let mut key = lower(s);
     for (from, to) in SOUNDS {
         if key.contains(from) {
@@ -133,7 +133,7 @@ struct Reading<'a> {
 }
 
 /// `word` without surrounding punctuation, and that punctuation.
-fn trim_punctuation(word: &str) -> (&str, &str, &str) {
+pub(super) fn trim_punctuation(word: &str) -> (&str, &str, &str) {
     let core = word.trim_matches(|c: char| !c.is_alphanumeric());
     if core.is_empty() {
         return (word, "", "");
@@ -149,7 +149,7 @@ fn suffix_len(word: &str, suffix: &str) -> Option<usize> {
     (lower(&word[start..]) == suffix).then_some(word.len() - start)
 }
 
-fn split_apostrophe(word: &str) -> Option<(&str, &str)> {
+pub(super) fn split_apostrophe(word: &str) -> Option<(&str, &str)> {
     let at = word.rfind(['\'', '’'])?;
     let mark = word[at..].chars().next()?.len_utf8();
     let (stem, suffix) = (&word[..at], &word[at + mark..]);
@@ -187,7 +187,7 @@ fn readings(core: &str) -> Vec<Reading<'_>> {
 
 /// Whether this is an ordinary Turkish word, bare or with a suffix. Words the
 /// user listed themselves never count.
-fn is_common(core: &str, listed: &HashSet<String>) -> bool {
+pub(super) fn is_common(core: &str, listed: &HashSet<String>) -> bool {
     let known = |w: &str| {
         let w = lower(w);
         !listed.contains(&w) && COMMON_WORDS.contains(w.as_str())

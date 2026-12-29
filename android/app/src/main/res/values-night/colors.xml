@@ -1,0 +1,15 @@
+<resources>
+    <color name="page">#1E1E20</color>
+    <color name="surface">#2C2C2E</color>
+    <color name="board">#1E1E20</color>
+    <color name="key">#3A3A3C</color>
+    <color name="key_quiet">#2A2A2D</color>
+    <color name="key_pressed">#56565B</color>
+    <color name="line">#3A3A3C</color>
+    <color name="ink">#F5F5F7</color>
+    <color name="sub">#98989D</color>
+    <color name="accent">#C4B5FD</color>
+    <color name="voice">#6F43EE</color>
+    <color name="voice_on">#FFFFFF</color>
+    <color name="soft">#2F2645</color>
+</resources>

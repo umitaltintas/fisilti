@@ -44,3 +44,16 @@ result
 # Build output of vendored crates tested on their own
 src-tauri/vendor/*/target
 site/engine/target/
+
+# Android and the shared engine
+engine/target/
+engine/Cargo.lock
+engine/typing/target/
+engine/typing/Cargo.lock
+android/engine/target/
+android/.gradle/
+android/build/
+android/app/build/
+android/.kotlin/
+android/model/
+android/local.properties

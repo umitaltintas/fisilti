@@ -1,0 +1,29 @@
+# JNI for the Android app. Built by Gradle (:app:cargoBuild).
+[package]
+name = "fisilti-android"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "fisilti"
+crate-type = ["cdylib"]
+
+[dependencies]
+fisilti-typing = { path = "../../engine/typing" }
+fisilti-engine = { path = "../../engine", features = ["threads"] }
+flate2 = "1"
+jni = { version = "0.21", default-features = false }
+libc = "0.2"
+
+# ONNX Runtime has no ready build for the emulator; only phones run the
+# downloaded models.
+[target.'cfg(target_arch = "aarch64")'.dependencies]
+transcribe-rs = { path = "../../src-tauri/vendor/transcribe-rs", default-features = false, features = ["onnx"] }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+
+[workspace]

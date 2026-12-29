@@ -1,0 +1,72 @@
+<resources>
+    <string name="subtype">Türkçe ve İngilizce</string>
+
+    <!-- Keyboard -->
+    <string name="talk">Basılı tut, konuş</string>
+    <string name="talking">Bitirince bırak</string>
+    <string name="talking_tapped">Bitirince dokun</string>
+    <string name="writing">Yazılıyor…</string>
+    <string name="nothing_heard">Konuşma duyulmadı</string>
+    <string name="needs_microphone">Mikrofona izin ver</string>
+    <string name="microphone_busy">Mikrofonu başka bir uygulama kullanıyor</string>
+    <string name="failed">Metin yazılamadı. Yeniden dene.</string>
+    <string name="key_undo">Dikteyi geri al</string>
+    <string name="key_cancel">Dikteden vazgeç</string>
+    <string name="key_talk">Dikte et</string>
+    <string name="key_shift">Büyük harf</string>
+    <string name="key_symbols">Semboller</string>
+    <string name="key_letters">Harfler</string>
+    <string name="key_space">Boşluk</string>
+    <string name="key_backspace">Sil</string>
+    <string name="key_enter">Enter</string>
+
+    <!-- App -->
+    <string name="intro">Türkçe harflere basmadan yaz ya da konuş. Türkçe ve İngilizce birlikte çalışır, dil değiştirmen gerekmez. Yazdıkların bu telefondan çıkmaz.</string>
+    <string name="step_microphone">Mikrofona izin ver</string>
+    <string name="step_microphone_text">Seni yalnızca dikte ederken duyar.</string>
+    <string name="step_enable">Klavyeyi aç</string>
+    <string name="step_enable_text">Android her yeni klavye için uyarır. Yazdıkların hiçbir yere gönderilmez.</string>
+    <string name="step_choose">Fısıltı\'ya geç</string>
+    <string name="step_choose_text">Alt köşedeki klavye simgesiyle eski klavyene dönebilirsin.</string>
+    <string name="allow">İzin ver</string>
+    <string name="turn_on">Aç</string>
+    <string name="choose">Geç</string>
+    <string name="done">Tamam</string>
+    <string name="open_settings">Ayarları aç</string>
+    <string name="try_title">Bir dene</string>
+    <string name="try_hint">Buraya dokun, sonra yaz ya da boşluk tuşunu basılı tutup konuş</string>
+    <string name="dictionary">Sözlük</string>
+    <string name="dictionary_text">Yazarken ve dikte ederken tanınacak adlar ve teknik kelimeler. Türkçe ekleri doğru eklenir.</string>
+    <string name="dictionary_field">Kelime ya da söz öbeği</string>
+    <string name="add">Ekle</string>
+    <string name="remove">%s terimini kaldır</string>
+    <plurals name="add_developer">
+        <item quantity="one">%d yazılımcı terimi ekle</item>
+        <item quantity="other">%d yazılımcı terimi ekle</item>
+    </plurals>
+    <string name="cloud_needs_key">API anahtarı yok. Bunu TinyASR yazdı.</string>
+    <string name="cloud_failed">Bulut yanıt vermedi. Bunu TinyASR yazdı.</string>
+    <string name="model">Dikte modeli</string>
+    <string name="model_text">Konuşurken gördüğün kelimeler her zaman TinyASR\'den gelir. Bulut modeli yanıt vermezse metni de o yazar.</string>
+    <string name="model_tinyasr">Uygulamayla gelir, çevrimdışı çalışır. Hızlıdır, İngilizce terimlerde iyidir.</string>
+    <string name="model_mihu">Yalnızca Türkçe, çevrimdışı çalışır. Sayıları yazıyla yazar. Powered by mihu.</string>
+    <string name="model_mai">Microsoft\'un modeli, saati yaklaşık 0,10 $. Sesin OpenRouter\'a gönderilir.</string>
+    <string name="model_gemini">Google\'ın modeli, Türkçede en doğrusu, saati yaklaşık 0,35 $. Sesin OpenRouter\'a gönderilir.</string>
+    <string name="download">İndir (%d MB)</string>
+    <string name="download_failed">İndirilemedi. Bağlantını kontrol edip yeniden dene.</string>
+    <string name="delete">Sil</string>
+    <string name="save">Kaydet</string>
+    <string name="cancel">Vazgeç</string>
+    <string name="key_field">OpenRouter API anahtarı</string>
+    <string name="key_saved">API anahtarı bu telefonda kayıtlı</string>
+    <string name="keyboard">Klavye</string>
+    <string name="turkish_keys">Türkçe harf tuşları</string>
+    <string name="turkish_keys_text">ç, ğ, ı, ö, ş ve ü için ayrı tuşlar. Kapalıyken c tuşu ç de olabilir.</string>
+    <string name="correct">Kelimeleri düzelt</string>
+    <string name="correct_text">Boşluğa basınca düzeltir. Silme tuşu yazdığını geri getirir.</string>
+    <string name="vibrate">Tuşa basınca titreşim</string>
+    <string name="forget">Öğrenilen kelimeleri sil</string>
+    <string name="forget_title">Öğrenilen kelimeler silinsin mi?</string>
+    <string name="forget_text">Klavye, yazdıklarından öğrendiği kelimeleri unutur. Sözlüğün kalır.</string>
+    <string name="thanks">Telegram\'ın TinyASR modeli ve Android\'in kelime listeleri (Apache 2.0), tatoeba.org cümleleri (CC BY 2.0) ve Lucide simgeleri (ISC) kullanıldı.</string>
+</resources>

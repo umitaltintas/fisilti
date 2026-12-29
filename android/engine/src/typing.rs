@@ -1,0 +1,165 @@
+//! `com.umitaltintas.fisilti.Typing` in Kotlin: the letters. Called from the
+//! main thread for every key, so everything here takes well under a frame.
+//! What was typed is never logged.
+
+use std::sync::Mutex;
+
+use fisilti_typing::{Data, Keyboard, Reply, Tap};
+use jni::objects::{JByteArray, JClass, JFloatArray, JString};
+use jni::sys::{jboolean, jfloat, jint, jstring};
+use jni::JNIEnv;
+
+use crate::{lock, terms, text, throw};
+
+static KEYBOARD: Mutex<Option<Keyboard>> = Mutex::new(None);
+
+fn string(env: &mut JNIEnv, value: &JString) -> String {
+    env.get_string(value).map(String::from).unwrap_or_default()
+}
+
+fn with<T>(act: impl FnOnce(&mut Keyboard) -> T) -> Option<T> {
+    lock(&KEYBOARD).as_mut().map(act)
+}
+
+/// The typed word, its correction (or nothing) and other readings, a line each.
+fn lines(reply: &Reply) -> String {
+    let mut out = format!(
+        "{}\n{}",
+        reply.typed,
+        reply.correction.as_deref().unwrap_or("")
+    );
+    for other in &reply.others {
+        out.push('\n');
+        out.push_str(other);
+    }
+    out
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_load(
+    mut env: JNIEnv,
+    _: JClass,
+    data: JByteArray,
+    learned: JString,
+) {
+    let loaded = env
+        .convert_byte_array(data)
+        .ok()
+        .and_then(|bytes| Data::load(&bytes));
+    let Some(data) = loaded else {
+        return throw(&mut env, "typing.bin cannot be read");
+    };
+    let mut keyboard = Keyboard::new(data);
+    keyboard.user.load(&string(&mut env, &learned));
+    *lock(&KEYBOARD) = Some(keyboard);
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_setTerms(
+    mut env: JNIEnv,
+    _: JClass,
+    words: JString,
+) {
+    let words = terms(&mut env, &words);
+    with(|keyboard| keyboard.user.set_terms(words));
+}
+
+/// The letters on screen with the middles of their keys, in key widths and
+/// row heights.
+#[no_mangle]
+pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_setKeys(
+    mut env: JNIEnv,
+    _: JClass,
+    letters: JString,
+    places: JFloatArray,
+) {
+    let letters: Vec<char> = string(&mut env, &letters).chars().collect();
+    let mut at = vec![0f32; letters.len() * 2];
+    if env.get_float_array_region(&places, 0, &mut at).is_err() {
+        let _ = env.exception_clear();
+        return;
+    }
+    let keys = letters.iter().zip(at.chunks_exact(2));
+    let keys = keys.map(|(c, at)| (*c, at[0], at[1])).collect();
+    with(|keyboard| keyboard.set_keys(keys));
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_setContext(
+    mut env: JNIEnv,
+    _: JClass,
+    before: JString,
+) {
+    let before = string(&mut env, &before);
+    with(|keyboard| {
+        keyboard.set_context(&before);
+        keyboard.clear();
+    });
+}
+
+/// `placed`: the finger was at (x, y); otherwise the letter itself was chosen.
+#[no_mangle]
+pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_tap(
+    mut env: JNIEnv,
+    _: JClass,
+    letter: jint,
+    x: jfloat,
+    y: jfloat,
+    placed: jboolean,
+) -> jstring {
+    let letter = char::from_u32(letter as u32).unwrap_or(' ');
+    let at = (placed != 0).then_some((x, y));
+    let reply = with(|keyboard| {
+        keyboard.tap(Tap { letter, at });
+        lines(&keyboard.reply())
+    });
+    reply.map_or(std::ptr::null_mut(), |reply| text(&mut env, &reply))
+}
+
+/// Take the last tap back.
+#[no_mangle]
+pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_untap(
+    mut env: JNIEnv,
+    _: JClass,
+) -> jstring {
+    let reply = with(|keyboard| {
+        keyboard.untap();
+        lines(&keyboard.reply())
+    });
+    reply.map_or(std::ptr::null_mut(), |reply| text(&mut env, &reply))
+}
+
+/// The likeliest next words, a line each.
+#[no_mangle]
+pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_next(
+    mut env: JNIEnv,
+    _: JClass,
+) -> jstring {
+    let words = with(|keyboard| keyboard.next_words(3).join("\n")).unwrap_or_default();
+    text(&mut env, &words)
+}
+
+/// `chosen`: the user insisted on this spelling.
+#[no_mangle]
+pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_learn(
+    mut env: JNIEnv,
+    _: JClass,
+    word: JString,
+    chosen: jboolean,
+) {
+    let word = string(&mut env, &word);
+    with(|keyboard| keyboard.learn(&word, chosen != 0));
+}
+
+/// What was learned, when that changed since the last call.
+#[no_mangle]
+pub extern "system" fn Java_com_umitaltintas_fisilti_Typing_save(
+    mut env: JNIEnv,
+    _: JClass,
+) -> jstring {
+    let saved = with(|keyboard| keyboard.user.take_changed().then(|| keyboard.user.save()));
+    match saved.flatten() {
+        Some(saved) => text(&mut env, &saved),
+        None => std::ptr::null_mut(),
+    }
+}

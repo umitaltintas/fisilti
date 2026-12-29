@@ -1,0 +1,10 @@
+[package]
+name = "fisilti-typing"
+version = "0.1.0"
+edition = "2021"
+description = "What the phone keyboard makes of the keys that were hit: Turkish and English at once"
+
+[profile.release]
+debug = 1
+
+[workspace]

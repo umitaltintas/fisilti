@@ -10,10 +10,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-tinyasr = { path = "../../src-tauri/vendor/tinyasr" }
-# For the app's term corrector, compiled in from its own source file.
-once_cell = "1"
-strsim = "0.11"
+fisilti-engine = { path = "../../engine" }
 
 [profile.release]
 lto = "fat"

@@ -1,0 +1,73 @@
+<resources>
+    <string name="app_name" translatable="false">Fısıltı</string>
+    <string name="subtype">Turkish and English</string>
+
+    <!-- Keyboard -->
+    <string name="talk">Hold to speak</string>
+    <string name="talking">Let go when you are done</string>
+    <string name="talking_tapped">Tap when you are done</string>
+    <string name="writing">Writing…</string>
+    <string name="nothing_heard">No speech was heard</string>
+    <string name="needs_microphone">Allow the microphone</string>
+    <string name="microphone_busy">The microphone is in use by another app</string>
+    <string name="failed">Couldn\'t write the text. Try again.</string>
+    <string name="key_undo">Undo dictation</string>
+    <string name="key_cancel">Cancel dictation</string>
+    <string name="key_talk">Dictate</string>
+    <string name="key_shift">Shift</string>
+    <string name="key_symbols">Symbols</string>
+    <string name="key_letters">Letters</string>
+    <string name="key_space">Space</string>
+    <string name="key_backspace">Backspace</string>
+    <string name="key_enter">Enter</string>
+
+    <!-- App -->
+    <string name="intro">Type without Turkish letters, or speak. Turkish and English work together, with no language to switch. What you type never leaves this phone.</string>
+    <string name="step_microphone">Allow the microphone</string>
+    <string name="step_microphone_text">To hear you, only while you dictate.</string>
+    <string name="step_enable">Turn on the keyboard</string>
+    <string name="step_enable_text">Android warns about every new keyboard. What you type is not sent anywhere.</string>
+    <string name="step_choose">Switch to Fısıltı</string>
+    <string name="step_choose_text">The keyboard icon in the bottom corner takes you back to your old one.</string>
+    <string name="allow">Allow</string>
+    <string name="turn_on">Turn on</string>
+    <string name="choose">Switch</string>
+    <string name="done">Done</string>
+    <string name="open_settings">Open settings</string>
+    <string name="try_title">Try it</string>
+    <string name="try_hint">Tap here, then type, or hold the space bar and speak</string>
+    <string name="dictionary">Dictionary</string>
+    <string name="dictionary_text">Names and technical words, for typing and dictation. Turkish endings are added to them correctly.</string>
+    <string name="dictionary_field">Word or phrase</string>
+    <string name="add">Add</string>
+    <string name="remove">Remove %s</string>
+    <plurals name="add_developer">
+        <item quantity="one">Add %d developer term</item>
+        <item quantity="other">Add %d developer terms</item>
+    </plurals>
+    <string name="cloud_needs_key">No API key. TinyASR wrote this.</string>
+    <string name="cloud_failed">The cloud did not answer. TinyASR wrote this.</string>
+    <string name="model">Dictation model</string>
+    <string name="model_text">The words you see while speaking always come from TinyASR. If a cloud model does not answer, it writes the text too.</string>
+    <string name="model_tinyasr">Comes with the app and works offline. Fast, and good with English terms.</string>
+    <string name="model_mihu">Turkish only, works offline. Writes numbers as words. Powered by mihu.</string>
+    <string name="model_mai">Microsoft\'s model, about $0.10 an hour. Your voice is sent to OpenRouter.</string>
+    <string name="model_gemini">Google\'s model, the most accurate on Turkish, about $0.35 an hour. Your voice is sent to OpenRouter.</string>
+    <string name="download">Download (%d MB)</string>
+    <string name="download_failed">The download failed. Check your connection and try again.</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="key_field">OpenRouter API key</string>
+    <string name="key_saved">API key saved on this phone</string>
+    <string name="keyboard">Keyboard</string>
+    <string name="turkish_keys">Turkish letter keys</string>
+    <string name="turkish_keys_text">Separate keys for ç, ğ, ı, ö, ş and ü. Without them, c can become ç.</string>
+    <string name="correct">Correct words</string>
+    <string name="correct_text">When you press space. Backspace brings back what you typed.</string>
+    <string name="vibrate">Vibrate on key press</string>
+    <string name="forget">Delete learned words</string>
+    <string name="forget_title">Delete learned words?</string>
+    <string name="forget_text">The keyboard forgets the words it learned from your typing. Your dictionary stays.</string>
+    <string name="thanks">Made with TinyASR by Telegram and Android\'s word lists (Apache 2.0), sentences from tatoeba.org (CC BY 2.0) and Lucide icons (ISC).</string>
+</resources>

@@ -710,6 +710,49 @@ an always-on-top window that opens quick actions on click. `src-tauri/src/mascot
   connected monitors at the next show. Dictation state reaches it through
   `dictation-state-changed`, which `tray::change_tray_icon` emits.
 
+## Android App (android/, engine/)
+
+A native keyboard: letters and dictation in one place. Kotlin, no web view;
+the engines are Rust. No emoji panel (the user does not want one).
+
+- **Crates.** `engine/` (`fisilti-engine`): TinyASR + `turkish_terms.rs`,
+  shared with the site's demo (`site/engine`). `engine/typing/`
+  (`fisilti-typing`): what the typed letters mean. `android/engine/`: JNI for
+  both, built by Gradle's `cargoBuild<Variant>` (NDK 28.2, 16 KB pages).
+- **Typing** (`engine/typing/src/lib.rs`): one beam search over a trie of
+  Turkish and English words by their plain letters, so `calisiyorum` →
+  "çalışıyorum" and there is no language to switch. Every tap counts for the
+  keys around it. A stem may be followed by any Turkish ending that fits its
+  vowels, English stems and the user's terms too ("commitlediğim",
+  "GitHub'a"); an unknown word is left as typed. Costs are -ln p.
+- **`engine/typing/data/typing.bin`** comes from `data/build.py` (AOSP word
+  lists, Apache 2.0; Tatoeba sentences, CC BY 2.0). Android's Turkish list lacks
+  everyday forms ("üç", "söylemedin"), which is why Tatoeba is in it. After a
+  change to either, run `evaluate typing.bin sentences.txt [terms]`: words
+  right without Turkish letters / with a sloppy finger as well (Dec 2026):
+  everyday sentences 98.9 / 95.6 %, Common Voice 97.8 / 94.0 %, developer
+  sentences 98.7 / 88 %, English 99.0 / 96.7 %. 0.35 ms a key on a Galaxy A54.
+- **Keyboard**: `KeyboardView` draws and follows fingers, `FisiltiKeyboard`
+  decides. The word stays composing until a space or mark; backspace right
+  after a correction restores what was typed and learns it. Hold the space bar
+  to dictate, slide on it to move the cursor, tap the microphone to talk hands
+  free. No learning in password fields or with
+  `IME_FLAG_NO_PERSONALIZED_LEARNING`; learned words are in `noBackupFilesDir`.
+- **Dictation** (`Dictation.kt`): TinyASR always shows the words while speaking;
+  the chosen `SpeechModel` writes the final text, TinyASR again if a cloud model
+  does not answer. A54: 6.5 s of speech in 0.35 s, mihu 1.5 s. The models are
+  read straight out of the APK (`.bin`, stored uncompressed).
+- **INTERNET** is only for downloading a model and for a cloud model. Never send
+  typed text anywhere, and never log typed or dictated text.
+- **Build**: `cd android && ./gradlew :app:assembleDebug` (phone + emulator) or
+  `:app:assembleRelease` (phone; `-Pemulator` for x86_64). The model is
+  downloaded once into `android/model/`. Release key:
+  `~/.fisilti-signing/android.{jks,properties}`; an update signed with another
+  key cannot be installed.
+- **Testing without a microphone**: debug builds take
+  `files/speech.pcm` (16 kHz, 16-bit) as the recording. mihu runs on phones
+  only (no ONNX Runtime for x86_64 Android).
+
 ## Website (docs/, GitHub Pages)
 
 - `bun site/build.ts` writes `docs/index.html` (Turkish) and `docs/en/index.html`

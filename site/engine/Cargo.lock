@@ -3,12 +3,19 @@
 version = 4
 
 [[package]]
-name = "fisilti-web-asr"
+name = "fisilti-engine"
 version = "0.1.0"
 dependencies = [
  "once_cell",
  "strsim",
  "tinyasr",
+]
+
+[[package]]
+name = "fisilti-web-asr"
+version = "0.1.0"
+dependencies = [
+ "fisilti-engine",
 ]
 
 [[package]]

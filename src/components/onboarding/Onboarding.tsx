@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Check, ChevronDown, Download } from "lucide-react";
@@ -49,6 +49,9 @@ const Onboarding: React.FC<OnboardingProps> = ({ onModelSelected }) => {
   const [showAll, setShowAll] = useState(false);
   /** The model being downloaded and then switched to. */
   const [pendingId, setPendingId] = useState<string | null>(null);
+  /** The model store changes several times while a model is being loaded;
+   * only the first of those may ask for it. */
+  const selecting = useRef(false);
 
   const languages = useMemo(
     () => localizedLanguages(i18n.language, t),
@@ -84,8 +87,10 @@ const Onboarding: React.FC<OnboardingProps> = ({ onModelSelected }) => {
       !(pendingId in downloadingModels) &&
       !(pendingId in verifyingModels) &&
       !(pendingId in extractingModels);
-    if (!ready) return;
+    if (!ready || selecting.current) return;
+    selecting.current = true;
     void selectModel(pendingId, { silent: true }).then((success) => {
+      selecting.current = false;
       if (success) {
         onModelSelected();
       } else {

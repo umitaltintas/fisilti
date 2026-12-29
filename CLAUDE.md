@@ -423,8 +423,8 @@ just finished opens by itself after finalize.
   page.
 
 The catalogue is curated: `CURATED_MODEL_IDS` in `managers/model.rs` (Whisper
-Large v3, Whisper Turbo, Gemini batch + Live, and the OpenRouter ASR models
-MAI-Transcribe 2 and Gemini 3.5 Transcribe). Every other built-in entry stays
+Large v3, Whisper Turbo, the Turkish models below, Gemini batch + Live, and the
+OpenRouter ASR models MAI-Transcribe 2 and Gemini 3.5 Transcribe). Every other built-in entry stays
 defined but is listed only when it is custom, already on disk, or selected
 (`prune_catalog`), so nobody loses a model they use. Add a model to the list
 only if it is genuinely good for this user's languages (Turkish first).
@@ -454,6 +454,29 @@ into place only when every file has passed its size/SHA-256 check. Add another
 loose-file model by giving it a `RemoteSet` in `remote_set()`. End-to-end check:
 `QWEN3_ASR_DIR=… QWEN3_ASR_WAV=a.wav[:lang] cargo test --release --features onnx
 --lib qwen3_asr::tests::real_model -- --ignored --nocapture` (in the vendor crate).
+
+**Turkish models** (compared Dec 2026; harness not in the repo). WER on 150
+short Common Voice clips / 120 FLEURS / 120 broadcast clips, then the share of
+English developer terms kept in 96 synthetic Turkish sentences:
+
+| Model (engine)                  | Short | FLEURS | Broadcast | Terms |
+| ------------------------------- | ----- | ------ | --------- | ----- |
+| Bitig Large (Whisper)           | 6.0   | 5.8    | 11.1      | 46 %  |
+| TurkMedSTT General (Whisper)    | 4.8   | 6.7    | 7.1       | 43 %  |
+| mihu 66M v2 (`Zipformer`, CPU)  | 4.3   | 7.6    | 10.3      | 33 %  |
+| TinyASR tr-az (`TinyAsr`, CPU)  | 5.6   | 9.1    | 11.3      | 53 %  |
+| Whisper Large v3, for reference | 7.3   | 8.2    | 11.5      | –     |
+
+Custom words as the Whisper prompt help Bitig (46 → 57 %) but make TurkMedSTT
+drop punctuation and add stray words. `Zipformer` is
+`vendor/transcribe-rs/src/onnx/zipformer/` (sherpa-onnx layout, modified beam
+search). mihu's licence forbids redistribution (always download from its own
+repo, `LICENSE` included) and requires "Powered by mihu" in the UI.
+
+**TinyASR is GPL-3.0**, engine and model, so it sits behind the opt-in
+`tinyasr` Cargo feature (`bun run tauri dev --features tinyasr`, same for
+`build`). Without it the catalogue does not list the model. Do not enable it
+in released (MIT) builds without deciding to ship them under the GPL.
 
 **Dictation is off while a meeting is running or finalizing**
 (`meeting_in_progress` in `actions.rs`): a lost push-to-talk key-up used to

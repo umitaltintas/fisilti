@@ -31,6 +31,10 @@ pub enum EngineType {
     /// Qwen3-ASR, a speech LLM (audio encoder + Qwen3 decoder) run locally
     /// over ONNX. Downloaded as loose files, see `model/multi_file.rs`.
     Qwen3Asr,
+    /// Streaming Zipformer2 transducer in the sherpa-onnx layout (mihu).
+    Zipformer,
+    /// TinyASR (GPL-3.0). Only works in builds with the `tinyasr` feature.
+    TinyAsr,
     /// Cloud transcription via OpenRouter using an audio-capable **chat** model
     /// (e.g. `google/gemini-2.5-flash-lite`) and the chat-completions endpoint.
     /// Not downloaded: `url`/`sha256` are `None`, `is_downloaded` is always
@@ -63,6 +67,12 @@ pub const GEMINI_MODEL_ID: &str = "gemini-transcribe";
 
 /// Catalogue id of the local Qwen3-ASR 1.7B entry.
 pub const QWEN3_ASR_MODEL_ID: &str = "qwen3-asr-1.7b";
+
+/// Catalogue ids of the Turkish models.
+pub const BITIG_MODEL_ID: &str = "bitig-large-v1.0";
+pub const TURKMED_MODEL_ID: &str = "turkmedstt-general";
+pub const MIHU_MODEL_ID: &str = "mihu-turkish-stt-66m-v2";
+pub const TINYASR_MODEL_ID: &str = "tinyasr-tr-az";
 
 /// Catalogue id of the streaming-Gemini entry.
 pub const GEMINI_LIVE_MODEL_ID: &str = "gemini-transcribe-live";
@@ -127,6 +137,10 @@ pub struct DownloadProgress {
 const CURATED_MODEL_IDS: &[&str] = &[
     "large",
     "turbo",
+    BITIG_MODEL_ID,
+    TURKMED_MODEL_ID,
+    MIHU_MODEL_ID,
+    TINYASR_MODEL_ID,
     GEMINI_MODEL_ID,
     GEMINI_LIVE_MODEL_ID,
     MAI_TRANSCRIBE_MODEL_ID,
@@ -1108,6 +1122,118 @@ impl ModelManager {
                 supports_translation: false,
                 is_recommended: false,
                 supported_languages: qwen3_asr_languages,
+                supports_language_selection: true,
+                is_custom: false,
+            },
+        );
+
+        // --- Turkish models ------------------------------------------------
+        // Compared on Turkish dictation, read text, broadcast audio and
+        // Turkish sentences with English developer terms; see CLAUDE.md.
+        available_models.insert(
+            BITIG_MODEL_ID.to_string(),
+            ModelInfo {
+                id: BITIG_MODEL_ID.to_string(),
+                name: "Bitig Large".to_string(),
+                description:
+                    "Whisper Large tuned for Turkish. Best local choice for Turkish mixed with English terms."
+                        .to_string(),
+                filename: "ggml-bitig-large-v1.0-q5_0.bin".to_string(),
+                url: Some("https://huggingface.co/turkish-sa-asr/bitig-large-v1.0/resolve/6c33b0f0d82c4822eaf6ec9258ef37c494d85ec3/ggml/ggml-bitig-large-v1.0-q5_0.bin".to_string()),
+                sha256: Some("ce454dcd9527d0fb17a081f360b5dea4c1d04d3b99a91db82643feae067e0130".to_string()),
+                size_mb: 1081,
+                is_downloaded: false,
+                is_downloading: false,
+                partial_size: 0,
+                is_directory: false,
+                engine_type: EngineType::Whisper,
+                accuracy_score: 0.90,
+                speed_score: 0.30,
+                supports_translation: false,
+                is_recommended: false,
+                supported_languages: vec!["tr".to_string()],
+                supports_language_selection: true,
+                is_custom: false,
+            },
+        );
+
+        available_models.insert(
+            TURKMED_MODEL_ID.to_string(),
+            ModelInfo {
+                id: TURKMED_MODEL_ID.to_string(),
+                name: "TurkMedSTT General".to_string(),
+                description:
+                    "Whisper Large tuned for Turkish. Most accurate on plain Turkish and noisy recordings, weaker on English terms."
+                        .to_string(),
+                filename: "ggml-whisper-large-v3-turkish-general-q5_0.bin".to_string(),
+                url: Some("https://huggingface.co/JoaoZaokk/whisper-large-v3-turkish-general-ggml/resolve/cab74e1a64aeb9afbbdda609932af8264e8424b4/ggml-whisper-large-v3-turkish-general-q5_0.bin".to_string()),
+                sha256: Some("d4c8894a0c46c0ee5ef067ae981b415c7683721c52b2bc54308895a8f7f240eb".to_string()),
+                size_mb: 1081,
+                is_downloaded: false,
+                is_downloading: false,
+                partial_size: 0,
+                is_directory: false,
+                engine_type: EngineType::Whisper,
+                accuracy_score: 0.92,
+                speed_score: 0.30,
+                supports_translation: false,
+                is_recommended: false,
+                supported_languages: vec!["tr".to_string()],
+                supports_language_selection: true,
+                is_custom: false,
+            },
+        );
+
+        available_models.insert(
+            MIHU_MODEL_ID.to_string(),
+            ModelInfo {
+                id: MIHU_MODEL_ID.to_string(),
+                name: "mihu Turkish STT".to_string(),
+                description:
+                    "Turkish only. Small and very fast without a GPU; writes numbers as words and garbles English terms. Powered by mihu (mihu Community License)."
+                        .to_string(),
+                filename: MIHU_MODEL_ID.to_string(),
+                url: Some(multi_file::MIHU_TURKISH.base.to_string()),
+                sha256: None,
+                size_mb: multi_file::MIHU_TURKISH.total_size() / 1_000_000,
+                is_downloaded: false,
+                is_downloading: false,
+                partial_size: 0,
+                is_directory: true,
+                engine_type: EngineType::Zipformer,
+                accuracy_score: 0.88,
+                speed_score: 0.85,
+                supports_translation: false,
+                is_recommended: false,
+                supported_languages: vec!["tr".to_string()],
+                supports_language_selection: false,
+                is_custom: false,
+            },
+        );
+
+        #[cfg(feature = "tinyasr")]
+        available_models.insert(
+            TINYASR_MODEL_ID.to_string(),
+            ModelInfo {
+                id: TINYASR_MODEL_ID.to_string(),
+                name: "TinyASR Turkish".to_string(),
+                description:
+                    "Turkish and Azerbaijani. Tiny and near-instant without a GPU, fair with English terms."
+                        .to_string(),
+                filename: TINYASR_MODEL_ID.to_string(),
+                url: Some(multi_file::TINYASR_TR_AZ.base.to_string()),
+                sha256: None,
+                size_mb: multi_file::TINYASR_TR_AZ.total_size() / 1_000_000,
+                is_downloaded: false,
+                is_downloading: false,
+                partial_size: 0,
+                is_directory: true,
+                engine_type: EngineType::TinyAsr,
+                accuracy_score: 0.86,
+                speed_score: 0.97,
+                supports_translation: false,
+                is_recommended: false,
+                supported_languages: vec!["tr".to_string(), "az".to_string()],
                 supports_language_selection: true,
                 is_custom: false,
             },

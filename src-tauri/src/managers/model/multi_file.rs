@@ -70,10 +70,61 @@ pub(super) const QWEN3_ASR_1_7B: RemoteSet = RemoteSet {
     ],
 };
 
+/// mihu's licence must stay next to the model, so it is part of the set.
+pub(super) const MIHU_TURKISH: RemoteSet = RemoteSet {
+    base: "https://huggingface.co/mihuai/turkish-stt-66m-v2/resolve/e93f4b6269d2b13329e0c031c9fdb6d1f2b29e7a",
+    files: &[
+        RemoteFile {
+            name: "LICENSE",
+            size: 4_130,
+            sha256: Some("551e083575847adf8be6217ead3f305b7433f0f4c0360c972d66294312659a0e"),
+        },
+        RemoteFile {
+            name: "tokens.txt",
+            size: 4_236,
+            sha256: Some("fc8914b269d37890a06052c7e63cb096e80edf66e63eb73d3409b05e13267f75"),
+        },
+        RemoteFile {
+            name: "decoder.int8.onnx",
+            size: 540_688,
+            sha256: Some("9aabfabc289ce9ae738c1a0d77b7105d26678e75651bf9b696f52d6eb2e33a51"),
+        },
+        RemoteFile {
+            name: "joiner.int8.onnx",
+            size: 259_417,
+            sha256: Some("ce373faa5d418a66f853406282a247c352e03f00c4d24a8a60bc73e310066757"),
+        },
+        RemoteFile {
+            name: "encoder.int8.onnx",
+            size: 70_489_381,
+            sha256: Some("bb045300f990cd17216f21213069e40e494d9f997b39276efdc74df5a0c25ea5"),
+        },
+    ],
+};
+
+/// GPL-3.0-or-later, like the engine; read compressed.
+pub(super) const TINYASR_TR_AZ: RemoteSet = RemoteSet {
+    base: "https://raw.githubusercontent.com/dkaraush/tinyasr/8bdecc4d2bdd3eb53f3c7961372f8b102ea86dd0/models",
+    files: &[
+        RemoteFile {
+            name: "silero_vad.onnx.gz",
+            size: 1_936_861,
+            sha256: Some("4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"),
+        },
+        RemoteFile {
+            name: "tr-az.tzf.gz",
+            size: 31_313_514,
+            sha256: Some("84120b4649fa4d0d44888ef149d03cac9e4cdfd895d3dd17739f07cc63c85f67"),
+        },
+    ],
+};
+
 /// The loose-file source of a catalogue model, if it has one.
 pub(super) fn remote_set(model_id: &str) -> Option<&'static RemoteSet> {
     match model_id {
         super::QWEN3_ASR_MODEL_ID => Some(&QWEN3_ASR_1_7B),
+        super::MIHU_MODEL_ID => Some(&MIHU_TURKISH),
+        super::TINYASR_MODEL_ID => Some(&TINYASR_TR_AZ),
         _ => None,
     }
 }
@@ -384,5 +435,19 @@ mod tests {
             assert!(names.contains(&needed), "{needed} missing");
         }
         assert_eq!(QWEN3_ASR_1_7B.total_size() / 1_000_000, 2_356);
+    }
+
+    #[test]
+    fn every_other_set_is_pinned_and_checksummed() {
+        for set in [&MIHU_TURKISH, &TINYASR_TR_AZ] {
+            let pinned = set
+                .base
+                .split('/')
+                .any(|p| p.len() == 40 && p.chars().all(|c| c.is_ascii_hexdigit()));
+            assert!(pinned, "{} is not pinned to a commit", set.base);
+            assert!(set.files.iter().all(|f| f.sha256.is_some()));
+        }
+        // The licence has to ship with the mihu weights.
+        assert!(MIHU_TURKISH.files.iter().any(|f| f.name == "LICENSE"));
     }
 }

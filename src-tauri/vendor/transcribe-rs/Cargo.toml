@@ -8,6 +8,8 @@
 # `src/whisper_cpp/mod.rs`: five additional Option<> fields on `WhisperInferenceParams`
 # plumbed to the matching `whisper_rs::FullParams` setters. Fisilti also adds `src/diarize/`
 # (speaker diarization over an ONNX speaker-embedding model, behind the `onnx` feature).
+# `src/words.rs` and `src/onnx/zipformer/` (streaming Zipformer transducer, sherpa-onnx layout) are
+# Fisilti's too.
 # Everything else is byte-for-byte upstream 0.3.2. whisper-rs is pinned to the SAME 0.16.0 version + features Handy already
 # used, so there is no duplicate / incompatible whisper.cpp build.
 #

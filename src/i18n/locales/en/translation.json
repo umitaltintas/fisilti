@@ -119,6 +119,22 @@
       "qwen3-asr-1.7b": {
         "name": "Qwen3-ASR 1.7B",
         "description": "Multilingual speech LLM, strongest in Chinese and English. 30 languages, detects the language itself. Needs about 3 GB of RAM."
+      },
+      "bitig-large-v1.0": {
+        "name": "Bitig Large",
+        "description": "Whisper Large tuned for Turkish. Best local choice for Turkish mixed with English terms."
+      },
+      "turkmedstt-general": {
+        "name": "TurkMedSTT General",
+        "description": "Whisper Large tuned for Turkish. Most accurate on plain Turkish and noisy recordings, weaker on English terms."
+      },
+      "mihu-turkish-stt-66m-v2": {
+        "name": "mihu Turkish STT",
+        "description": "Turkish only. Small and very fast without a GPU; writes numbers as words and garbles English terms. Powered by mihu."
+      },
+      "tinyasr-tr-az": {
+        "name": "TinyASR Turkish",
+        "description": "Turkish and Azerbaijani. Tiny and near-instant without a GPU, fair with English terms."
       }
     },
     "errors": {

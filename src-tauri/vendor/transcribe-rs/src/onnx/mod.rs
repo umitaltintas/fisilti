@@ -25,3 +25,4 @@ pub mod moonshine;
 pub mod parakeet;
 pub mod qwen3_asr;
 pub mod sense_voice;
+pub mod zipformer;

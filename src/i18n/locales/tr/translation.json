@@ -119,6 +119,22 @@
       "qwen3-asr-1.7b": {
         "name": "Qwen3-ASR 1.7B",
         "description": "Çok dilli konuşma LLM'i, en güçlü olduğu diller Çince ve İngilizce. 30 dil, dili kendisi algılar. Yaklaşık 3 GB RAM ister."
+      },
+      "bitig-large-v1.0": {
+        "name": "Bitig Large",
+        "description": "Türkçe için eğitilmiş Whisper Large. İngilizce terim karışan Türkçe için en iyi yerel seçenek."
+      },
+      "turkmedstt-general": {
+        "name": "TurkMedSTT Genel",
+        "description": "Türkçe için eğitilmiş Whisper Large. Düz Türkçede ve gürültülü kayıtlarda en doğrusu, İngilizce terimlerde daha zayıf."
+      },
+      "mihu-turkish-stt-66m-v2": {
+        "name": "mihu Türkçe STT",
+        "description": "Yalnızca Türkçe. Küçük, ekran kartı olmadan da çok hızlı; sayıları yazıyla yazar, İngilizce terimleri bozar. Powered by mihu."
+      },
+      "tinyasr-tr-az": {
+        "name": "TinyASR Türkçe",
+        "description": "Türkçe ve Azerbaycanca. Çok küçük, ekran kartı olmadan neredeyse anında yazar; İngilizce terimlerde orta."
       }
     },
     "errors": {

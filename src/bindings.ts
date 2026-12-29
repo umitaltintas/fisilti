@@ -1766,6 +1766,14 @@ export type EngineType = "Whisper" | "Parakeet" | "Moonshine" | "MoonshineStream
  */
 "Qwen3Asr" | 
 /**
+ * Streaming Zipformer2 transducer in the sherpa-onnx layout (mihu).
+ */
+"Zipformer" | 
+/**
+ * TinyASR (GPL-3.0). Only works in builds with the `tinyasr` feature.
+ */
+"TinyAsr" | 
+/**
  * Cloud transcription via OpenRouter using an audio-capable **chat** model
  * (e.g. `google/gemini-2.5-flash-lite`) and the chat-completions endpoint.
  * Not downloaded: `url`/`sha256` are `None`, `is_downloaded` is always

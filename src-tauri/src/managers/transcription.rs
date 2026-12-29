@@ -22,6 +22,7 @@ use transcribe_rs::{
         parakeet::{ParakeetModel, ParakeetParams, TimestampGranularity},
         qwen3_asr::{Qwen3AsrModel, Qwen3AsrParams},
         sense_voice::{SenseVoiceModel, SenseVoiceParams},
+        zipformer::ZipformerModel,
         Quantization,
     },
     whisper_cpp::{WhisperEngine, WhisperInferenceParams},
@@ -45,6 +46,9 @@ enum LoadedEngine {
     GigaAM(GigaAMModel),
     Canary(CanaryModel),
     Qwen3Asr(Qwen3AsrModel),
+    Zipformer(ZipformerModel),
+    #[cfg(feature = "tinyasr")]
+    TinyAsr(Box<crate::managers::tinyasr::TinyAsrModel>),
     /// Cloud transcription via OpenRouter. A lightweight marker: no model is
     /// loaded into memory. The OpenRouter model slug is resolved from the
     /// selected model's `filename` at transcription time, and the actual HTTP
@@ -688,6 +692,21 @@ impl TranscriptionManager {
                     anyhow::anyhow!("Failed to load Qwen3-ASR model {}: {}", model_id, e)
                 })?,
             ),
+            EngineType::Zipformer => LoadedEngine::Zipformer(
+                ZipformerModel::load(&model_path, &Quantization::Int8).map_err(|e| {
+                    anyhow::anyhow!("Failed to load zipformer model {}: {}", model_id, e)
+                })?,
+            ),
+            #[cfg(feature = "tinyasr")]
+            EngineType::TinyAsr => LoadedEngine::TinyAsr(Box::new(
+                crate::managers::tinyasr::TinyAsrModel::load(&model_path).map_err(|e| {
+                    anyhow::anyhow!("Failed to load TinyASR model {}: {}", model_id, e)
+                })?,
+            )),
+            #[cfg(not(feature = "tinyasr"))]
+            EngineType::TinyAsr => {
+                return Err(anyhow::anyhow!("This build does not include TinyASR"));
+            }
             EngineType::OpenRouter
             | EngineType::OpenRouterAsr
             | EngineType::Gemini
@@ -1287,6 +1306,15 @@ impl TranscriptionManager {
                                 qwen_engine.transcribe_with(&audio, &params).map_err(|e| {
                                     anyhow::anyhow!("Qwen3-ASR transcription failed: {}", e)
                                 })
+                            }
+                            LoadedEngine::Zipformer(zipformer_engine) => zipformer_engine
+                                .transcribe(&audio, &TranscribeOptions::default())
+                                .map_err(|e| {
+                                    anyhow::anyhow!("Zipformer transcription failed: {}", e)
+                                }),
+                            #[cfg(feature = "tinyasr")]
+                            LoadedEngine::TinyAsr(tiny_engine) => {
+                                Ok(tiny_engine.transcribe(&audio, &validated_language))
                             }
                             LoadedEngine::OpenRouter => Err(anyhow::anyhow!(
                                 "internal error: cloud model reached local transcription dispatch"

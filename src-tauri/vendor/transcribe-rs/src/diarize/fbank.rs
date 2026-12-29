@@ -38,6 +38,11 @@ fn mel(f: f32) -> f32 {
 
 impl Fbank {
     pub fn new() -> Self {
+        Self::with_high_freq(SAMPLE_RATE as f32 / 2.0)
+    }
+
+    /// Like [`Self::new`] with the top of the mel filters at `high_freq` Hz.
+    pub fn with_high_freq(high_freq: f32) -> Self {
         let window = (0..FRAME_LENGTH)
             .map(|i| {
                 let hann = 0.5
@@ -47,8 +52,7 @@ impl Fbank {
             })
             .collect();
 
-        let nyquist = SAMPLE_RATE as f32 / 2.0;
-        let (lo, hi) = (mel(LOW_FREQ), mel(nyquist));
+        let (lo, hi) = (mel(LOW_FREQ), mel(high_freq));
         let delta = (hi - lo) / (NUM_BINS + 1) as f32;
         let half = FFT_SIZE / 2;
         let banks = (0..NUM_BINS)

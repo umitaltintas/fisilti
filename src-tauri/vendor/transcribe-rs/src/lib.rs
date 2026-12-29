@@ -88,6 +88,7 @@
 pub mod accel;
 pub mod audio;
 pub mod error;
+pub mod words;
 pub use accel::{
     get_ort_accelerator, get_whisper_accelerator, set_ort_accelerator, set_whisper_accelerator,
     OrtAccelerator, WhisperAccelerator,

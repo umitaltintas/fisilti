@@ -793,8 +793,20 @@ the engines are Rust. No emoji panel (the user does not want one).
   the chosen `SpeechModel` writes the final text, TinyASR again if a cloud model
   does not answer. A54: 6.5 s of speech in 0.35 s, mihu 1.5 s. The models are
   read straight out of the APK (`.bin`, stored uncompressed).
-- **INTERNET** is only for downloading a model and for a cloud model. Never send
-  typed text anywhere, and never log typed or dictated text.
+- **INTERNET** is only for downloading a model, for a cloud model and for the
+  update check. Never send typed text anywhere, and never log typed or dictated
+  text. Open connections with `connect()`: Android's own User-Agent names the
+  phone.
+- **Updates** (`Updates.kt`): once a day at most the app or the keyboard reads
+  `docs/android.json` from the site (off with "Tell me about new versions"). A
+  newer version shows as a dot on the gear and a card in the app; the browser
+  downloads the APK.
+- **Licences**: `python3 android/licenses.py` writes `assets/licenses.txt`, shown by
+  `LicensesActivity`. Run it when a dependency changes.
+- **Release**: raise `versionCode` / `versionName`, build, then
+  `gh release create android-v<version> --prerelease --latest=false` with
+  `Fisilti_<version>_android.apk` (never "latest": the desktop updater and the site
+  read that one). After it, set `ANDROID` in `site/build.ts`, build and push the site.
 - **Build**: `cd android && ./gradlew :app:assembleDebug` (phone + emulator) or
   `:app:assembleRelease` (phone; `-Pemulator` for x86_64). The model is
   downloaded once into `android/model/`. Release key:

@@ -106,6 +106,8 @@ class FisiltiKeyboard : InputMethodService(), KeyboardView.Listener, Dictation.E
         val board = board ?: return
         board.canTalk = !password
         board.vibrate = settings.vibrate
+        Updates.check(this)
+        board.news = Updates.available(this) != null
         val action = info.imeOptions and EditorInfo.IME_MASK_ACTION
         val newLine = info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0
         board.show(

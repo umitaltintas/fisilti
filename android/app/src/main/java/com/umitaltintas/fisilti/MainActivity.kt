@@ -16,6 +16,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,6 +76,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -121,6 +123,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Updates.check(this)
         setContent {
             Theme {
                 Screen(
@@ -194,7 +197,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Theme(content: @Composable () -> Unit) {
+fun Theme(content: @Composable () -> Unit) {
     val base = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     MaterialTheme(
         colorScheme = base.copy(
@@ -247,6 +250,7 @@ private fun Screen(
                     .padding(horizontal = 20.dp, vertical = 24.dp),
             ) {
                 Header()
+                UpdateCard()
                 val ready = setup.microphone && setup.enabled && setup.chosen
                 if (!ready) {
                     Steps(setup, refused, onMicrophone, onEnable, onChoose)
@@ -262,11 +266,7 @@ private fun Screen(
                     ModelChoice()
                 }
                 Dictionary()
-                Text(
-                    stringResource(R.string.thanks),
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                About()
             }
         }
     }
@@ -294,6 +294,59 @@ private fun Header() {
             lineHeight = 23.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun UpdateCard() {
+    val context = LocalContext.current
+    val update = remember(Updates.changes) { Updates.available(context) } ?: return
+    val browser = LocalUriHandler.current
+    Card {
+        Step(
+            title = stringResource(R.string.update_title, update.version),
+            text = stringResource(R.string.update_text),
+            action = stringResource(R.string.update_get),
+            done = false,
+            next = true,
+            onClick = {
+                try {
+                    browser.openUri(update.url)
+                } catch (_: IllegalArgumentException) {
+                    // No browser on this phone.
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun About() {
+    val context = LocalContext.current
+    val settings = remember { Settings(context) }
+    var updates by remember { mutableStateOf(settings.updates) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Title(stringResource(R.string.about))
+        Card {
+            Switched(R.string.updates, R.string.updates_text, updates) {
+                updates = it
+                settings.updates = it
+                Updates.changed(context)
+            }
+            HorizontalDivider(Modifier.padding(start = 16.dp))
+            Text(
+                stringResource(R.string.licenses),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) {
+                        context.startActivity(Intent(context, LicensesActivity::class.java))
+                    }
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+            )
+        }
+        Small(stringResource(R.string.version, BuildConfig.VERSION_NAME))
     }
 }
 

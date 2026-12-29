@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- INTERNET is for two things only, both the user's choice: downloading
-     another model, and a cloud model for dictation. What is typed never
-     leaves the phone. -->
+<!-- INTERNET is for three things only, all the user's choice: downloading
+     another model, a cloud model for dictation, and asking the site once a day
+     whether there is a newer version. What is typed never leaves the phone. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -24,6 +24,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".LicensesActivity"
+            android:label="@string/licenses" />
         <service
             android:name=".FisiltiKeyboard"
             android:exported="true"

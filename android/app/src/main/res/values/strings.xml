@@ -13,6 +13,7 @@
     <string name="failed">Couldn\'t write the text. Try again.</string>
     <string name="key_undo">Undo dictation</string>
     <string name="key_settings">Settings</string>
+    <string name="key_settings_update">Settings, there is a new version</string>
     <string name="key_cancel">Cancel dictation</string>
     <string name="key_talk">Dictate</string>
     <string name="key_shift">Shift</string>
@@ -47,6 +48,8 @@
         <item quantity="other">Add %d developer terms</item>
     </plurals>
     <string name="cloud_needs_key">No API key. TinyASR wrote this.</string>
+    <string name="cloud_bad_key">The API key was not accepted. TinyASR wrote this.</string>
+    <string name="cloud_no_credit">Out of OpenRouter credit. TinyASR wrote this.</string>
     <string name="cloud_failed">The cloud did not answer. TinyASR wrote this.</string>
     <string name="model">Dictation model</string>
     <string name="model_text">The words you see while speaking always come from TinyASR. If a cloud model does not answer, it writes the text too.</string>
@@ -70,5 +73,13 @@
     <string name="forget">Delete learned words</string>
     <string name="forget_title">Delete learned words?</string>
     <string name="forget_text">The keyboard forgets the words it learned from your typing. Your dictionary stays.</string>
+    <string name="about">App</string>
+    <string name="updates">Tell me about new versions</string>
+    <string name="updates_text">Looks at Fısıltı\'s website once a day at most. What you type and say is not sent.</string>
+    <string name="update_title">Fısıltı %s is out</string>
+    <string name="update_text">Open the downloaded file to install it over this version. Your settings and dictionary stay.</string>
+    <string name="update_get">Download</string>
+    <string name="version">Version %s (beta)</string>
+    <string name="licenses">Sources and licences</string>
     <string name="thanks">Made with TinyASR by Telegram and Android\'s word lists (Apache 2.0), sentences from tatoeba.org (CC BY 2.0), word counts from FineWeb-2 (ODC-BY 1.0) and Lucide icons (ISC).</string>
 </resources>

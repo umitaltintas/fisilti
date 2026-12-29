@@ -9,8 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.File
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 import kotlin.concurrent.thread
 
@@ -132,7 +130,7 @@ class Models(context: Context) {
     }
 
     private fun fetch(url: String, target: File, progress: (Long) -> Unit) {
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection = connect(url)
         connection.connectTimeout = 15_000
         connection.readTimeout = 30_000
         try {

@@ -7,8 +7,6 @@ import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.GeneralSecurityException
@@ -70,6 +68,8 @@ class CloudKey(context: Context) {
 /** Speech recognition through OpenRouter, as in the desktop app
  * (cloud_transcription.rs). */
 object Cloud {
+    class Refused(val code: Int) : IOException("HTTP $code")
+
     /** Blocks. The recording is sent as a WAV file. */
     fun transcribe(key: String, model: String, samples: FloatArray, length: Int, terms: String): String {
         val body = JSONObject()
@@ -83,8 +83,7 @@ object Cloud {
         val words = terms.lines().filter { it.isNotBlank() && it.length <= 100 }.take(1000)
         if (words.isNotEmpty()) body.put("keyterms", JSONArray(words))
 
-        val connection = URL("https://openrouter.ai/api/v1/audio/transcriptions")
-            .openConnection() as HttpURLConnection
+        val connection = connect("https://openrouter.ai/api/v1/audio/transcriptions")
         try {
             connection.connectTimeout = 5_000
             connection.readTimeout = 20_000
@@ -93,7 +92,7 @@ object Cloud {
             connection.setRequestProperty("Authorization", "Bearer $key")
             connection.setRequestProperty("Content-Type", "application/json")
             connection.outputStream.use { it.write(body.toString().toByteArray()) }
-            if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
+            if (connection.responseCode != 200) throw Refused(connection.responseCode)
             val reply = connection.inputStream.use { it.readBytes() }.decodeToString()
             return JSONObject(reply).optString("text").trim()
         } catch (error: org.json.JSONException) {

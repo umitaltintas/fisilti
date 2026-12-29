@@ -89,6 +89,13 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         }
     var vibrate = true
 
+    /** A dot on the settings button: there is a newer version. */
+    var news = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     var voice = Voice.OFF
         private set
     private val levels = FloatArray(48)
@@ -561,6 +568,10 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         val talking = voice != Voice.OFF
         if (voice == Voice.LATCHED) draw(canvas, cross, iconWidth / 2, y, 22f, ink)
         if (!talking) draw(canvas, gear, iconWidth / 2, y, 21f, sub)
+        if (!talking && news) {
+            fill.color = violet
+            canvas.drawCircle(iconWidth / 2 + dp(10f), y - dp(10f), dp(4f), fill)
+        }
         if (!talking) draw(canvas, mic, width - iconWidth / 2, y, 22f, if (canTalk) accent else (sub and 0x55FFFFFF))
         note?.let {
             write(canvas, it, width / 2f, y, 15f, if (canUndo) accent else sub, medium)
@@ -751,7 +762,11 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             node.contentDescription = when {
                 key != null -> describe(key)
                 id == LEFT -> context.getString(
-                    if (voice == Voice.LATCHED) R.string.key_cancel else R.string.key_settings
+                    when {
+                        voice == Voice.LATCHED -> R.string.key_cancel
+                        news -> R.string.key_settings_update
+                        else -> R.string.key_settings
+                    }
                 )
                 id == MIC -> context.getString(R.string.key_talk)
                 else -> words.getOrNull(id - WORDS) ?: ""

@@ -12,6 +12,7 @@
     <string name="failed">Metin yazılamadı. Yeniden dene.</string>
     <string name="key_undo">Dikteyi geri al</string>
     <string name="key_settings">Ayarlar</string>
+    <string name="key_settings_update">Ayarlar, yeni sürüm var</string>
     <string name="key_cancel">Dikteden vazgeç</string>
     <string name="key_talk">Dikte et</string>
     <string name="key_shift">Büyük harf</string>
@@ -46,6 +47,8 @@
         <item quantity="other">%d yazılımcı terimi ekle</item>
     </plurals>
     <string name="cloud_needs_key">API anahtarı yok. Bunu TinyASR yazdı.</string>
+    <string name="cloud_bad_key">API anahtarı kabul edilmedi. Bunu TinyASR yazdı.</string>
+    <string name="cloud_no_credit">OpenRouter bakiyen bitti. Bunu TinyASR yazdı.</string>
     <string name="cloud_failed">Bulut yanıt vermedi. Bunu TinyASR yazdı.</string>
     <string name="model">Dikte modeli</string>
     <string name="model_text">Konuşurken gördüğün kelimeler her zaman TinyASR\'den gelir. Bulut modeli yanıt vermezse metni de o yazar.</string>
@@ -69,5 +72,13 @@
     <string name="forget">Öğrenilen kelimeleri sil</string>
     <string name="forget_title">Öğrenilen kelimeler silinsin mi?</string>
     <string name="forget_text">Klavye, yazdıklarından öğrendiği kelimeleri unutur. Sözlüğün kalır.</string>
+    <string name="about">Uygulama</string>
+    <string name="updates">Yeni sürümü haber ver</string>
+    <string name="updates_text">Günde en çok bir kez Fısıltı\'nın sitesine bakar. Yazdıkların ve sesin gönderilmez.</string>
+    <string name="update_title">Fısıltı %s çıktı</string>
+    <string name="update_text">İndirdiğin dosyayı açınca bu sürümün üzerine kurulur. Ayarların ve sözlüğün kalır.</string>
+    <string name="update_get">İndir</string>
+    <string name="version">Sürüm %s (beta)</string>
+    <string name="licenses">Kaynaklar ve lisanslar</string>
     <string name="thanks">Telegram\'ın TinyASR modeli ve Android\'in kelime listeleri (Apache 2.0), tatoeba.org cümleleri (CC BY 2.0), FineWeb-2\'deki kelime sayıları (ODC-BY 1.0) ve Lucide simgeleri (ISC) kullanıldı.</string>
 </resources>

@@ -17,4 +17,9 @@ class Settings(context: Context) {
     var vibrate: Boolean
         get() = store.getBoolean("vibrate", true)
         set(value) = store.edit().putBoolean("vibrate", value).apply()
+
+    /** Ask the site for a newer version ([Updates]). */
+    var updates: Boolean
+        get() = store.getBoolean("updates", true)
+        set(value) = store.edit().putBoolean("updates", value).apply()
 }

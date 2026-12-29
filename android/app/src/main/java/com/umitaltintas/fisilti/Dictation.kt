@@ -224,7 +224,11 @@ class Dictation(private val context: Context, private val events: Events) {
                 }
             } catch (error: IOException) {
                 Log.w(TAG, "cloud: ${error.javaClass.simpleName} ${error.message?.take(40)}")
-                R.string.cloud_failed
+                when ((error as? Cloud.Refused)?.code) {
+                    401, 403 -> R.string.cloud_bad_key
+                    402 -> R.string.cloud_no_credit
+                    else -> R.string.cloud_failed
+                }
             }
         }
         EngineThread.post {

@@ -231,13 +231,20 @@ pub async fn is_model_loading(
     Ok(current_model.is_none())
 }
 
+/// Whether there is something to transcribe with: a model on disk, or one the
+/// user chose. Cloud models are always listed as downloaded, so on their own
+/// they do not count; otherwise a new user would never see the first run.
 #[tauri::command]
 #[specta::specta]
 pub async fn has_any_models_available(
+    app_handle: AppHandle,
     model_manager: State<'_, Arc<ModelManager>>,
 ) -> Result<bool, String> {
+    let selected = get_settings(&app_handle).selected_model;
     let models = model_manager.get_available_models();
-    Ok(models.iter().any(|m| m.is_downloaded))
+    Ok(models
+        .iter()
+        .any(|m| m.is_downloaded && (!m.engine_type.is_cloud() || m.id == selected)))
 }
 
 #[tauri::command]

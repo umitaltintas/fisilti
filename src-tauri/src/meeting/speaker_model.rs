@@ -18,15 +18,20 @@ struct Pinned {
     file: &'static str,
     size: u64,
     sha256: &'static str,
+    /// An earlier export with the same weights, still good where installed.
+    earlier_size: u64,
 }
 
 /// WeSpeaker ResNet34-LM (VoxCeleb), the embedding pyannote 3.x uses, in the
 /// sherpa-onnx export (Kaldi fbank input, `normalize_samples = 0`).
+/// From a fixed commit: the file in the sherpa-onnx GitHub release was replaced
+/// in December 2026 (39 bytes of metadata appended), which broke the pin.
 const MODEL: Pinned = Pinned {
-    url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/wespeaker_en_voxceleb_resnet34_LM.onnx",
+    url: "https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/7829dca2f727a909e19d85983779c16db91a8f98/wespeaker_en_voxceleb_resnet34_LM.onnx",
     file: "wespeaker_en_voxceleb_resnet34_LM.onnx",
-    size: 26_530_550,
-    sha256: "e9848563da86f263117134dfd7ad63c92355b37de492b55e325400c9d9c39012",
+    size: 26_530_589,
+    sha256: "ce2c5db3fb2c438f1d58de35577c951bc27ea0d41ef74968de4a480a1a59e39b",
+    earlier_size: 26_530_550,
 };
 
 #[derive(Clone, Debug, Serialize, Type, PartialEq)]
@@ -51,7 +56,9 @@ fn dir(app: &AppHandle) -> Option<PathBuf> {
 pub fn installed_path(app: &AppHandle) -> Option<PathBuf> {
     let path = dir(app)?.join(MODEL.file);
     let len = path.metadata().ok()?.len();
-    (len == MODEL.size).then_some(path)
+    [MODEL.size, MODEL.earlier_size]
+        .contains(&len)
+        .then_some(path)
 }
 
 pub fn status(app: &AppHandle) -> SpeakerModelStatus {

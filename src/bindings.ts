@@ -910,6 +910,11 @@ async isModelLoading() : Promise<Result<boolean, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * Whether there is something to transcribe with: a model on disk, or one the
+ * user chose. Cloud models are always listed as downloaded, so on their own
+ * they do not count; otherwise a new user would never see the first run.
+ */
 async hasAnyModelsAvailable() : Promise<Result<boolean, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("has_any_models_available") };

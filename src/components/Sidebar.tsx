@@ -93,8 +93,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       className="flex h-full w-[196px] shrink-0 flex-col border-e border-line bg-sidebar px-2.5 pt-4 pb-2.5"
     >
       <div className="flex items-center gap-2 px-2 pb-5">
-        <span className="grid h-[22px] w-[22px] place-items-center rounded-[6px] bg-gradient-to-br from-logo-primary to-violet-400 text-white shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.25)]">
-          <FisiltiMark width={13} height={13} className="!text-white" />
+        <span className="grid h-[22px] w-[22px] place-items-center rounded-[6px] bg-gradient-to-br from-[#9a6bff] to-[#4a1fc4] text-white shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.25)]">
+          <FisiltiMark width={15} height={15} className="!text-white" />
         </span>
         {/* eslint-disable-next-line i18next/no-literal-string -- brand name */}
         <span className="text-[15px] font-semibold tracking-tight">

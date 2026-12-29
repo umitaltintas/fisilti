@@ -111,7 +111,7 @@ const Onboarding: React.FC<OnboardingProps> = ({ onModelSelected }) => {
   return (
     <div className="h-screen w-screen flex flex-col p-6 gap-4 inset-0">
       <div className="flex flex-col items-center gap-2 shrink-0">
-        <FisiltiWordmark width={200} />
+        <FisiltiWordmark />
         <p className="text-sub max-w-md font-medium mx-auto">
           {t("onboarding.subtitle")}
         </p>

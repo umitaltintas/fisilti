@@ -422,6 +422,10 @@ just finished opens by itself after finalize.
 - **One typeface.** `lib/typography.ts` is the first import of every window:
   it loads `fonts.css` (Inter, bundled; macOS keeps San Francisco) and sets
   `data-platform`. Use `var(--font-app)`, never a font list.
+- **One mark.** The app, tray and in-app icons are the same "f" whose bar
+  trails off as sound. Never edit the PNGs: change
+  `scripts/generate-icons.py` (needs `rsvg-convert`, ImageMagick and a Mac
+  for the `.icns`) and `components/icons/FisiltiMark.tsx` together.
 - **Turkish copy says "sen"**, calls the action "yazıya dökmek", a meeting's
   text "döküm" and a dictation "dikte". No "transkripsiyon", no "siz".
 

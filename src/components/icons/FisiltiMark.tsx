@@ -1,35 +1,34 @@
-const FisiltiMark = ({
-  width,
-  height,
-  className,
-}: {
+interface FisiltiMarkProps {
   width?: number | string;
   height?: number | string;
   className?: string;
-}) => (
+}
+
+/**
+ * The Fısıltı mark: an "f" whose bar trails off as sound, a voice getting
+ * quieter. Drawn in the current text colour. The app and tray icons use the
+ * same shape (scripts/generate-icons.py).
+ */
+const FisiltiMark = ({ width, height, className }: FisiltiMarkProps) => (
   <svg
     width={width || 126}
     height={height || 126}
-    viewBox="0 0 126 126"
+    viewBox="172 166 680 680"
     className={`text-logo-primary ${className ?? ""}`.trim()}
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
+    aria-hidden
   >
-    {/*
-      Fisilti mark — a "whisper" glyph: a solid source dot with three
-      concentric sound ripples radiating to the right, like a quiet
-      voice signal travelling outward. Uses currentColor so it inherits
-      the brand purple from `.text-logo-primary` / `text-logo-primary`.
-    */}
-    <g stroke="currentColor" strokeLinecap="round" fill="none">
-      {/* source dot */}
-      <circle cx="33" cy="63" r="9" fill="currentColor" stroke="none" />
-      {/* inner ripple */}
-      <path d="M52 45a30 30 0 0 1 0 36" strokeWidth="9" opacity="0.9" />
-      {/* mid ripple */}
-      <path d="M68 32a52 52 0 0 1 0 62" strokeWidth="8" opacity="0.6" />
-      {/* outer ripple */}
-      <path d="M84 21a74 74 0 0 1 0 84" strokeWidth="7" opacity="0.32" />
+    <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+      <path
+        d="M600 284C570 238 526 230 492 240C442 254 424 300 424 356V776"
+        strokeWidth="104"
+      />
+      <path d="M290 500H424" strokeWidth="100" />
+    </g>
+    <g fill="currentColor">
+      <rect x="534" y="375" width="92" height="250" rx="46" />
+      <rect x="684" y="435" width="92" height="130" rx="46" opacity="0.8" />
     </g>
   </svg>
 );

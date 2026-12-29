@@ -929,6 +929,176 @@ pub fn send_undo(app_handle: &AppHandle) -> Result<(), String> {
     with_enigo_on_main(app_handle, input::send_undo)
 }
 
+/// Press Ctrl+C / Cmd+C in the focused app.
+fn send_copy(app_handle: &AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    if try_send_copy_linux(app_handle)? {
+        return Ok(());
+    }
+    with_enigo_on_main(app_handle, input::send_copy)
+}
+
+/// The same order of tools as [`try_send_key_combo_linux`].
+#[cfg(target_os = "linux")]
+fn try_send_copy_linux(app_handle: &AppHandle) -> Result<bool, String> {
+    let run = |program: &str, args: &[&str]| -> Result<bool, String> {
+        let status = Command::new(program)
+            .args(args)
+            .status()
+            .map_err(|e| format!("Failed to execute {program}: {e}"))?;
+        if status.success() {
+            Ok(true)
+        } else {
+            Err(format!("{program} could not send Ctrl+C"))
+        }
+    };
+    const YDOTOOL: &[&str] = &["key", "29:1", "46:1", "46:0", "29:0"];
+    if is_wayland() {
+        if !is_kde_wayland() && is_wtype_available() {
+            return run("wtype", &["-M", "ctrl", "-k", "c"]);
+        }
+        match crate::portal_input::send_copy(app_handle) {
+            Ok(()) => return Ok(true),
+            Err(e) => warn!("Remote desktop portal copy failed: {e}"),
+        }
+        if is_dotool_available() {
+            return run("sh", &["-c", "echo key ctrl+c | dotool"]);
+        }
+    } else if is_xdotool_available() {
+        return run("xdotool", &["key", "--clearmodifiers", "ctrl+c"]);
+    }
+    if is_ydotool_available() {
+        return run("ydotool", YDOTOOL);
+    }
+    Ok(false)
+}
+
+/// Longest an app may take to answer Ctrl+C.
+const COPY_TIMEOUT: Duration = Duration::from_millis(700);
+const COPY_POLL: Duration = Duration::from_millis(15);
+
+/// Tells when the focused app has put its selection on the clipboard. The text
+/// alone does not: it may be the same as what was there.
+struct CopyWatch {
+    #[cfg(not(target_os = "linux"))]
+    before: u32,
+}
+
+/// Linux has no counter, so this stands on the clipboard until the copy comes.
+#[cfg(target_os = "linux")]
+const COPY_MARK: &str = "\u{2060}\u{200b}\u{2060}";
+
+impl CopyWatch {
+    #[cfg(target_os = "linux")]
+    fn start(app: &AppHandle) -> Result<Self, String> {
+        write_clipboard_text(app, COPY_MARK, true)?;
+        Ok(Self {})
+    }
+
+    #[cfg(target_os = "linux")]
+    fn arrived(&self, app: &AppHandle) -> bool {
+        app.clipboard()
+            .read_text()
+            .is_ok_and(|text| text != COPY_MARK)
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn start(_app: &AppHandle) -> Result<Self, String> {
+        Ok(Self {
+            before: Self::count(),
+        })
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn arrived(&self, _app: &AppHandle) -> bool {
+        Self::count() != self.before
+    }
+
+    #[cfg(target_os = "macos")]
+    fn count() -> u32 {
+        use objc2::rc::Retained;
+        use objc2::runtime::AnyObject;
+        use objc2::{class, msg_send};
+        // SAFETY: NSPasteboard's change count may be read from any thread.
+        unsafe {
+            let board: Option<Retained<AnyObject>> =
+                msg_send![class!(NSPasteboard), generalPasteboard];
+            let count: isize = board.map_or(0, |board| msg_send![&*board, changeCount]);
+            count as u32
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    fn count() -> u32 {
+        // SAFETY: no preconditions.
+        unsafe { windows::Win32::System::DataExchange::GetClipboardSequenceNumber() }
+    }
+}
+
+/// What came of [`replace_selection`].
+#[derive(Debug, PartialEq)]
+pub enum Replaced {
+    NothingSelected,
+    /// The selected text needed no change.
+    Unchanged,
+    Done(String),
+}
+
+/// Copy the selected text of the focused app, `change` it and paste it back in
+/// its place. The clipboard is as before afterwards. Blocks; `on_inserted` runs
+/// as soon as the new text is in.
+pub fn replace_selection(
+    app: &AppHandle,
+    change: impl FnOnce(&str) -> Option<String>,
+    on_inserted: impl Fn(&str),
+) -> Result<Replaced, String> {
+    let paste_delay = Duration::from_millis(get_settings(app).paste_delay_ms);
+    let mut restore = ClipboardRestore {
+        app,
+        saved: Some(SavedClipboard::capture(app)),
+        written: String::new(),
+        delay: Duration::ZERO,
+    };
+    let watch = CopyWatch::start(app)?;
+    #[cfg(target_os = "linux")]
+    {
+        restore.written = COPY_MARK.to_string();
+    }
+    send_copy(app)?;
+    let started = std::time::Instant::now();
+    while !watch.arrived(app) {
+        if started.elapsed() > COPY_TIMEOUT {
+            // Nothing was put on the clipboard but, on Linux, the mark.
+            #[cfg(not(target_os = "linux"))]
+            restore.saved.take();
+            return Ok(Replaced::NothingSelected);
+        }
+        std::thread::sleep(COPY_POLL);
+    }
+    let selected = app.clipboard().read_text().unwrap_or_default();
+    restore.written = selected.clone();
+    if selected.trim().is_empty() {
+        return Ok(Replaced::NothingSelected);
+    }
+    let Some(text) = change(&selected) else {
+        return Ok(Replaced::Unchanged);
+    };
+
+    write_clipboard_text(app, &text, true)?;
+    restore.written = text.clone();
+    restore.delay = paste_delay.max(Duration::from_millis(CLIPBOARD_RESTORE_DELAY_MS));
+    std::thread::sleep(paste_delay);
+    #[cfg(target_os = "linux")]
+    let sent = try_send_key_combo_linux(app, &PasteMethod::CtrlV)?;
+    #[cfg(not(target_os = "linux"))]
+    let sent = false;
+    if !sent {
+        with_enigo_on_main(app, input::send_paste_ctrl_v)?;
+    }
+    on_inserted(&text);
+    Ok(Replaced::Done(text))
+}
+
 /// Leave `text` on the clipboard, for a dictation that could not be inserted.
 pub fn keep_on_clipboard(app_handle: &AppHandle, text: &str) -> bool {
     write_clipboard_text(app_handle, text, false).is_ok()

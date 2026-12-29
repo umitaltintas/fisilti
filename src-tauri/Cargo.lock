@@ -1844,6 +1844,7 @@ dependencies = [
  "enigo",
  "enumflags2",
  "env_filter",
+ "fisilti-typing",
  "flate2",
  "futures-channel",
  "futures-util",
@@ -1905,6 +1906,10 @@ dependencies = [
  "winreg 0.55.0",
  "zbus",
 ]
+
+[[package]]
+name = "fisilti-typing"
+version = "0.1.0"
 
 [[package]]
 name = "fixedbitset"

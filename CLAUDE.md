@@ -164,6 +164,7 @@ Fisilti supports command-line parameters on all platforms for integration with s
 | `--toggle-transcription` | Toggle recording on/off on a running instance (via `tauri_plugin_single_instance`) |
 | `--toggle-post-process`  | Toggle recording with post-processing on/off on a running instance                 |
 | `--toggle-meeting`       | Start/stop a meeting session on a running instance                                 |
+| `--fix-selection`        | Correct the text selected in the focused app, on a running instance                |
 | `--cancel`               | Cancel the current operation on a running instance                                 |
 | `--start-hidden`         | Launch without showing the main window (tray icon still visible)                   |
 | `--no-tray`              | Launch without the system tray icon (closing window quits the app)                 |
@@ -172,7 +173,7 @@ Fisilti supports command-line parameters on all platforms for integration with s
 **Key design decisions:**
 
 - CLI flags are runtime-only overrides — they do NOT modify persisted settings
-- Remote control flags (`--toggle-transcription`, `--toggle-post-process`, `--toggle-meeting`, `--cancel`) work by launching a second instance that sends its args to the running instance via `tauri_plugin_single_instance`, then exits
+- Remote control flags (`--toggle-transcription`, `--toggle-post-process`, `--toggle-meeting`, `--fix-selection`, `--cancel`) work by launching a second instance that sends its args to the running instance via `tauri_plugin_single_instance`, then exits
 - `send_transcription_input()` in `signal_handle.rs` is shared between signal handlers and CLI to avoid code duplication
 - `CliArgs` is stored in Tauri managed state (`.manage()`) so it's accessible in `on_window_event` and other handlers
 
@@ -679,6 +680,31 @@ the finished meeting's detail.
   1.3): terms 53 → 79 %, with the corrector 86 %; ordinary sentences do not
   get worse (WER 7.84 → 7.62). A higher score hurts them (2.5: 8.16).
 
+## Correcting Selected Text
+
+A shortcut (`fix_selection`, unbound by default; Settings → General → Typing)
+corrects the text selected in any app: missing Turkish letters, typos, endings,
+the user's terms (`custom_words`). `src-tauri/src/text_fix.rs` with the Android
+keyboard's engine, on this machine only.
+
+- **Engine** (`engine/typing/src/text.rs`): `correct_text` types every word on a
+  keyboard with real keys (`Tuning::real_keys`: letters left out, doubled or the
+  wrong way round are likelier than the key beside). Code in backticks, paths,
+  addresses and words with digits stay. `is_sure` is stricter than typing on the
+  phone, because nobody looks at each word: no letter edits in unknown names or
+  in short words that exist ("aws"), no apostrophe taken away, capitals written
+  with care stay. In a text with Turkish letters a plain "s" is meant.
+- **Measuring**: `SCORE=1 correct typing.bin [terms] < pairs.tsv` (typed, tab,
+  meant). With no Turkish letters and a slip in every tenth word, wrong words go
+  from 49 to 3.9 % (Common Voice); about 1 ms a word.
+- **Reading the selection** (`clipboard::replace_selection`): Ctrl/Cmd+C, wait
+  for the clipboard to change (its counter on macOS and Windows, a mark put there
+  first on Linux), paste, give the old clipboard back. Never in a terminal, where
+  Ctrl+C stops the program. Editors that copy the whole line without a selection
+  are recognised (`COPY_THE_LINE`). It runs when the shortcut is let go and waits
+  for held modifiers, or Cmd+C would become another shortcut.
+- The overlay says how many words were corrected and offers "undo".
+
 ## First Run and Command Menu
 
 - **First run** (`components/onboarding/`, one `OnboardingFrame`): permissions
@@ -745,7 +771,9 @@ the engines are Rust. No emoji panel (the user does not want one).
   Android's Turkish list lacks everyday forms ("üç", "söylemedin"), which is why
   Tatoeba is in it; the web brought current web text from 85.8 to 92.4 % with 21 %
   wrong keys. New web words are taken only when they are not English, not two
-  words ("birsey") and not a word without its marks. An ending
+  words ("birsey") and not a word without its marks. Names get their capital
+  from `given.txt` (the commonest given names, Wikidata, CC0) unless the web
+  mostly writes them small ("can", "barış"). An ending
   seen after one kind of stem is made for the others by the rules (`general` /
   `after`: "yapabilmeli" → "seçebilmeli"), and slips in the lists ("bilgisyar")
   count as such. No language model: Gemma 3 270M gave 1–1.5 points more for

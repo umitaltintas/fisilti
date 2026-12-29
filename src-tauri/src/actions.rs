@@ -625,6 +625,15 @@ fn insert_text(
     }
 }
 
+/// Let "undo" on the overlay take back a corrected selection.
+pub(crate) fn remember_insert(text: String, app: Option<FocusedApp>) {
+    *LAST_INSERT.lock().unwrap_or_else(|e| e.into_inner()) = Some(LastInsert {
+        text,
+        app,
+        can_undo: true,
+    });
+}
+
 /// Take back the last inserted text, if the same app still has the focus.
 pub fn undo_last_dictation(app: &AppHandle) -> Result<(), String> {
     let last = LAST_INSERT
@@ -1096,6 +1105,18 @@ impl ShortcutAction for ToggleMeetingAction {
     }
 }
 
+// Corrects the text selected in the focused app. Runs on release, so that the
+// keys of the shortcut do not get into the copy.
+struct FixSelectionAction;
+
+impl ShortcutAction for FixSelectionAction {
+    fn start(&self, _app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {}
+
+    fn stop(&self, app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
+        crate::text_fix::fix_selection(app);
+    }
+}
+
 // Static Action Map
 pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::new(|| {
     let mut map = HashMap::new();
@@ -1120,6 +1141,10 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
     map.insert(
         "toggle_meeting".to_string(),
         Arc::new(ToggleMeetingAction) as Arc<dyn ShortcutAction>,
+    );
+    map.insert(
+        "fix_selection".to_string(),
+        Arc::new(FixSelectionAction) as Arc<dyn ShortcutAction>,
     );
     map
 });

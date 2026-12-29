@@ -39,6 +39,7 @@ const SETTINGS: [titleKey: string, tab: SettingsTab][] = [
   ["settings.sound.microphone.title", "general"],
   ["settings.sound.audioFeedback.label", "general"],
   ["settings.advanced.pasteMethod.title", "general"],
+  ["settings.general.shortcut.bindings.fix_selection.name", "general"],
   ["settings.general.shortcut.bindings.toggle_meeting.name", "general"],
   ["appLanguage.title", "general"],
   ["settings.general.appearance.title", "general"],

@@ -27,6 +27,8 @@ SHARED, RARE, VERB, TYPO = 1, 1, 0.3, 0.02
 # The web's part in how common a word is and in what follows it, and how often it
 # has to have a word or a pair.
 WEB, WEB_PAIRS, WEB_WORD, WEB_PAIR = 0.35, 0.1, 15, 8
+# "kaymakamlığı" has a capital only as part of a title.
+INSTITUTION = re.compile("(l[ıiuü][ğk][ıiuü]?|[ıiuü]|s[ıiuü]|l[ae]r[ıi])(n[ıiuüae]|n[ıiuü]n|n?d[ae]n?)?$")
 CAST = set("tom mary sami leyla layla fadıl fadil john boston ziri yanni skura mennad dan bill jim ken jack emily tom'un mike bob linda alice jane".split())
 WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
 APART = re.compile("(bir|her|hiçbir|çok|başka|hiç|bazı|aynı|öyle|böyle|şöyle)şey|yada$|yinede$|yanısıra$")
@@ -153,8 +155,10 @@ class Language:
             for word in file.read().split():
                 key = lower(word, lang)
                 if lang == "en":
-                    self.p[key] = max(self.p.get(key, 0), 3e-6)
-                    if word != key:
+                    known = self.p.get(key, 0)
+                    self.p[key] = max(known, 3e-6)
+                    # "rest" and "swift" are words, too.
+                    if word != key and known < 3e-6:
                         spelling[key] = word
         self.spelling = spelling
         print(lang, "tokens", total, "words", len(self.p), "listed", len(listed))
@@ -168,7 +172,7 @@ def add_web(turkish, english):
     # Many write "birsey", "herzaman" and "degil": what is far more often two
     # words, or the same letters with their marks, is not a word of its own.
     marked = collections.Counter()
-    for word, (n, _, _) in web["words"].items():
+    for word, (n, *_) in web["words"].items():
         marked[fold(word)] = max(marked[fold(word)], n)
     apart = collections.Counter()
     for (first, second), n in web["pairs"].items():
@@ -177,21 +181,37 @@ def add_web(turkish, english):
     def careless(word, n):
         return marked[fold(word)] > 5 * n or apart[fold(word)] > 2 * n
 
+    # The thousand commonest given names of people from Turkey (Wikidata, CC0).
+    with open(os.path.join(HERE, "given.txt")) as file:
+        names = {lower(name, "tr"): name for name in file.read().split()}
     new = 0
-    for word, (n, upper, inner) in web["words"].items():
+    for word, (n, upper, inner, capitals) in web["words"].items():
         if word in CAST or APART.match(word) or not fold(word) or len(word) == 1 and word != "o":
             continue
         if word not in turkish.p:
             if n < WEB_WORD or not any(c in VOWELS for c in word) or careless(word, n):
                 continue
+            if not re.fullmatch("[a-zçğıöşüâîû']+", word):
+                continue
             # "server" stays English: its endings follow how it is said.
             if word in english.p:
                 continue
             new += 1
-            if inner >= 4 and upper / inner > 0.8:
+            built = INSTITUTION.search(word) and turkish.p.get(INSTITUTION.sub("", word), 0) > 1e-7
+            if capitals > 0.6 * n:
+                turkish.spelling[word] = word.replace("i", "İ").upper()
+            elif inner >= 4 and upper / inner > 0.8 and not built:
                 turkish.spelling[word] = {"i": "İ", "ı": "I"}.get(word[0], word[0].upper()) + word[1:]
+        elif inner >= 50 and upper / inner < 0.55:
+            # "Can", "Barış" and "Güven" are names, but sooner words.
+            turkish.spelling[word] = word
         turkish.p[word] = turkish.p.get(word, 0) + WEB * n / web["total"]
         turkish.count[word] += int(WEB * n)
+    for word, name in names.items():
+        _, upper, inner, _ = web["words"].get(word, (0, 0, 0, 0))
+        if inner < 50 or upper / inner >= 0.55:
+            turkish.spelling[word] = name
+            turkish.p[word] = max(turkish.p.get(word, 0), 3e-7)
     before = collections.Counter()
     for (first, _), n in turkish.pairs.items():
         before[first] += n

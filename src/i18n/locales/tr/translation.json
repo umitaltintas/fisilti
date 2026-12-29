@@ -253,6 +253,10 @@
           "toggle_meeting": {
             "name": "Toplantı kısayolu",
             "description": "İsteğe bağlı: pencereyi açmadan toplantı kaydını başlatan veya durduran genel kısayol."
+          },
+          "fix_selection": {
+            "name": "Seçili metni düzelt",
+            "description": "Herhangi bir uygulamada metni seçip kısayola bas. Eksik Türkçe harfleri ve yazım hatalarını düzeltir. Metin bu bilgisayardan çıkmaz."
           }
         },
         "errors": {
@@ -283,6 +287,7 @@
       },
       "groups": {
         "recording": "Dikte",
+        "typing": "Yazma",
         "app": "Uygulama"
       },
       "appearance": {
@@ -804,6 +809,9 @@
     "doneCorrected": "Düzeltilip yazıldı",
     "undo": "Geri al",
     "undoFailed": "Geri alınamadı",
+    "fixed_one": "1 kelime düzeltildi",
+    "fixed_other": "{{count}} kelime düzeltildi",
+    "nothingToFix": "Düzeltilecek bir şey yok",
     "error": {
       "pasteClipboard": "Yazılamadı, metin panoda",
       "paste": "Metin yazılamadı",
@@ -811,7 +819,11 @@
       "model_load": "Model yüklenemedi",
       "no_speech": "Konuşma duyulmadı",
       "recording": "Ses kaydedilemedi",
-      "generic": "Dikte tamamlanamadı"
+      "generic": "Dikte tamamlanamadı",
+      "fix_nothing_selected": "Önce düzeltilecek metni seç",
+      "fix_terminal": "Terminalde çalışmaz",
+      "fix_too_long": "Seçili metin çok uzun",
+      "fix_failed": "Metin düzeltilemedi"
     }
   },
   "meeting": {

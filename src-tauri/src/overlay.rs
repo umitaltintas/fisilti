@@ -320,9 +320,12 @@ pub struct OverlayUpdate {
     pub app: Option<String>,
     /// done: the AI edit changed something.
     pub corrected: bool,
+    /// done: how many words of the selected text were corrected.
+    pub fixed: Option<usize>,
     /// done: one Ctrl+Z takes the text back.
     pub can_undo: bool,
-    /// error: the stage of [`crate::utils::DictationStage`].
+    /// error: the stage of [`crate::utils::DictationStage`], or one of
+    /// `text_fix`.
     pub stage: Option<&'static str>,
     /// error: the text is on the clipboard instead.
     pub on_clipboard: bool,

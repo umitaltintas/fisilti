@@ -91,6 +91,14 @@ export const GeneralSettings: React.FC = () => {
         <PasteMethodSetting descriptionMode="inline" grouped={true} />
       </SettingsGroup>
 
+      <SettingsGroup title={t("settings.general.groups.typing")}>
+        <ShortcutInput
+          shortcutId="fix_selection"
+          descriptionMode="inline"
+          grouped={true}
+        />
+      </SettingsGroup>
+
       <MeetingPreferences part="general" />
 
       <SettingsGroup title={t("settings.general.groups.app")}>

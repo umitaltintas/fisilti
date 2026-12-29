@@ -34,13 +34,14 @@ def pages(name, words):
 
 def is_prose(line):
     return (line.count(" ") >= 4 and line.rstrip()[-1:] in tuple('.!?…"') and "|" not in line
-            and sum(c.isalpha() or c == " " for c in line) > 0.88 * len(line))
+            and sum(c.isalpha() or c == " " for c in line) > 0.88 * len(line)
+            and sum(c.isupper() for c in line) < 0.3 * len(line))
 
 
 def count(job):
     part, cache = job
     gc.disable()
-    words, pairs, upper, inner, endings = (collections.Counter() for _ in range(5))
+    words, pairs, upper, inner, capitals, endings = (collections.Counter() for _ in range(6))
     seen = set()
     for text in pages(f"train/000_0000{part}.parquet", WORDS):
         for line in text.split("\n"):
@@ -59,6 +60,7 @@ def count(job):
                     inner[word] += 1
                     upper[word] += raw[0].isupper()
                 words[word] += 1
+                capitals[word] += raw.isupper()
                 if previous:
                     pairs[(previous, word)] += 1
                 previous = word
@@ -69,7 +71,7 @@ def count(job):
                     previous = None
     path = os.path.join(cache, f"web-{part}.pickle")
     with open(path, "wb") as file:
-        pickle.dump((words, pairs, upper, inner, endings), file, 5)
+        pickle.dump((words, pairs, upper, inner, capitals, endings), file, 5)
     return path
 
 
@@ -89,13 +91,13 @@ def main():
         else:
             for a, b in zip(total, part):
                 a.update(b)
-    words, pairs, upper, inner, endings = total
+    words, pairs, upper, inner, capitals, endings = total
     before = collections.Counter()
     for (first, _), n in pairs.items():
         before[first] += n
     result = {
         "total": sum(words.values()), "before": dict(before),
-        "words": {w: (n, upper[w], inner[w]) for w, n in words.items() if n > 3},
+        "words": {w: (n, upper[w], inner[w], capitals[w]) for w, n in words.items() if n > 3},
         "pairs": {p: n for p, n in pairs.items() if n > 3},
         "endings": {e: n for e, n in endings.items() if n > 1},
     }

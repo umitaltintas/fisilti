@@ -253,6 +253,10 @@
           "toggle_meeting": {
             "name": "Meeting shortcut",
             "description": "Optional: A global hotkey to start or stop a meeting recording without opening the window."
+          },
+          "fix_selection": {
+            "name": "Correct selected text",
+            "description": "Select text in any app and press the shortcut. It puts right missing Turkish letters and typos. Nothing leaves this computer."
           }
         },
         "errors": {
@@ -283,6 +287,7 @@
       },
       "groups": {
         "recording": "Recording",
+        "typing": "Typing",
         "app": "Application"
       },
       "appearance": {
@@ -804,6 +809,9 @@
     "doneCorrected": "Corrected and inserted",
     "undo": "Undo",
     "undoFailed": "Couldn't undo",
+    "fixed_one": "1 word corrected",
+    "fixed_other": "{{count}} words corrected",
+    "nothingToFix": "Nothing to correct",
     "error": {
       "pasteClipboard": "Couldn't insert, the text is on the clipboard",
       "paste": "Couldn't insert the text",
@@ -811,7 +819,11 @@
       "model_load": "Couldn't load the model",
       "no_speech": "Didn't hear anything",
       "recording": "Couldn't record",
-      "generic": "Dictation failed"
+      "generic": "Dictation failed",
+      "fix_nothing_selected": "Select the text to correct first",
+      "fix_terminal": "Doesn't work in a terminal",
+      "fix_too_long": "The selected text is too long",
+      "fix_failed": "Couldn't correct the text"
     }
   },
   "meeting": {

@@ -34,6 +34,7 @@ mod settings;
 mod shortcut;
 mod signal_handle;
 mod subtitle_overlay;
+mod text_fix;
 mod transcription_coordinator;
 mod tray;
 mod tray_i18n;
@@ -709,6 +710,8 @@ pub fn run(cli_args: CliArgs) {
                 signal_handle::send_transcription_input(app, "transcribe_with_post_process", "CLI");
             } else if args.iter().any(|a| a == "--toggle-meeting") {
                 commands::meeting::toggle_meeting_from_app(app);
+            } else if args.iter().any(|a| a == "--fix-selection") {
+                text_fix::fix_selection(app);
             } else if args.iter().any(|a| a == "--cancel") {
                 crate::utils::cancel_current_operation(app);
             } else {

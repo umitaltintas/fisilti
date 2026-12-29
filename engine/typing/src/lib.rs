@@ -9,11 +9,13 @@
 //! Costs are -ln p throughout: lower is likelier, and they add up.
 
 mod data;
+mod text;
 mod user;
 
 pub use data::{fold, lower, plain, Data};
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
+pub use text::Corrected;
 pub use user::User;
 
 /// How a word's letters may differ from the keys that were hit.
@@ -24,6 +26,10 @@ pub struct Tuning {
     pub spread: f32,
     /// A hit that belongs to no letter.
     pub extra: f32,
+    /// ... when it is the letter before once more.
+    pub extra_double: f32,
+    /// ... when it is nowhere near the letter before.
+    pub extra_far: f32,
     /// A letter that was not hit, and the second of a double letter.
     pub missed: f32,
     pub missed_double: f32,
@@ -71,6 +77,8 @@ impl Default for Tuning {
         Self {
             spread: 0.27,
             extra: 6.0,
+            extra_double: 6.0,
+            extra_far: 6.0,
             missed: 7.0,
             missed_double: 3.0,
             swapped: 4.5,
@@ -155,6 +163,8 @@ pub struct Reply {
 /// Costs of a tap for the 26 letters.
 type Hits = [f32; 26];
 
+/// How likely the text is Turkish before any word is seen.
+const TURKISH: f32 = 0.85;
 const NONE: u32 = u32::MAX;
 /// Hits further away than this are not that letter.
 const FAR: f32 = 9.0;
@@ -203,6 +213,8 @@ pub struct Keyboard {
     previous: Option<u32>,
     previous_text: String,
     turkish: f32,
+    /// The same before any word is seen.
+    prior: f32,
     /// The word before as it was typed on this keyboard.
     earlier: Option<Earlier>,
 }
@@ -231,7 +243,8 @@ impl Keyboard {
             word: Word::default(),
             previous: Some(start),
             previous_text: String::new(),
-            turkish: 0.85,
+            turkish: TURKISH,
+            prior: TURKISH,
             earlier: None,
         };
         let rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
@@ -334,6 +347,13 @@ impl Keyboard {
         };
         let t = &self.tuning;
         let aim = self.aim();
+        // The finger stayed on a key, slipped to the next one, or neither.
+        let last = self.word.taps.last().and_then(|last| plain(last.letter));
+        let extra = match last.map(|last| hits[last as usize]) {
+            Some(near) if near == 0.0 => t.extra_double,
+            Some(near) if near < FAR => t.extra,
+            _ => t.extra_far,
+        };
         let mut next = Vec::with_capacity(now.len() * 6);
         for state in now {
             let trie = self.trie(state.place);
@@ -348,7 +368,7 @@ impl Keyboard {
                 }
             }
             next.push(State {
-                cost: state.cost + aim * t.extra,
+                cost: state.cost + aim * extra,
                 ..*state
             });
         }
@@ -905,7 +925,7 @@ impl Keyboard {
             .split(|c: char| !c.is_alphabetic() && c != '\'')
             .filter(|w| !w.is_empty())
             .collect();
-        let mut turkish: f32 = 0.85;
+        let mut turkish = self.prior;
         for word in &words[words.len().saturating_sub(6)..] {
             let [tr, en] = self.costs_of(word);
             // The odd word of the other language does not change the text's.
@@ -947,6 +967,25 @@ impl Keyboard {
     fn costs_of(&self, word: &str) -> [f32; 2] {
         self.entry_of(word)
             .map_or([13.0, 16.0], |entry| self.data.costs(entry))
+    }
+
+    /// How common a word with these letters is at most, marks aside.
+    fn costs_by_letters(&self, word: &str) -> [f32; 2] {
+        let mut node = 0;
+        for letter in fold(word) {
+            match self.data.words.children(node).find(|(_, l)| *l == letter) {
+                Some((next, _)) => node = next,
+                None => return [25.5; 2],
+            }
+        }
+        let mut best = [25.5f32; 2];
+        if self.data.words.ends(node) {
+            self.each_entry(In::Words, node, |entry| {
+                let costs = self.data.costs(entry);
+                best = [best[0].min(costs[0]), best[1].min(costs[1])];
+            });
+        }
+        best
     }
 
     /// The words likeliest to come next.

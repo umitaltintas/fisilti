@@ -23,6 +23,10 @@ pub struct CliArgs {
     #[arg(long)]
     pub toggle_meeting: bool,
 
+    /// Correct the text selected in the focused app (sent to running instance)
+    #[arg(long)]
+    pub fix_selection: bool,
+
     /// Cancel the current operation (sent to running instance)
     #[arg(long)]
     pub cancel: bool,

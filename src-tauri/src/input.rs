@@ -54,18 +54,38 @@ pub fn send_paste_ctrl_v(enigo: &mut Enigo) -> Result<(), String> {
 /// Sends Ctrl+Z or Cmd+Z.
 pub fn send_undo(enigo: &mut Enigo) -> Result<(), String> {
     #[cfg(target_os = "macos")]
-    let (modifier_key, z_key_code) = (Key::Meta, Key::Other(6));
+    let key = Key::Other(6);
     #[cfg(target_os = "windows")]
-    let (modifier_key, z_key_code) = (Key::Control, Key::Other(0x5A)); // VK_Z
+    let key = Key::Other(0x5A); // VK_Z
     #[cfg(target_os = "linux")]
-    let (modifier_key, z_key_code) = (Key::Control, Key::Unicode('z'));
+    let key = Key::Unicode('z');
+    send_command_key(enigo, key)
+}
+
+/// Sends Ctrl+C or Cmd+C.
+pub fn send_copy(enigo: &mut Enigo) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    let key = Key::Other(8);
+    #[cfg(target_os = "windows")]
+    let key = Key::Other(0x43); // VK_C
+    #[cfg(target_os = "linux")]
+    let key = Key::Unicode('c');
+    send_command_key(enigo, key)
+}
+
+/// A key with Ctrl, or Cmd on a Mac.
+fn send_command_key(enigo: &mut Enigo, key: Key) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    let modifier_key = Key::Meta;
+    #[cfg(not(target_os = "macos"))]
+    let modifier_key = Key::Control;
 
     enigo
         .key(modifier_key, enigo::Direction::Press)
         .map_err(|e| format!("Failed to press modifier key: {}", e))?;
     let clicked = enigo
-        .key(z_key_code, enigo::Direction::Click)
-        .map_err(|e| format!("Failed to click Z key: {}", e));
+        .key(key, enigo::Direction::Click)
+        .map_err(|e| format!("Failed to click the key: {}", e));
     std::thread::sleep(std::time::Duration::from_millis(50));
     enigo
         .key(modifier_key, enigo::Direction::Release)

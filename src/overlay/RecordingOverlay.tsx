@@ -14,6 +14,8 @@ interface OverlayUpdate {
   app: string | null;
   /** done: the AI edit changed something. */
   corrected: boolean;
+  /** done: how many words of the selected text were corrected. */
+  fixed: number | null;
   /** done: one undo takes the text back. */
   can_undo: boolean;
   /** error: which step failed. */
@@ -182,9 +184,13 @@ const RecordingOverlay: React.FC = () => {
         <span className="one-line">
           {undoFailed
             ? t("overlay.undoFailed")
-            : update?.corrected
-              ? t("overlay.doneCorrected")
-              : t("overlay.done")}
+            : update?.fixed === 0
+              ? t("overlay.nothingToFix")
+              : update?.fixed
+                ? t("overlay.fixed", { count: update.fixed })
+                : update?.corrected
+                  ? t("overlay.doneCorrected")
+                  : t("overlay.done")}
           {!undoFailed && update?.app && (
             <span className="quiet"> {update.app}</span>
           )}

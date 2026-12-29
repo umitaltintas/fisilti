@@ -1237,6 +1237,18 @@ pub fn get_default_settings() -> AppSettings {
         },
     );
 
+    // Unbound as well: every free combination is taken by some app.
+    bindings.insert(
+        "fix_selection".to_string(),
+        ShortcutBinding {
+            id: "fix_selection".to_string(),
+            name: "Correct Selected Text".to_string(),
+            description: "Corrects the spelling of the selected text in any app.".to_string(),
+            default_binding: "".to_string(),
+            current_binding: "".to_string(),
+        },
+    );
+
     AppSettings {
         bindings,
         push_to_talk: true,

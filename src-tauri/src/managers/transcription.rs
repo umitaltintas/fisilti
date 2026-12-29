@@ -47,7 +47,6 @@ enum LoadedEngine {
     Canary(CanaryModel),
     Qwen3Asr(Qwen3AsrModel),
     Zipformer(ZipformerModel),
-    #[cfg(feature = "tinyasr")]
     TinyAsr(Box<crate::managers::tinyasr::TinyAsrModel>),
     /// Cloud transcription via OpenRouter. A lightweight marker: no model is
     /// loaded into memory. The OpenRouter model slug is resolved from the
@@ -697,16 +696,11 @@ impl TranscriptionManager {
                     anyhow::anyhow!("Failed to load zipformer model {}: {}", model_id, e)
                 })?,
             ),
-            #[cfg(feature = "tinyasr")]
             EngineType::TinyAsr => LoadedEngine::TinyAsr(Box::new(
                 crate::managers::tinyasr::TinyAsrModel::load(&model_path).map_err(|e| {
                     anyhow::anyhow!("Failed to load TinyASR model {}: {}", model_id, e)
                 })?,
             )),
-            #[cfg(not(feature = "tinyasr"))]
-            EngineType::TinyAsr => {
-                return Err(anyhow::anyhow!("This build does not include TinyASR"));
-            }
             EngineType::OpenRouter
             | EngineType::OpenRouterAsr
             | EngineType::Gemini
@@ -1312,10 +1306,11 @@ impl TranscriptionManager {
                                 .map_err(|e| {
                                     anyhow::anyhow!("Zipformer transcription failed: {}", e)
                                 }),
-                            #[cfg(feature = "tinyasr")]
-                            LoadedEngine::TinyAsr(tiny_engine) => {
-                                Ok(tiny_engine.transcribe(&audio, &validated_language))
-                            }
+                            LoadedEngine::TinyAsr(tiny_engine) => tiny_engine
+                                .transcribe(&audio, &validated_language)
+                                .map_err(|e| {
+                                    anyhow::anyhow!("TinyASR transcription failed: {}", e)
+                                }),
                             LoadedEngine::OpenRouter => Err(anyhow::anyhow!(
                                 "internal error: cloud model reached local transcription dispatch"
                             )),

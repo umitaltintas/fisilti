@@ -133,7 +133,7 @@
         "description": "Turkish only. Small and very fast without a GPU; writes numbers as words and garbles English terms. Powered by mihu."
       },
       "tinyasr-tr-az": {
-        "name": "TinyASR Turkish",
+        "name": "TinyASR Turkish (Telegram)",
         "description": "Turkish and Azerbaijani. Tiny and near-instant without a GPU, fair with English terms."
       }
     },

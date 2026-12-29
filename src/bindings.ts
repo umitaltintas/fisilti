@@ -1770,7 +1770,7 @@ export type EngineType = "Whisper" | "Parakeet" | "Moonshine" | "MoonshineStream
  */
 "Zipformer" | 
 /**
- * TinyASR (GPL-3.0). Only works in builds with the `tinyasr` feature.
+ * TinyASR by Telegram, a tiny CPU model.
  */
 "TinyAsr" | 
 /**

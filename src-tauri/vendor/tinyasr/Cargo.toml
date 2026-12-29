@@ -1,0 +1,21 @@
+# Vendored copy of tinyasr by Telegram (https://github.com/dkaraush/tinyasr,
+# commit ded454fb883c967cbb970a866170ada4b7f85fc9), Apache-2.0. See LICENSE.
+#
+# WHY VENDORED: the crates.io release (0.1.0) is an older version still under
+# GPL-3.0; the project moved to Apache-2.0 on 2026-12-29. The git repository
+# holds over 1 GB of models, too much for a Cargo git dependency.
+# `src/` is unchanged; only this manifest is trimmed.
+
+[package]
+name = "tinyasr"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Lightweight speech recognition with quantized INT4 models"
+repository = "https://github.com/dkaraush/tinyasr"
+publish = false
+
+[features]
+default = ["std"]
+std = []
+c-api = []

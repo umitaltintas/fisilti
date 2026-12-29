@@ -1,7 +1,5 @@
-//! TinyASR: a ~31 MB CPU model that transcribes a short dictation in well
-//! under a second. The crate and its model files are GPL-3.0-or-later, so this
-//! module is only built with the opt-in `tinyasr` Cargo feature: a binary that
-//! contains it must be distributed under the GPL.
+//! TinyASR by Telegram: a ~31 MB CPU model that transcribes a short dictation
+//! in well under a second.
 
 use anyhow::Result;
 use flate2::read::GzDecoder;
@@ -42,12 +40,16 @@ impl TinyAsrModel {
     }
 
     /// `language`: "tr" or "az"; anything else means Turkish.
-    pub fn transcribe(&self, samples: &[f32], language: &str) -> TranscriptionResult {
+    pub fn transcribe(&self, samples: &[f32], language: &str) -> Result<TranscriptionResult> {
         let language = LANGUAGES
             .into_iter()
             .find(|l| *l == language)
             .unwrap_or(LANGUAGES[0]);
-        let words: Vec<TimedWord> = Transcription::new(&self.models, samples, &[language], BEAM)
+        let mut session =
+            Transcription::new(&self.models, language, BEAM).map_err(|e| anyhow::anyhow!(e))?;
+        session.push(samples);
+        session.finish();
+        let words: Vec<TimedWord> = session
             .flatten()
             .map(|w| TimedWord {
                 start: w.start,
@@ -55,14 +57,14 @@ impl TinyAsrModel {
                 text: w.text,
             })
             .collect();
-        TranscriptionResult {
+        Ok(TranscriptionResult {
             text: words
                 .iter()
                 .map(|w| w.text.as_str())
                 .collect::<Vec<_>>()
                 .join(" "),
             segments: Some(segments_from_words(&words)),
-        }
+        })
     }
 }
 
@@ -70,8 +72,8 @@ impl TinyAsrModel {
 mod tests {
     use super::*;
 
-    /// `TINYASR_DIR=… TINYASR_WAV=a.wav,b.wav cargo test --features tinyasr
-    ///  --lib tinyasr::tests::real_model -- --ignored --nocapture`
+    /// `TINYASR_DIR=… TINYASR_WAV=a.wav,b.wav cargo test --lib
+    ///  tinyasr::tests::real_model -- --ignored --nocapture`
     #[test]
     #[ignore]
     fn real_model() {
@@ -82,7 +84,7 @@ mod tests {
             .split(',')
         {
             let samples = transcribe_rs::audio::read_wav_samples(Path::new(path)).unwrap();
-            let r = model.transcribe(&samples, "auto");
+            let r = model.transcribe(&samples, "auto").unwrap();
             println!("[{path}] {}", r.text);
             assert!(!r.text.is_empty());
         }

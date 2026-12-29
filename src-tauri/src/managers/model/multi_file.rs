@@ -102,9 +102,9 @@ pub(super) const MIHU_TURKISH: RemoteSet = RemoteSet {
     ],
 };
 
-/// GPL-3.0-or-later, like the engine; read compressed.
+/// Read compressed.
 pub(super) const TINYASR_TR_AZ: RemoteSet = RemoteSet {
-    base: "https://raw.githubusercontent.com/dkaraush/tinyasr/8bdecc4d2bdd3eb53f3c7961372f8b102ea86dd0/models",
+    base: "https://huggingface.co/TelegramMessenger/TinyASR/resolve/72d3693c9cebc8e41cdcf687e4d3c7f7dab0c92e/models",
     files: &[
         RemoteFile {
             name: "silero_vad.onnx.gz",
@@ -113,8 +113,8 @@ pub(super) const TINYASR_TR_AZ: RemoteSet = RemoteSet {
         },
         RemoteFile {
             name: "tr-az.tzf.gz",
-            size: 31_313_514,
-            sha256: Some("84120b4649fa4d0d44888ef149d03cac9e4cdfd895d3dd17739f07cc63c85f67"),
+            size: 31_313_496,
+            sha256: Some("8c24de3262e4615cb0734a32be7ebf9e48eaddf60d9a9bfd4f95d16bb0691a78"),
         },
     ],
 };

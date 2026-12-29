@@ -33,7 +33,7 @@ pub enum EngineType {
     Qwen3Asr,
     /// Streaming Zipformer2 transducer in the sherpa-onnx layout (mihu).
     Zipformer,
-    /// TinyASR (GPL-3.0). Only works in builds with the `tinyasr` feature.
+    /// TinyASR by Telegram, a tiny CPU model.
     TinyAsr,
     /// Cloud transcription via OpenRouter using an audio-capable **chat** model
     /// (e.g. `google/gemini-2.5-flash-lite`) and the chat-completions endpoint.
@@ -1211,12 +1211,11 @@ impl ModelManager {
             },
         );
 
-        #[cfg(feature = "tinyasr")]
         available_models.insert(
             TINYASR_MODEL_ID.to_string(),
             ModelInfo {
                 id: TINYASR_MODEL_ID.to_string(),
-                name: "TinyASR Turkish".to_string(),
+                name: "TinyASR Turkish (Telegram)".to_string(),
                 description:
                     "Turkish and Azerbaijani. Tiny and near-instant without a GPU, fair with English terms."
                         .to_string(),

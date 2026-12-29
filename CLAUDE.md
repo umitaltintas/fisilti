@@ -473,10 +473,9 @@ drop punctuation and add stray words. `Zipformer` is
 search). mihu's licence forbids redistribution (always download from its own
 repo, `LICENSE` included) and requires "Powered by mihu" in the UI.
 
-**TinyASR is GPL-3.0**, engine and model, so it sits behind the opt-in
-`tinyasr` Cargo feature (`bun run tauri dev --features tinyasr`, same for
-`build`). Without it the catalogue does not list the model. Do not enable it
-in released (MIT) builds without deciding to ship them under the GPL.
+**TinyASR** (Telegram) is vendored in `vendor/tinyasr/`: engine and model are
+Apache-2.0 since 2026-12-29, but the crates.io release is an older GPL-3.0
+version (do not switch to it) and the git repo carries > 1 GB of models.
 
 **Dictation is off while a meeting is running or finalizing**
 (`meeting_in_progress` in `actions.rs`): a lost push-to-talk key-up used to

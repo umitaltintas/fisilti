@@ -133,7 +133,7 @@
         "description": "Yalnızca Türkçe. Küçük, ekran kartı olmadan da çok hızlı; sayıları yazıyla yazar, İngilizce terimleri bozar. Powered by mihu."
       },
       "tinyasr-tr-az": {
-        "name": "TinyASR Türkçe",
+        "name": "TinyASR Türkçe (Telegram)",
         "description": "Türkçe ve Azerbaycanca. Çok küçük, ekran kartı olmadan neredeyse anında yazar; İngilizce terimlerde orta."
       }
     },

@@ -728,8 +728,9 @@ the engines are Rust. No emoji panel (the user does not want one).
 - **Wild fingers.** `Touch` learns from every written word how far this user
   lands from the keys and to which side, and is saved with the learned words;
   the decoder trusts the keys accordingly. With 21 / 35 / 46 % of the letters on
-  the wrong key 94 / 91 / 86 % of everyday words are right (92 / 84 / 68 % with a
-  fixed spread; `NOISE=0.35 / 0.45 / 0.55 evaluate`). Around the letters the word
+  the wrong key 95 / 92 / 88 % of everyday words are right (92 / 84 / 68 % with a
+  fixed spread; `NOISE=0.35 / 0.45 / 0.55 evaluate`). `Tuning::aim` makes the hits count
+  more against the words as the fingers get wilder; it changes nothing for tidy ones. Around the letters the word
   decides too (`KeyboardView.keyMeant`): `means_space` between the last row and
   the space bar, `means_letter` at the edge of backspace, shift inside a word is a
   letter. A space left out is found ("birsey" → "bir şey"), and one that was

@@ -143,6 +143,7 @@ fn main() {
     t.margin_known = number("KNOWN", t.margin_known);
     t.unknown.0 = number("UNKNOWN", t.unknown.0);
     t.beam = number("BEAM", t.beam as f32) as usize;
+    t.aim = number("AIM", t.aim);
     t.unknown.2 = number("LONG", t.unknown.2);
     t.unknown.1 = number("LETTER", t.unknown.1);
     t.extra = number("EXTRA", t.extra);

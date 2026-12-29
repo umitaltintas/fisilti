@@ -39,6 +39,8 @@ pub struct Tuning {
     pub goes_on: f32,
     /// How many ways to read the hits are kept.
     pub beam: usize,
+    /// How much more the hits count against the words as the fingers get wilder.
+    pub aim: f32,
     /// A stem with an ending, over a word of the list.
     pub tail: f32,
     /// ... when the stem is English or the user's own.
@@ -71,6 +73,7 @@ impl Default for Tuning {
             space: 3.0,
             goes_on: 4.0,
             beam: 80,
+            aim: 1.0,
             tail: 1.5,
             foreign_tail: 4.5,
             rarest_stem: 17.0,
@@ -312,6 +315,7 @@ impl Keyboard {
             return now.clone();
         };
         let t = &self.tuning;
+        let aim = self.aim();
         let mut next = Vec::with_capacity(now.len() * 6);
         for state in now {
             let trie = self.trie(state.place);
@@ -320,13 +324,13 @@ impl Keyboard {
                 if cost < FAR {
                     next.push(State {
                         node,
-                        cost: state.cost + cost,
+                        cost: state.cost + aim * cost,
                         ..*state
                     });
                 }
             }
             next.push(State {
-                cost: state.cost + t.extra,
+                cost: state.cost + aim * t.extra,
                 ..*state
             });
         }
@@ -345,7 +349,7 @@ impl Keyboard {
                                 let cost = hits[a as usize] + first[b as usize] + t.swapped;
                                 next.push(State {
                                     node,
-                                    cost: state.cost + cost,
+                                    cost: state.cost + aim * cost,
                                     ..*state
                                 });
                             }
@@ -368,7 +372,7 @@ impl Keyboard {
                 };
                 all.push(State {
                     node,
-                    cost: state.cost + cost,
+                    cost: state.cost + aim * cost,
                     ..*state
                 });
             }
@@ -786,7 +790,7 @@ impl Keyboard {
             let aim: f32 = letters
                 .filter_map(|(tap, hits)| Some((*hits)?[plain(tap.letter)? as usize]))
                 .sum();
-            let unknown = self.unknown_cost() + aim;
+            let unknown = self.unknown_cost() + self.aim() * aim;
             return other.filter(|r| r.cost + margin + on_purpose < unknown);
         };
         // The same letters: with the marks that were typed, or without any on
@@ -811,7 +815,7 @@ impl Keyboard {
             return y > 2.7;
         }
         let spread = 0.24 + 0.7 * self.touch.spread;
-        let space = ((3.0 - y).max(0.0) / spread).powi(2) / 2.0;
+        let space = self.aim() * ((3.0 - y).max(0.0) / spread).powi(2) / 2.0;
         let whole = self.readings().into_iter().find(|r| !r.completes);
         let unknown = self.unknown_cost();
         let ends = whole.map_or(unknown, |r| r.cost.min(unknown)) + space;
@@ -840,6 +844,12 @@ impl Keyboard {
         beam.iter()
             .map(|s| s.cost + self.trie(s.place).low(s.node))
             .fold(f32::MAX, f32::min)
+    }
+
+    /// What a unit of missing the keys counts against the words.
+    fn aim(&self) -> f32 {
+        let wild = self.touch.spread - self.tuning.spread;
+        1.0 + self.tuning.aim * wild.max(0.0)
     }
 
     fn unknown_cost(&self) -> f32 {

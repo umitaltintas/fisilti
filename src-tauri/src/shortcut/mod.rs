@@ -134,9 +134,48 @@ pub fn unregister_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<
     }
 }
 
-/// Whether two shortcut strings name the same key combination.
+/// `raw` without the side of its modifiers: `ctrl_left+m` → `ctrl+m`.
+///
+/// The native backend records which Ctrl, Option, … was pressed. The Tauri and
+/// portal backends cannot tell the sides apart and reject such names, which
+/// left a shortcut dead after switching (or falling back) from the native one.
+fn without_modifier_sides(raw: &str) -> String {
+    raw.split('+')
+        .map(|part| {
+            let part = part.trim();
+            let lower = part.to_ascii_lowercase();
+            lower
+                .strip_suffix("_left")
+                .or_else(|| lower.strip_suffix("_right"))
+                .filter(|base| {
+                    matches!(
+                        *base,
+                        "ctrl"
+                            | "control"
+                            | "shift"
+                            | "alt"
+                            | "option"
+                            | "opt"
+                            | "meta"
+                            | "command"
+                            | "cmd"
+                            | "super"
+                            | "win"
+                            | "windows"
+                    )
+                })
+                .map(|base| if base == "opt" { "option" } else { base })
+                .unwrap_or(part)
+                .to_string()
+        })
+        .collect::<Vec<_>>()
+        .join("+")
+}
+
+/// Whether two shortcut strings name the same key combination for the Tauri
+/// backend, which ignores modifier sides.
 fn same_shortcut(a: &str, b: &str) -> bool {
-    a.trim().eq_ignore_ascii_case(b.trim())
+    without_modifier_sides(a).eq_ignore_ascii_case(&without_modifier_sides(b))
 }
 
 /// Swap a binding's registered shortcut from `old` to `new` without a window

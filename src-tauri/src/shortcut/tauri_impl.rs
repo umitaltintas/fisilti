@@ -12,6 +12,13 @@ use crate::settings::get_settings;
 use crate::settings::{self, ShortcutBinding};
 
 use super::handler::handle_shortcut_event;
+use super::without_modifier_sides;
+
+fn parse(raw: &str) -> Result<Shortcut, String> {
+    without_modifier_sides(raw)
+        .parse::<Shortcut>()
+        .map_err(|e| e.to_string())
+}
 
 /// Initialize shortcuts using Tauri's global-shortcut plugin
 pub fn init_shortcuts(app: &AppHandle) {
@@ -58,7 +65,10 @@ pub fn validate_shortcut(raw: &str) -> Result<(), String> {
     ];
 
     // Check for fn key which Tauri doesn't support
-    let parts: Vec<String> = raw.split('+').map(|p| p.trim().to_lowercase()).collect();
+    let parts: Vec<String> = without_modifier_sides(raw)
+        .split('+')
+        .map(|p| p.trim().to_lowercase())
+        .collect();
     for part in &parts {
         if part == "fn" || part == "function" {
             return Err("The 'fn' key is not supported by Tauri global shortcuts".into());
@@ -87,7 +97,7 @@ pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<()
     }
 
     // Parse shortcut and return error if it fails
-    let shortcut = match binding.current_binding.parse::<Shortcut>() {
+    let shortcut = match parse(&binding.current_binding) {
         Ok(s) => s,
         Err(e) => {
             let error_msg = format!(
@@ -136,7 +146,7 @@ pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<()
 
 /// Unregister a shortcut from Tauri's global-shortcut plugin
 pub fn unregister_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<(), String> {
-    let shortcut = match binding.current_binding.parse::<Shortcut>() {
+    let shortcut = match parse(&binding.current_binding) {
         Ok(s) => s,
         Err(e) => {
             let error_msg = format!(
@@ -200,5 +210,25 @@ pub fn unregister_cancel_shortcut(app: &AppHandle) {
                 let _ = unregister_shortcut(&app_clone, cancel_binding);
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shortcuts_recorded_with_modifier_sides_still_parse() {
+        let sided = parse("ctrl_left+option_left+command_left+m").unwrap();
+        assert_eq!(sided, parse("ctrl+option+command+m").unwrap());
+        assert_eq!(parse("shift_right+F5"), parse("shift+F5"));
+        // Arrow keys are keys, not sides.
+        assert!(parse("ctrl+left").is_ok());
+    }
+
+    #[test]
+    fn a_sided_modifier_is_not_a_main_key() {
+        assert!(validate_shortcut("ctrl_left+option_left").is_err());
+        assert!(validate_shortcut("ctrl_left+m").is_ok());
     }
 }

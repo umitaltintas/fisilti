@@ -109,7 +109,8 @@ pub fn to_portal_trigger(raw: &str) -> Result<String, String> {
     let mut modifiers: Vec<String> = Vec::new();
     let mut key: Option<String> = None;
 
-    for part in raw.split('+').map(str::trim).filter(|p| !p.is_empty()) {
+    let plain = super::without_modifier_sides(raw);
+    for part in plain.split('+').map(str::trim).filter(|p| !p.is_empty()) {
         let modifier = match part.to_ascii_lowercase().as_str() {
             "ctrl" | "control" => Some("CTRL"),
             "alt" | "option" => Some("ALT"),
